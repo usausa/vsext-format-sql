@@ -21,7 +21,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <Version>1.1.0</Version>
+    <Version>0.0.1</Version>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <IncludeSymbols>true</IncludeSymbols>
@@ -29,7 +29,7 @@
     <Authors>machi_pon</Authors>
     <Copyright>Copyright (c) 2026 machi_pon</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/usausa/vsext-format-xaml</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/usausa/vsext-format-sql</PackageProjectUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
 

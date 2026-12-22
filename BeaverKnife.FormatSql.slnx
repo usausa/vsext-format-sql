@@ -12,4 +12,13 @@
     <File Path="README.md" />
     <File Path="BeaverKnife.FormatSql.sln.DotSettings" />
   </Folder>
+  <Folder Name="/schemas/">
+    <File Path="schemas/cli-result.schema.json" />
+    <File Path="schemas/config-show.schema.json" />
+    <File Path="schemas/format-sql.schema.json" />
+  </Folder>
+  <Project Path="BeaverKnife.FormatSql.Core/BeaverKnife.FormatSql.Core.csproj" />
+  <Project Path="BeaverKnife.FormatSql.Tools/BeaverKnife.FormatSql.Tools.csproj" />
+  <Project Path="BeaverKnife.FormatSql.VisualStudio/BeaverKnife.FormatSql.VisualStudio.csproj" />
+  <Project Path="BeaverKnife.FormatSql.Tests/BeaverKnife.FormatSql.Tests.csproj" />
 </Solution>

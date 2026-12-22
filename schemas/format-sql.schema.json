@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/usausa/vsext-format-sql/main/schemas/format-sql.schema.json",
+  "title": "format-sql configuration (.format-sql.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "indentStyle": { "enum": [ "space", "tab" ], "default": "space" },
+    "indentSize": { "type": "integer", "minimum": 1, "maximum": 2147483647, "default": 4 },
+    "tabWidth": { "type": "integer", "minimum": 1, "maximum": 2147483647, "description": "Defaults to indentSize when indentSize is set, otherwise 4." },
+    "endOfLine": { "enum": [ "lf", "crlf", null ], "default": null, "description": "Line break of the file. null keeps line breaks." },
+    "encoding": { "enum": [ "utf-8", "utf-8-bom", "utf-16le", "utf-16be", null ], "default": null, "description": "Encoding of files written by the .NET tool. null keeps the encoding. Visual Studio keeps the encoding of the document." },
+    "insertFinalNewline": { "type": [ "boolean", "null" ], "default": null, "description": "true ends the file with one line break, false removes whitespace at the end of the file. null keeps the end of the file." },
+    "exclude": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "pattern": "\\S" },
+      "default": [],
+      "description": "Glob patterns relative to the configuration file."
+    }
+  }
+}

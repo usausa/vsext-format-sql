@@ -1,0 +1,100 @@
+namespace BeaverKnife.FormatSql.VisualStudio;
+
+using BeaverKnife.FormatSql.VisualStudio.Diagnostics;
+using BeaverKnife.FormatSql.VisualStudio.Documents;
+using BeaverKnife.FormatSql.VisualStudio.Formatting;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.VisualStudio.Extensibility;
+using Microsoft.VisualStudio.Threading;
+
+[VisualStudioContribution]
+public sealed class ExtensionEntrypoint : Extension
+{
+    private readonly Lock sync = new();
+
+    private OutputLog? outputLog;
+
+    private DocumentFormatter? documentFormatter;
+
+    private ErrorListReporter? errorListReporter;
+
+    private SaveFormattingListener? saveFormattingListener;
+
+    public override ExtensionConfiguration ExtensionConfiguration => new()
+    {
+        Metadata = new(
+            id: "BeaverKnife.FormatSql",
+            version: ExtensionAssemblyVersion,
+            publisherName: "machi_pon",
+            displayName: "Format SQL for Visual Studio",
+            description: "SQL formatter for Visual Studio 2026.")
+        {
+            MoreInfo = "https://github.com/usausa/vsext-format-sql",
+            License = "LICENSE.txt",
+            Icon = "Icon.png",
+            Tags = ["sql", "formatter"],
+            InstallationTargetVersion = "[18.12,)",
+            InstallationTargetArchitecture = VisualStudioArchitecture.Amd64 | VisualStudioArchitecture.Arm64,
+            Preview = false
+        },
+        LoadedWhen = ActivationConstraint.Or(
+            ActivationConstraint.ClientContext(ClientContextKey.Shell.ActiveEditorFileName, DocumentFormatter.FileNamePattern),
+            ActivationConstraint.ClientContext(ClientContextKey.Shell.ActiveSelectionFileName, DocumentFormatter.FileNamePattern),
+            ActivationConstraint.SolutionState(SolutionState.Exists))
+    };
+
+    protected override void InitializeServices(IServiceCollection serviceCollection)
+    {
+        base.InitializeServices(serviceCollection);
+        serviceCollection.AddSingleton(provider => GetOutputLog(provider.GetRequiredService<VisualStudioExtensibility>()));
+        serviceCollection.AddSingleton(provider => GetDocumentFormatter(provider.GetRequiredService<VisualStudioExtensibility>()));
+        serviceCollection.AddSingleton(provider => GetErrorListReporter(provider.GetRequiredService<VisualStudioExtensibility>()));
+        serviceCollection.AddSingleton(provider => GetSaveFormattingListener(provider.GetRequiredService<VisualStudioExtensibility>()));
+    }
+
+    protected override async Task OnInitializedAsync(VisualStudioExtensibility extensibility, CancellationToken cancellationToken)
+    {
+        await base.OnInitializedAsync(extensibility, cancellationToken).ConfigureAwait(false);
+        await GetSaveFormattingListener(extensibility).EnsureSubscribedAsync().ConfigureAwait(false);
+        await GetOutputLog(extensibility).WriteAsync($"Loaded {ExtensionAssemblyVersion}").ConfigureAwait(false);
+    }
+
+    private OutputLog GetOutputLog(VisualStudioExtensibility extensibility)
+    {
+        lock (sync)
+        {
+            return outputLog ??= new OutputLog(extensibility);
+        }
+    }
+
+    private DocumentFormatter GetDocumentFormatter(VisualStudioExtensibility extensibility)
+    {
+        lock (sync)
+        {
+            return documentFormatter ??= new DocumentFormatter(extensibility);
+        }
+    }
+
+    private ErrorListReporter GetErrorListReporter(VisualStudioExtensibility extensibility)
+    {
+        var formatter = GetDocumentFormatter(extensibility);
+        var log = GetOutputLog(extensibility);
+        var joinableTaskFactory = ServiceProvider.GetRequiredService<JoinableTaskFactory>();
+        lock (sync)
+        {
+            return errorListReporter ??= new ErrorListReporter(extensibility, joinableTaskFactory, formatter, log);
+        }
+    }
+
+    private SaveFormattingListener GetSaveFormattingListener(VisualStudioExtensibility extensibility)
+    {
+        var formatter = GetDocumentFormatter(extensibility);
+        var log = GetOutputLog(extensibility);
+        var reporter = GetErrorListReporter(extensibility);
+        lock (sync)
+        {
+            return saveFormattingListener ??= new SaveFormattingListener(extensibility, formatter, log, reporter);
+        }
+    }
+}

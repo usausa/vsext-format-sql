@@ -1,0 +1,8 @@
+{
+  "BeaverKnife.FormatSql.VisualStudio.Commands.FormatDocumentCommand.DisplayName": "Format SQL Document",
+  "BeaverKnife.FormatSql.VisualStudio.Settings.Category.DisplayName": "Format SQL",
+  "BeaverKnife.FormatSql.VisualStudio.Settings.FormatOnSave.DisplayName": "Format on save",
+  "BeaverKnife.FormatSql.VisualStudio.Settings.FormatOnSave.Description": "Format .sql files when they are saved.",
+  "BeaverKnife.FormatSql.VisualStudio.Settings.SaveTimeout.DisplayName": "Save timeout (ms)",
+  "BeaverKnife.FormatSql.VisualStudio.Settings.SaveTimeout.Description": "Skip formatting on save when it takes longer than this time."
+}
