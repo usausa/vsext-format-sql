@@ -1,0 +1,9 @@
+SELECT Id
+FROM Users
+LIMIT
+    10 OFFSET 0;
+SELECT Id
+FROM Users
+LIMIT 10
+OFFSET
+    0

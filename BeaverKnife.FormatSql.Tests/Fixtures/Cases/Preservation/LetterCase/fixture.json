@@ -1,0 +1,7 @@
+{
+  "options": {
+    "functionCase": "lower",
+    "dataTypeCase": "lower",
+    "identifierCase": "lower"
+  }
+}

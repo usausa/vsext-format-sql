@@ -26,7 +26,7 @@
       "required": [ "key", "value", "origin", "path", "line" ],
       "properties": {
         "key": {
-          "enum": [ "indentStyle", "indentSize", "tabWidth", "endOfLine", "encoding", "insertFinalNewline", "exclude" ]
+          "enum": [ "indentStyle", "indentSize", "tabWidth", "endOfLine", "encoding", "insertFinalNewline", "maxBlankLines", "indentComments", "maxLineLength", "keywordCase", "functionCase", "dataTypeCase", "identifierCase", "extraKeywords", "ignoredKeywords", "breakStatements", "breakSubqueries", "breakBeforeSubqueries", "breakParentheses", "breakCase", "breakBeforeCase", "breakClauseBodies", "breakListItems", "breakConditions", "breakJoinTables", "breakJoinConditions", "breakLimits", "breakInsertTables", "breakInsertLists", "breakWithNames", "commaPosition", "logicalOperatorPosition", "joinOnPosition", "derivedTableClosePosition", "indentJoins", "indentWithNames", "indentWithQueries", "alignColumnDefinitions", "directiveSyntax", "breakDirectives", "indentDirectives", "exclude" ]
         },
         "value": { "type": [ "string", "number", "boolean", "null", "array" ], "items": { "type": "string" } },
         "origin": { "enum": [ "default", "file" ] },

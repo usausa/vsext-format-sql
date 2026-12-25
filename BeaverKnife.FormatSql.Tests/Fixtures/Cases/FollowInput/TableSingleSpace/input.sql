@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS Logs (
+    Id INTEGER NOT NULL,
+    Name TEXT,
+    PRIMARY KEY (Id)
+)

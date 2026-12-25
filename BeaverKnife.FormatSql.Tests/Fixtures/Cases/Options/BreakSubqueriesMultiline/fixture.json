@@ -1,0 +1,6 @@
+{
+  "options": {
+    "breakSubqueries": "multiline",
+    "breakCase": "multiline"
+  }
+}

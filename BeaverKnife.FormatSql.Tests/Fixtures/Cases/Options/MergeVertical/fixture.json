@@ -1,0 +1,9 @@
+{
+  "options": {
+    "breakStatements": "always",
+    "breakClauseBodies": "always",
+    "breakJoinConditions": "always",
+    "joinOnPosition": "trailing",
+    "breakInsertLists": "always"
+  }
+}

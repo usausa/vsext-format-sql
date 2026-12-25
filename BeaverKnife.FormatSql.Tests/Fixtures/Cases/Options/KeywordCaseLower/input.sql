@@ -1,0 +1,6 @@
+SELECT Id, Name AS UserName, LEFT(Kind, 1), NULL, TRUE
+FROM Users
+WHERE Status IS NOT NULL And Kind IN ('A', 'B')
+ORDER BY Rank DESC NULLS LAST
+LIMIT 10;
+DROP TABLE Users

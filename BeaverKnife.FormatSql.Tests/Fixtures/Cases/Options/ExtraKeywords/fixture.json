@@ -1,0 +1,10 @@
+{
+  "options": {
+    "extraKeywords": [
+      "true",
+      "FALSE",
+      "Array",
+      "int"
+    ]
+  }
+}

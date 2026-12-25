@@ -2,45 +2,52 @@ namespace BeaverKnife.FormatSql.VisualStudio.Formatting;
 
 using BeaverKnife.FormatSql.Core.Configuration;
 using BeaverKnife.FormatSql.Core.Diagnostics;
+using BeaverKnife.FormatSql.Core.Files;
 using BeaverKnife.FormatSql.Core.Formatting;
+using BeaverKnife.FormatSql.VisualStudio.Documents;
 
 using Microsoft.VisualStudio.Extensibility;
 using Microsoft.VisualStudio.Extensibility.Editor;
-using Microsoft.VisualStudio.RpcContracts.Documents;
 
 public sealed class DocumentFormatter
 {
     public const string FileNamePattern = @"\.sql$";
 
-    private const int MaxAttempts = 2;
+    private const string CanceledMessage = "The edit was canceled.";
+
+    private const int MaxAttempts = 3;
 
     private const int MaxEditOperations = 256;
 
     private readonly VisualStudioExtensibility extensibility;
 
-    public DocumentFormatter(VisualStudioExtensibility extensibility)
+    private readonly OpenDocuments documents;
+
+    public DocumentFormatter(VisualStudioExtensibility extensibility, OpenDocuments documents)
     {
         this.extensibility = extensibility;
+        this.documents = documents;
     }
 
-    public static bool IsTarget(Uri moniker)
-    {
-        var path = moniker.IsAbsoluteUri ? moniker.AbsolutePath : moniker.OriginalString;
-        return path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase);
-    }
+    public static bool IsTarget(Uri moniker) => TargetFiles.IsTarget(moniker.IsAbsoluteUri ? moniker.AbsolutePath : moniker.OriginalString);
 
     public static string GetDisplayPath(Uri moniker) => moniker.IsAbsoluteUri && moniker.IsFile ? moniker.LocalPath : moniker.ToString();
 
-    public async Task<FormatOutcome> FormatAsync(Uri moniker, ITextDocumentSnapshot? document, FormatTrace trace, CancellationToken cancellationToken)
+    public async Task<FormatOutcome> FormatAsync(Uri moniker, bool isSaving, bool isReadOnly, FormatTrace trace, CancellationToken cancellationToken)
     {
         if (!moniker.IsAbsoluteUri || !moniker.IsFile)
         {
             return FormatOutcome.Skipped("The document is not a file.");
         }
 
+        if (OpenDocuments.GetVersion(moniker) is not { } version)
+        {
+            return FormatOutcome.Skipped("The document is not a text document.");
+        }
+
         try
         {
-            return await FormatCoreAsync(moniker, document, trace, cancellationToken).ConfigureAwait(false);
+            return await FormatCoreAsync(moniker.LocalPath, version, isSaving, isReadOnly, trace, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -48,10 +55,10 @@ public sealed class DocumentFormatter
         }
     }
 
-    private async Task<FormatOutcome> FormatCoreAsync(Uri moniker, ITextDocumentSnapshot? document, FormatTrace trace, CancellationToken cancellationToken)
+    private async Task<FormatOutcome> FormatCoreAsync(string path, int startVersion, bool isSaving, bool isReadOnly, FormatTrace trace, CancellationToken cancellationToken)
     {
         trace.Begin("options");
-        var configuration = OptionsResolver.Resolve(moniker.LocalPath);
+        var configuration = OptionsResolver.Resolve(path);
         if (configuration.IsExcluded)
         {
             return FormatOutcome.Skipped($"excluded by {configuration.ConfigurationPath}");
@@ -62,54 +69,80 @@ public sealed class DocumentFormatter
             return FormatOutcome.Failed(configuration.Diagnostics);
         }
 
+        (int Version, int Count)? unknown = null;
         for (var attempt = 0; attempt < MaxAttempts; attempt++)
         {
             trace.Begin("snapshot");
-            var snapshot = document ?? await GetSnapshotAsync(moniker, cancellationToken).ConfigureAwait(false);
-            if (snapshot is null)
+            var document = await documents.ReadAsync(path, isSaving ? startVersion : null, cancellationToken).ConfigureAwait(false);
+            if (document is null)
             {
-                return FormatOutcome.Skipped("The document is not open.");
+                return FormatOutcome.TextMismatch;
+            }
+
+            var version = document.Snapshot.RpcContract.Version;
+            if (version == unknown?.Version)
+            {
+                return FormatOutcome.Skipped(CanceledMessage);
             }
 
             trace.Begin("text");
-            var source = snapshot.Text.CopyToString();
+            var source = document.Snapshot.Text.CopyToString();
             trace.Begin("format");
             var result = SqlFormatter.Format(source, options, cancellationToken);
             if (result.Status != FormatStatus.Success)
             {
-                return FormatOutcome.Failed(result.Diagnostics);
+                return FormatOutcome.Failed(result.Diagnostics) with { Document = document.Snapshot };
             }
 
-            if (result.Edits.Count == 0)
+            var count = result.Edits.Count;
+            if (count == 0)
             {
-                return FormatOutcome.Unchanged;
+                return unknown is { } applied ? FormatOutcome.Formatted(applied.Count) with { HasOtherChanges = true } : FormatOutcome.Unchanged;
+            }
+
+            if (isReadOnly)
+            {
+                return FormatOutcome.Failed(DiagnosticCodes.NotWritable, "The file is read-only.");
             }
 
             cancellationToken.ThrowIfCancellationRequested();
             trace.Begin("edit");
             var edits = TextEdits.Merge(source, result.Edits, MaxEditOperations);
-            var response = await extensibility.Editor().EditAsync(
-                batch =>
-                {
-                    var editor = snapshot.AsEditable(batch);
-                    for (var i = edits.Count - 1; i >= 0; i--)
-                    {
-                        var edit = edits[i];
-                        editor.Replace(new TextRange(snapshot, edit.Offset, edit.Length), edit.Replacement);
-                    }
-                },
-                cancellationToken).ConfigureAwait(false);
-            if (response.Succeeded)
+            var text = TextEdits.Apply(source, result.Edits);
+            var state = await documents.EditAsync(document, edits, text, isSaving ? cancellationToken : CancellationToken.None).ConfigureAwait(false);
+            if (state is DocumentEditState.Applied or DocumentEditState.Merged)
             {
-                return FormatOutcome.Formatted(result.Edits.Count);
+                return FormatOutcome.Formatted(count) with { HasOtherChanges = (state == DocumentEditState.Merged) || (version != startVersion) };
             }
 
-            document = null;
+            if (state == DocumentEditState.Canceled)
+            {
+                return FormatOutcome.Skipped(CanceledMessage);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (isSaving)
+            {
+                break;
+            }
+
+            unknown = state == DocumentEditState.Unknown ? (version, count) : null;
         }
 
         return FormatOutcome.Failed(DiagnosticCodes.Conflict, "The document was changed while formatting.");
     }
 
-    public Task<ITextDocumentSnapshot?> GetSnapshotAsync(Uri moniker, CancellationToken cancellationToken) =>
-        extensibility.Documents().GetTextDocumentSnapshotAsync(new DocumentSnapshot(moniker, true, false, true), cancellationToken);
+    public async Task<bool> SaveAsync(string path, FormatTrace trace, CancellationToken cancellationToken)
+    {
+        trace.Begin("save");
+        try
+        {
+            await extensibility.Documents().SaveDocumentAsync(OpenDocuments.CreateUri(path), cancellationToken).ConfigureAwait(false);
+            return await documents.FindAsync(path, cancellationToken).ConfigureAwait(false) is not { IsDirty: true };
+        }
+        finally
+        {
+            trace.End();
+        }
+    }
 }

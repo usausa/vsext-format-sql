@@ -1,0 +1,161 @@
+namespace BeaverKnife.FormatSql.Core.Formatting;
+
+using BeaverKnife.FormatSql.Core.Options;
+using BeaverKnife.FormatSql.Core.Syntax;
+
+internal ref partial struct StatementLayout
+{
+    private void WriteGroup(int open)
+    {
+        var level = lineLevel;
+        var end = nodes.FindStart(nesting.GetPartner(open)!.Value);
+        var body = WriteGroupHead(open, end, level);
+        if (groups[open].HasFlag(GroupTraits.JoinCondition))
+        {
+            IsLineStart = true;
+            WriteParenthesis(open, body, end, level + 1);
+        }
+        else
+        {
+            EndLine(body);
+            contents.Add(new LayoutContent(open, body, end, IsContentIndented(open) ? level + 1 : level));
+        }
+
+        IsLineStart = true;
+        WriteStart(end, IsCloseInside(open) ? level + 1 : level);
+    }
+
+    private readonly bool IsContentIndented(int open) => options.IndentWithQueries || !groups[open].HasFlag(GroupTraits.CommonTable);
+
+    private int WriteGroupHead(int open, int end, int level)
+    {
+        var body = nodes.FindContent(open);
+        if (!groups[open].HasFlag(GroupTraits.Case))
+        {
+            return WriteLead(body, end, level);
+        }
+
+        var branch = body;
+        while ((branch < end) && !IsBranch(nodes.Read(branch).Main))
+        {
+            branch = nodes.Read(branch).End;
+        }
+
+        WriteCase(body, branch, level + 1);
+        return branch;
+    }
+
+    private readonly bool IsBranch(int index) => tokens[index].Keyword is SqlKeyword.When or SqlKeyword.Else;
+
+    private void WriteCase(int body, int end, int level)
+    {
+        var isLeading = options.LogicalOperatorPosition == TokenPosition.Leading;
+        var operators = default(LogicalOperatorReader);
+        var conditionPlace = default(LinePlace);
+        var isCondition = false;
+        var isJoined = true;
+        var isBehindOperator = false;
+        for (var index = body; index < end;)
+        {
+            var node = nodes.Read(index);
+            index = node.End;
+            if (IsOwnLine(node))
+            {
+                var next = FindNextCode(index);
+                WriteOwnLine(node, (next >= end) || IsBranch(next) ? level : level + 1);
+                continue;
+            }
+
+            var keyword = tokens[node.Main].Keyword;
+            var isBranch = IsBranch(node.Main);
+            if (isBranch || (keyword == SqlKeyword.Then))
+            {
+                isCondition = keyword == SqlKeyword.When;
+                operators = default;
+                conditionPlace = isCondition && !places[node.Main].HasFlag(BreakPlaces.When) ? new LinePlace(BreakPlaces.When, node.Main, 0) : default;
+            }
+
+            var isOperator = isCondition && operators.Read(keyword);
+            var isSplit = isCondition && (conditionPlace.Kind == BreakPlaces.None);
+            IsLineStart |= isBranch || (isSplit ? isOperator && isLeading && IsBeforeItem(index, end) : isBehindOperator && nodes.HasLineBreak(node));
+            var isFirst = IsLineStart;
+            WriteItem(node, isBranch ? level : level + 1, isJoined || (isSplit && (isOperator || isBehindOperator)), false, isOperator || isBehindOperator ? conditionPlace : default);
+            if (tokens[node.Main].IsComment)
+            {
+                continue;
+            }
+
+            isJoined = false;
+            isBehindOperator = isOperator;
+            if (isOperator && isSplit && !isFirst)
+            {
+                index = WriteLead(index, end, level + 1);
+                IsLineStart = true;
+            }
+        }
+    }
+
+    private void WriteParenthesis(int open, int body, int end, int level)
+    {
+        if (queries.Find(open) is { } query)
+        {
+            WriteClauses(queries.GetClauses(query), body, end, level);
+            return;
+        }
+
+        if (groups[open].HasFlag(GroupTraits.TableColumns))
+        {
+            WriteList(body, end, level, true, KeptBreaks.InsideItems, default);
+            return;
+        }
+
+        var hasComma = false;
+        for (var i = body; i < end; i = nesting.GetNext(i))
+        {
+            if (IsWindowWord(i))
+            {
+                WriteWindow(body, end, level);
+                return;
+            }
+
+            hasComma |= tokens[i].Kind == SqlTokenKind.Comma;
+        }
+
+        var tail = nodes.FindTail(body, end);
+        var isList = hasComma && groups[open].HasFlag(GroupTraits.InsertList);
+        WriteItems(body, end, level, isList ? rules.ReadInsertList(body, tail) : rules.ReadBody(body, tail, !hasComma), !hasComma);
+    }
+
+    private readonly bool IsWindowWord(int index) => roles[index].HasFlag(SqlTokenRoles.Keyword) && tokens[index].Keyword switch
+    {
+        SqlKeyword.Order or SqlKeyword.Partition => SqlTokens.GetKeyword(tokens, SqlTokens.FindCode(tokens, index + 1)) == SqlKeyword.By,
+        SqlKeyword.Rows or SqlKeyword.Range or SqlKeyword.Groups => tokens[SqlTokens.FindCode(tokens, index + 1)].Kind != SqlTokenKind.CloseParenthesis,
+        _ => false
+    };
+
+    private void WriteWindow(int body, int end, int level)
+    {
+        var isItemStart = true;
+        for (var index = body; index < end;)
+        {
+            var node = nodes.Read(index);
+            index = node.End;
+            if (IsOwnLine(node))
+            {
+                isItemStart |= IsDirective(node);
+                var next = FindNextCode(index);
+                WriteOwnLine(node, isItemStart || (next >= end) || IsWindowWord(next) ? level : level + 1);
+                continue;
+            }
+
+            var isWord = IsWindowWord(node.Main);
+            var isBelow = !isWord && !IsLineStart && groups[node.Main].HasFlag(GroupTraits.Below);
+            var itemLevel = isItemStart || isWord ? level : level + 1;
+            IsLineStart |= isWord || isBelow;
+            Write(node, isBelow ? lineLevel + 1 : itemLevel);
+            isItemStart &= tokens[node.Main].IsComment;
+        }
+    }
+
+    private readonly bool IsCloseInside(int open) => groups[open].HasFlag(GroupTraits.DerivedTable) && (options.DerivedTableClosePosition == ClosePosition.Inner);
+}

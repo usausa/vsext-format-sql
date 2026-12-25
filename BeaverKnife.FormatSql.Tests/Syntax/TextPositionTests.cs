@@ -9,6 +9,8 @@ public sealed class TextPositionTests
     [InlineData("a\r\nbc", 2, 2, 4)]
     [InlineData("a\rbc", 2, 1, 2)]
     [InlineData("a\r\n\r\nb", 3, 1, 5)]
+    [InlineData("a\nbc\nd", 2, 2, 3)]
+    [InlineData("a\r", 2, 1, 2)]
     public void LineAndColumnAreConvertedToOffset(string source, int line, int column, int expected)
     {
         Assert.Equal(expected, TextPosition.ToOffset(source, line, column));
@@ -20,6 +22,9 @@ public sealed class TextPositionTests
     [InlineData("a\nbc", 3, 2, 2)]
     [InlineData("a\r\nbc", 4, 2, 2)]
     [InlineData("a\rbc", 2, 2, 1)]
+    [InlineData("a\rbc", 3, 2, 2)]
+    [InlineData("a\r", 2, 2, 1)]
+    [InlineData("a\r\nbc", 2, 2, 1)]
     [InlineData("a\r\n\r\nb", 5, 3, 1)]
     public void OffsetIsConvertedToLineAndColumn(string source, int offset, int line, int column)
     {

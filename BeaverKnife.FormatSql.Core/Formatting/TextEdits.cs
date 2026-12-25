@@ -87,7 +87,7 @@ public static class TextEdits
             length += edit.Replacement.Length - edit.Length;
         }
 
-        return string.Create(length, new ApplyState(source, edits), static (span, state) =>
+        return String.Create(length, new ApplyState(source, edits), static (span, state) =>
         {
             var position = 0;
             foreach (ref readonly var edit in state.Edits)

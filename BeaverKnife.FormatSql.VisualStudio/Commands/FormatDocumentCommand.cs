@@ -5,12 +5,15 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 using BeaverKnife.FormatSql.Core.Diagnostics;
+using BeaverKnife.FormatSql.Core.Files;
 using BeaverKnife.FormatSql.VisualStudio.Diagnostics;
+using BeaverKnife.FormatSql.VisualStudio.Documents;
 using BeaverKnife.FormatSql.VisualStudio.Formatting;
 
 using Microsoft.VisualStudio.Extensibility;
 using Microsoft.VisualStudio.Extensibility.Commands;
 using Microsoft.VisualStudio.Extensibility.Shell;
+using Microsoft.VisualStudio.RpcContracts.Documents;
 
 [VisualStudioContribution]
 public sealed class FormatDocumentCommand : Command
@@ -19,15 +22,18 @@ public sealed class FormatDocumentCommand : Command
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
+    private readonly OpenDocuments documents;
+
     private readonly DocumentFormatter formatter;
 
     private readonly OutputLog log;
 
     private readonly ErrorListReporter reporter;
 
-    public FormatDocumentCommand(VisualStudioExtensibility extensibility, DocumentFormatter formatter, OutputLog log, ErrorListReporter reporter)
+    public FormatDocumentCommand(VisualStudioExtensibility extensibility, OpenDocuments documents, DocumentFormatter formatter, OutputLog log, ErrorListReporter reporter)
         : base(extensibility)
     {
+        this.documents = documents;
         this.formatter = formatter;
         this.log = log;
         this.reporter = reporter;
@@ -39,44 +45,93 @@ public sealed class FormatDocumentCommand : Command
     {
         Placements = [CommandPlacement.KnownPlacements.ToolsMenu],
         Shortcuts = [new CommandShortcutConfiguration(ModifierKey.Control, Key.K, ModifierKey.Control, Key.D3)],
-        EnabledWhen = ActivationConstraint.Or(
-            ActivationConstraint.ClientContext(ClientContextKey.Shell.ActiveEditorFileName, DocumentFormatter.FileNamePattern),
-            ActivationConstraint.ClientContext(ClientContextKey.Shell.ActiveSelectionFileName, DocumentFormatter.FileNamePattern))
+        VisibleWhen = ActivationConstraint.Or(
+            ActivationConstraint.EditorContentType("SQL Server Tools"),
+            ActivationConstraint.ClientContext(ClientContextKey.Shell.ActiveEditorFileName, DocumentFormatter.FileNamePattern)),
+        EnabledWhen = DocumentConstraints.ActiveSql
     };
 
     public override async Task ExecuteCommandAsync(IClientContext context, CancellationToken cancellationToken)
     {
-        using var view = await context.GetActiveTextViewAsync(cancellationToken).ConfigureAwait(false);
-        if (view is null || !DocumentFormatter.IsTarget(view.Document.Uri))
-        {
-            return;
-        }
-
-        var document = view.Document;
-        var path = DocumentFormatter.GetDisplayPath(document.Uri);
         var stopwatch = Stopwatch.StartNew();
         var trace = new FormatTrace();
+        string? path = null;
         FormatOutcome outcome;
         using (var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
         {
             cancellation.CancelAfter(Timeout);
             try
             {
-                outcome = await formatter.FormatAsync(document.Uri, document, trace, cancellation.Token).ConfigureAwait(false);
+                trace.Begin("lookup");
+                if (await FindDocumentAsync(context, cancellation.Token).ConfigureAwait(false) is { } document)
+                {
+                    path = DocumentFormatter.GetDisplayPath(document.Moniker);
+                    outcome = await formatter.FormatAsync(document.Moniker, false, false, trace, cancellation.Token).ConfigureAwait(false);
+                }
+                else
+                {
+                    outcome = FormatOutcome.Skipped("not an open SQL document");
+                }
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
                 var message = String.Format(CultureInfo.InvariantCulture, "Formatting exceeded {0} seconds.", Timeout.TotalSeconds);
                 outcome = FormatOutcome.Failed(DiagnosticCodes.Timeout, message);
             }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                outcome = FormatOutcome.Failed(DiagnosticCodes.InternalError, ex.Message);
+            }
         }
 
-        await log.WriteOutcomeAsync(Trigger, path, outcome, stopwatch.Elapsed, trace).ConfigureAwait(false);
-        await reporter.UpdateAsync(document.Uri, document, outcome, cancellationToken).ConfigureAwait(false);
+        var name = path ?? "Active document";
+        await log.WriteOutcomeAsync(Trigger, name, outcome, stopwatch.Elapsed, trace).ConfigureAwait(false);
+        if (path is not null)
+        {
+            await reporter.UpdateAsync(path, outcome, cancellationToken).ConfigureAwait(false);
+        }
+
         if (outcome.Kind == FormatOutcomeKind.Failed)
         {
-            var message = String.Join(Environment.NewLine, outcome.Diagnostics.Select(x => OutputLog.FormatDiagnostic(path, x)));
+            var message = String.Join(Environment.NewLine, outcome.Diagnostics.Select(x => OutputLog.FormatDiagnostic(name, x)));
             await Extensibility.Shell().ShowPromptAsync(message, PromptOptions.OK, cancellationToken).ConfigureAwait(false);
         }
     }
+
+    private async Task<DocumentSnapshot?> FindDocumentAsync(IClientContext context, CancellationToken cancellationToken)
+    {
+        var name = context.GetText(ClientContextKey.Shell.ActiveEditorFileName);
+        var selection = context.GetText(ClientContextKey.Shell.ActiveSelectionPath);
+        return await FindAsync(documents.FindPath(name, selection), cancellationToken).ConfigureAwait(false) ??
+               await FindAsync(await GetActivePathAsync(context, name, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false) ??
+               await FindAsync(IsTarget(selection, name) ? selection : null, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static bool IsTarget(string? path, string? name) =>
+        (path is not null) &&
+        TargetFiles.IsTarget(path) &&
+        Path.IsPathFullyQualified(path) &&
+        (String.IsNullOrEmpty(name) || String.Equals(name, Path.GetFileName(path), StringComparison.OrdinalIgnoreCase));
+
+    private static async Task<string?> GetActivePathAsync(IClientContext context, string? name, CancellationToken cancellationToken)
+    {
+        if (String.IsNullOrEmpty(name))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var view = await context.GetActiveTextViewAsync(cancellationToken).ConfigureAwait(false);
+            var path = view is null ? null : DocumentFormatter.GetDisplayPath(view.Document.Uri);
+            return IsTarget(path, name) ? path : null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return null;
+        }
+    }
+
+    private async Task<DocumentSnapshot?> FindAsync(string? path, CancellationToken cancellationToken) =>
+        path is null ? null : await documents.FindAsync(path, cancellationToken).ConfigureAwait(false);
 }

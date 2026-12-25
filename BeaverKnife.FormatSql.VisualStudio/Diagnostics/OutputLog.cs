@@ -1,5 +1,6 @@
 namespace BeaverKnife.FormatSql.VisualStudio.Diagnostics;
 
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 
@@ -37,8 +38,16 @@ public sealed class OutputLog : IDisposable
 
     public async Task WriteAsync(string message)
     {
-        var output = await GetWriterAsync().ConfigureAwait(false);
-        await output.WriteLineAsync(String.Format(CultureInfo.InvariantCulture, "[{0:HH:mm:ss.fff}] {1}", DateTime.Now, message)).ConfigureAwait(false);
+        var line = String.Format(CultureInfo.InvariantCulture, "[{0:HH:mm:ss.fff}] {1}", DateTime.Now, message);
+        try
+        {
+            var output = await GetWriterAsync().ConfigureAwait(false);
+            await output.WriteLineAsync(line).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Debug.WriteLine($"{line}: {ex.Message}");
+        }
     }
 
     public Task WriteOutcomeAsync(string trigger, string path, FormatOutcome outcome, TimeSpan elapsed, FormatTrace trace)
@@ -48,7 +57,7 @@ public sealed class OutputLog : IDisposable
         switch (outcome.Kind)
         {
             case FormatOutcomeKind.Formatted:
-                builder.Append(CultureInfo.InvariantCulture, $"formatted ({outcome.EditCount} edits)");
+                builder.Append(CultureInfo.InvariantCulture, $"formatted ({outcome.EditCount} edits{(outcome.LeftUnsaved ? ", not saved" : string.Empty)})");
                 break;
             case FormatOutcomeKind.Unchanged:
                 builder.Append("unchanged");

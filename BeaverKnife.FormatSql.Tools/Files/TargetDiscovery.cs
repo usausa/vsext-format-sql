@@ -2,11 +2,10 @@ namespace BeaverKnife.FormatSql.Tools.Files;
 
 using BeaverKnife.FormatSql.Core.Configuration;
 using BeaverKnife.FormatSql.Core.Diagnostics;
+using BeaverKnife.FormatSql.Core.Files;
 
 internal sealed class TargetDiscovery
 {
-    private static readonly string[] Extensions = [".sql"];
-
     private static readonly string[] ExcludedDirectories = [".git", "bin", "obj"];
 
     private readonly string currentDirectory;
@@ -91,7 +90,7 @@ internal sealed class TargetDiscovery
                             pending.Push(entry.FullName);
                         }
                     }
-                    else if (Extensions.Any(x => entry.Name.EndsWith(x, StringComparison.OrdinalIgnoreCase)) && !IsExcluded(entry.FullName))
+                    else if (TargetFiles.IsTarget(entry.Name) && !IsExcluded(entry.FullName))
                     {
                         files.Add(entry.FullName);
                     }

@@ -3,14 +3,15 @@
 ## What is this?
 
 SQL formatter for Visual Studio 2026 and the command line.  
-Under development. SQL text is not formatted yet, and only `encoding` (.NET tool) and `exclude` take effect.
+Under development. `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `MERGE` and `VALUES` are formatted, also with CTEs and set operators such as `UNION`, and so are `CREATE TABLE`, `CREATE VIEW` and `CREATE INDEX`. Other statements, such as `ALTER TABLE`, are kept as they are.
 
 ## Visual Studio extension
 
 For Visual Studio 2026 18.12 or later (x64 and Arm64).
 
 - Formats SQL files on save
-- `Tools > Format SQL Document` (`Ctrl+K, Ctrl+3`) formats the active document
+- `Tools > Format SQL Document` (`Ctrl+K, Ctrl+3`, also in the context menu of the SQL editor) formats the active document
+- `Format SQL in Solution`, `Format SQL in Project` and `Format SQL in Folder` in the context menus of Solution Explorer format the `.sql` files shown under the selected item. The files are saved, except open documents that already have unsaved changes. Linked files outside the solution and project folders, and files behind symbolic links or junctions, are skipped
 - Errors are shown in the Error List, and the log in the `Format SQL` pane of the Output window
 
 | Setting | Default | Description |
@@ -87,14 +88,16 @@ Comments and trailing commas are allowed.
 | Key | Default | Description |
 |---|---|---|
 | `indentStyle` | `space` | `space` or `tab` |
-| `indentSize` | `4` | Indent size |
-| `tabWidth` | `indentSize` | Tab width |
+| `indentSize` | `4` | Indent size (1-100) |
+| `tabWidth` | `indentSize` | Tab width (1-100) |
 | `endOfLine` | `null` | `lf` or `crlf` (`null` keeps line breaks) |
-| `encoding` | `null` | `utf-8`, `utf-8-bom`, `utf-16le` or `utf-16be`. The .NET tool writes files in this encoding (`null` keeps the encoding). The Visual Studio extension does not change the encoding |
+| `encoding` | `null` | `utf-8`, `utf-8-bom`, `utf-16le` or `utf-16be`. The .NET tool writes files in this encoding (`null` keeps the encoding). The Visual Studio extension does not change the encoding of open documents |
 | `insertFinalNewline` | `null` | `true`: end the file with one line break, `false`: remove whitespace at the end of the file (`null` keeps the end of the file) |
-| `exclude` | `[]` | Glob patterns relative to the configuration file. A pattern without `/` matches a name at any level |
+| `exclude` | `[]` | Glob patterns relative to the configuration file. A pattern without `/` matches a name at any level. `/Generated` matches only the one next to the configuration file |
 
 ## Limitations
 
 - The .NET tool reads UTF-8 (with or without BOM) and UTF-16 with BOM.
 - Up to 16M characters per file.
+- The Visual Studio extension does not format a document after Save As (`SQLFORMAT301`), because Visual Studio does not return its current text. Reopen the solution to format the document.
+- In rare cases, Visual Studio does not load the extension when it starts together with a solution, and files are not formatted on save. Run `Format SQL Document` once, or restart Visual Studio.

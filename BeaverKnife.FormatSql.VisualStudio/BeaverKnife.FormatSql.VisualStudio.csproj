@@ -33,4 +33,12 @@
     <Content Include="../Icon.png" Link="Icon.png" TargetPath="Icon.png" />
   </ItemGroup>
 
+  <Target Name="PatchShortcutKeys" AfterTargets="CoreCompile" Condition="Exists('$(IntermediateOutputPath)extension.json')">
+    <PropertyGroup>
+      <_ExtensionJson>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\$(IntermediateOutputPath)extension.json'))</_ExtensionJson>
+      <_ExtensionJson>$(_ExtensionJson.Replace('"key2": "3"', '"key2": "51"'))</_ExtensionJson>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)extension.json" Lines="$([MSBuild]::Escape($(_ExtensionJson)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
 </Project>

@@ -15,9 +15,13 @@ public sealed class ExtensionEntrypoint : Extension
 
     private OutputLog? outputLog;
 
+    private OpenDocuments? openDocuments;
+
     private DocumentFormatter? documentFormatter;
 
     private ErrorListReporter? errorListReporter;
+
+    private BulkFormatter? bulkFormatter;
 
     private SaveFormattingListener? saveFormattingListener;
 
@@ -38,18 +42,17 @@ public sealed class ExtensionEntrypoint : Extension
             InstallationTargetArchitecture = VisualStudioArchitecture.Amd64 | VisualStudioArchitecture.Arm64,
             Preview = false
         },
-        LoadedWhen = ActivationConstraint.Or(
-            ActivationConstraint.ClientContext(ClientContextKey.Shell.ActiveEditorFileName, DocumentFormatter.FileNamePattern),
-            ActivationConstraint.ClientContext(ClientContextKey.Shell.ActiveSelectionFileName, DocumentFormatter.FileNamePattern),
-            ActivationConstraint.SolutionState(SolutionState.Exists))
+        LoadedWhen = ActivationConstraint.Or(DocumentConstraints.ActiveSql, ActivationConstraint.SolutionState(SolutionState.Exists))
     };
 
     protected override void InitializeServices(IServiceCollection serviceCollection)
     {
         base.InitializeServices(serviceCollection);
         serviceCollection.AddSingleton(provider => GetOutputLog(provider.GetRequiredService<VisualStudioExtensibility>()));
+        serviceCollection.AddSingleton(provider => GetOpenDocuments(provider.GetRequiredService<VisualStudioExtensibility>()));
         serviceCollection.AddSingleton(provider => GetDocumentFormatter(provider.GetRequiredService<VisualStudioExtensibility>()));
         serviceCollection.AddSingleton(provider => GetErrorListReporter(provider.GetRequiredService<VisualStudioExtensibility>()));
+        serviceCollection.AddSingleton(provider => GetBulkFormatter(provider.GetRequiredService<VisualStudioExtensibility>()));
         serviceCollection.AddSingleton(provider => GetSaveFormattingListener(provider.GetRequiredService<VisualStudioExtensibility>()));
     }
 
@@ -68,33 +71,54 @@ public sealed class ExtensionEntrypoint : Extension
         }
     }
 
-    private DocumentFormatter GetDocumentFormatter(VisualStudioExtensibility extensibility)
+    private OpenDocuments GetOpenDocuments(VisualStudioExtensibility extensibility)
     {
         lock (sync)
         {
-            return documentFormatter ??= new DocumentFormatter(extensibility);
+            return openDocuments ??= new OpenDocuments(extensibility);
+        }
+    }
+
+    private DocumentFormatter GetDocumentFormatter(VisualStudioExtensibility extensibility)
+    {
+        var documents = GetOpenDocuments(extensibility);
+        lock (sync)
+        {
+            return documentFormatter ??= new DocumentFormatter(extensibility, documents);
         }
     }
 
     private ErrorListReporter GetErrorListReporter(VisualStudioExtensibility extensibility)
     {
-        var formatter = GetDocumentFormatter(extensibility);
         var log = GetOutputLog(extensibility);
         var joinableTaskFactory = ServiceProvider.GetRequiredService<JoinableTaskFactory>();
         lock (sync)
         {
-            return errorListReporter ??= new ErrorListReporter(extensibility, joinableTaskFactory, formatter, log);
+            return errorListReporter ??= new ErrorListReporter(extensibility, joinableTaskFactory, log);
         }
     }
 
-    private SaveFormattingListener GetSaveFormattingListener(VisualStudioExtensibility extensibility)
+    private BulkFormatter GetBulkFormatter(VisualStudioExtensibility extensibility)
     {
+        var documents = GetOpenDocuments(extensibility);
         var formatter = GetDocumentFormatter(extensibility);
         var log = GetOutputLog(extensibility);
         var reporter = GetErrorListReporter(extensibility);
         lock (sync)
         {
-            return saveFormattingListener ??= new SaveFormattingListener(extensibility, formatter, log, reporter);
+            return bulkFormatter ??= new BulkFormatter(extensibility, documents, formatter, log, reporter);
+        }
+    }
+
+    private SaveFormattingListener GetSaveFormattingListener(VisualStudioExtensibility extensibility)
+    {
+        var documents = GetOpenDocuments(extensibility);
+        var formatter = GetDocumentFormatter(extensibility);
+        var log = GetOutputLog(extensibility);
+        var reporter = GetErrorListReporter(extensibility);
+        lock (sync)
+        {
+            return saveFormattingListener ??= new SaveFormattingListener(extensibility, documents, formatter, log, reporter);
         }
     }
 }

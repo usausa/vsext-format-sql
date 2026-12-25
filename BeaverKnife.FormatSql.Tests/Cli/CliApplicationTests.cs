@@ -4,8 +4,8 @@ using System.Text;
 using System.Text.Json;
 
 using BeaverKnife.FormatSql.Core.Configuration;
+using BeaverKnife.FormatSql.Core.Files;
 using BeaverKnife.FormatSql.Core.Options;
-using BeaverKnife.FormatSql.Tools.Files;
 
 public sealed class CliApplicationTests
 {
@@ -73,16 +73,37 @@ public sealed class CliApplicationTests
     }
 
     [Fact]
+    public async Task UnformattedFileIsFormatted()
+    {
+        using var temp = new TempDirectory();
+        temp.Write(ConfigurationKeys.FileName, """{ "keywordCase": "lower" }""");
+        var path = temp.Write("Query.sql", "SELECT  1;\n");
+
+        var check = await CliRunner.RunAsync(temp.Path, "check");
+        var diff = await CliRunner.RunAsync(temp.Path, "format", "--dry-run", "--format", "diff");
+
+        Assert.Equal(1, check.ExitCode);
+        Assert.Contains("Query.sql: needs formatting", check.Output, StringComparison.Ordinal);
+        Assert.Equal(0, diff.ExitCode);
+        Assert.Contains("-SELECT  1;", diff.Output, StringComparison.Ordinal);
+        Assert.Contains("+select 1;", diff.Output, StringComparison.Ordinal);
+        Assert.Equal("SELECT  1;\n", await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
+
+        Assert.Equal(0, (await CliRunner.RunAsync(temp.Path, "format", "--write")).ExitCode);
+        Assert.Equal("select 1;\n", await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
+        Assert.Equal(0, (await CliRunner.RunAsync(temp.Path, "check")).ExitCode);
+    }
+
+    [Fact]
     public async Task WritePreservesByteOrderMarkAndLineBreaks()
     {
         using var temp = new TempDirectory();
-        var bytes = SourceDocument.Encode("SELECT 1;\r\nSELECT 2;\n", FileEncoding.Utf8Bom);
-        var path = temp.WriteBytes("Query.sql", bytes);
+        var path = temp.WriteBytes("Query.sql", SourceDocument.Encode("select 1;\r\nselect 2;\n", FileEncoding.Utf8Bom));
 
         var result = await CliRunner.RunAsync(temp.Path, "format", "--write");
 
         Assert.Equal(0, result.ExitCode);
-        Assert.Equal(bytes, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
+        Assert.Equal(SourceDocument.Encode("SELECT 1;\r\nSELECT 2;\n", FileEncoding.Utf8Bom), await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -99,6 +120,18 @@ public sealed class CliApplicationTests
         Assert.Contains("A.sql: error SQLFORMAT103", result.Output, StringComparison.Ordinal);
         Assert.Equal(Invalid, await File.ReadAllBytesAsync(invalid, TestContext.Current.CancellationToken));
         Assert.Equal(SourceDocument.Encode(Source, FileEncoding.Utf8Bom), await File.ReadAllBytesAsync(valid, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task UnreadableSqlIsReportedWithPosition()
+    {
+        using var temp = new TempDirectory();
+        temp.Write("Query.sql", "SELECT 1;\r\nSELECT 'a\r\n");
+
+        var result = await CliRunner.RunAsync(temp.Path, "check");
+
+        Assert.Equal(2, result.ExitCode);
+        Assert.Contains("Query.sql(2,8): error SQLFORMAT100: The string is not closed.", result.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -195,6 +228,17 @@ public sealed class CliApplicationTests
         Assert.Empty(result.Output);
         Assert.Empty(result.Error);
         Assert.False(File.Exists(temp.Combine("Views/Query.sql")));
+    }
+
+    [Fact]
+    public async Task StdoutWritesFormattedSql()
+    {
+        using var temp = new TempDirectory();
+
+        var result = await CliRunner.RunAsync(temp.Path, "select  1;\n"u8.ToArray(), TestContext.Current.CancellationToken, "format", "-", "--stdin-filename", "Query.sql", "--stdout");
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Equal("SELECT 1;\n", Encoding.UTF8.GetString(result.Content.Span));
     }
 
     [Theory]

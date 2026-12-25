@@ -7,12 +7,26 @@ using BeaverKnife.FormatSql.Core.Diagnostics;
 
 public sealed class ConfigurationSchemaTests
 {
+    private static readonly string[] Values =
+    [
+        "\"preserve\"", "\"always\"", "\"never\"", "\"multiline\"", "\"upper\"", "\"lower\"", "\"leading\"", "\"trailing\"", "\"outer\"", "\"inner\"", "\"accessor\"", "\"doma\"", "\"s2dao\"",
+        "\"space\"", "\"tab\"", "\"lf\"", "\"crlf\"", "\"utf-8\"", "\"utf-8-bom\"", "\"utf-16le\"", "\"utf-16be\"", "\"Always\"", "\"true\"", "\"1\"", "\"null\"", "\"\"",
+        "true", "false", "null", "-1", "0", "1", "1.5", "100", "101", "2147483647", "2147483648", "[]", "[ \"always\" ]", "[ 1 ]", "{}",
+        "[ \"\" ]", "[ \" \" ]", "[ \"a b\" ]", "[ \"a \" ]", "[ \"a.b\" ]", "[ \"1a\" ]", "[ \"$a\" ]", "[ \"#a\" ]", "[ \"@a\" ]", "[ \"a-b\" ]", "[ \"[a]\" ]", "[ \"a\", \"b,\" ]",
+        "[ \"_\" ]", "[ \"Z9_$#@\" ]", "[ \"\u540d\u524d\" ]", "[ \"a\u3000\" ]", "[ \"a\", \"A\" ]"
+    ];
+
+    public static TheoryData<string> Keys => new(ConfigurationKeys.All.Append(ConfigurationKeys.Exclude));
+
     [Theory]
     [InlineData("{}")]
     [InlineData("""{ "$schema": "./format-sql.schema.json", "indentSize": 2 }""")]
     [InlineData("""{ "indentStyle": "tab", "indentSize": 2, "tabWidth": 8, "exclude": [] }""")]
-    [InlineData("""{ "indentStyle": "space", "indentSize": 2147483647, "tabWidth": 2147483647 }""")]
+    [InlineData("""{ "indentStyle": "space", "indentSize": 100, "tabWidth": 100 }""")]
     [InlineData("""{ "exclude": [ "Generated", "**/*.g.sql" ] }""")]
+    [InlineData("""{ "keywordCase": "lower", "functionCase": "upper", "dataTypeCase": "lower", "identifierCase": "preserve" }""")]
+    [InlineData("""{ "extraKeywords": [ "TRUE", "FALSE" ], "ignoredKeywords": [ "output" ] }""")]
+    [InlineData("""{ "extraKeywords": [], "ignoredKeywords": [] }""")]
     [InlineData("""{ "endOfLine": "lf", "encoding": "utf-8", "insertFinalNewline": true }""")]
     [InlineData("""{ "endOfLine": "crlf", "encoding": "utf-16be", "insertFinalNewline": false }""")]
     [InlineData("""{ "encoding": "utf-8-bom" }""")]
@@ -33,10 +47,10 @@ public sealed class ConfigurationSchemaTests
     [InlineData("""{ "indentSize": 0 }""")]
     [InlineData("""{ "indentSize": "4" }""")]
     [InlineData("""{ "indentSize": 1.5 }""")]
-    [InlineData("""{ "indentSize": 2147483648 }""")]
+    [InlineData("""{ "indentSize": 101 }""")]
     [InlineData("""{ "tabWidth": 0 }""")]
     [InlineData("""{ "tabWidth": null }""")]
-    [InlineData("""{ "tabWidth": 2147483648 }""")]
+    [InlineData("""{ "tabWidth": 101 }""")]
     [InlineData("""{ "endOfLine": "cr" }""")]
     [InlineData("""{ "endOfLine": "CRLF" }""")]
     [InlineData("""{ "endOfLine": "null" }""")]
@@ -50,10 +64,27 @@ public sealed class ConfigurationSchemaTests
     [InlineData("""{ "exclude": [ "" ] }""")]
     [InlineData("""{ "exclude": [ " " ] }""")]
     [InlineData("""{ "exclude": [ 1 ] }""")]
+    [InlineData("""{ "functionCase": "UPPER" }""")]
+    [InlineData("""{ "dataTypeCase": null }""")]
+    [InlineData("""{ "identifierCase": true }""")]
+    [InlineData("""{ "extraKeywords": "FALSE" }""")]
+    [InlineData("""{ "extraKeywords": [ "GROUP BY" ] }""")]
+    [InlineData("""{ "ignoredKeywords": null }""")]
+    [InlineData("""{ "ignoredKeywords": [ "" ] }""")]
     public void InvalidExamplesAreRejected(string json)
     {
         Assert.False(SchemaValidator.Create(SchemaValidator.Configuration).Validate(json).IsValid);
         Assert.NotEmpty(Resolve(json));
+    }
+
+    [Theory]
+    [MemberData(nameof(Keys))]
+    public void ValuesFollowResolver(string key)
+    {
+        using var temp = new TempDirectory();
+        var validator = SchemaValidator.Create(SchemaValidator.Configuration);
+
+        Assert.All(Values.Select(x => $$"""{ "{{key}}": {{x}} }"""), json => Assert.Equal(Resolve(temp, json).Count == 0, validator.Validate(json).IsValid));
     }
 
     [Fact]
@@ -95,6 +126,11 @@ public sealed class ConfigurationSchemaTests
     private static IReadOnlyList<Diagnostic> Resolve(string json)
     {
         using var temp = new TempDirectory();
+        return Resolve(temp, json);
+    }
+
+    private static IReadOnlyList<Diagnostic> Resolve(TempDirectory temp, string json)
+    {
         temp.Write(ConfigurationKeys.FileName, json);
         return OptionsResolver.Resolve(temp.Combine("Query.sql")).Diagnostics;
     }

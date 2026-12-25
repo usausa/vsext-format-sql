@@ -1,5 +1,8 @@
 {
   "BeaverKnife.FormatSql.VisualStudio.Commands.FormatDocumentCommand.DisplayName": "Format SQL Document",
+  "BeaverKnife.FormatSql.VisualStudio.Commands.FormatSolutionCommand.DisplayName": "Format SQL in Solution",
+  "BeaverKnife.FormatSql.VisualStudio.Commands.FormatProjectCommand.DisplayName": "Format SQL in Project",
+  "BeaverKnife.FormatSql.VisualStudio.Commands.FormatFolderCommand.DisplayName": "Format SQL in Folder",
   "BeaverKnife.FormatSql.VisualStudio.Settings.Category.DisplayName": "Format SQL",
   "BeaverKnife.FormatSql.VisualStudio.Settings.FormatOnSave.DisplayName": "Format on save",
   "BeaverKnife.FormatSql.VisualStudio.Settings.FormatOnSave.Description": "Format .sql files when they are saved.",

@@ -1,0 +1,19 @@
+SELECT
+    Id,
+    Name
+FROM Users u
+JOIN Orders FOR SYSTEM_TIME FROM '2026-01-01T00:00:00' TO '2026-12-31T23:59:59' AS o
+    ON o.UserId = u.Id
+    AND o.Status = 1
+OPTION (
+    FAST 10,
+    FORCE ORDER,
+    ORDER GROUP,
+    CONCAT UNION,
+    LOOP JOIN,
+    MERGE JOIN,
+    HASH JOIN,
+    OPTIMIZE FOR UNKNOWN,
+    RECOMPILE,
+    MAXDOP 1
+)

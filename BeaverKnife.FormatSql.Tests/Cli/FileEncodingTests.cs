@@ -4,8 +4,8 @@ using System.Text;
 using System.Text.Json;
 
 using BeaverKnife.FormatSql.Core.Configuration;
+using BeaverKnife.FormatSql.Core.Files;
 using BeaverKnife.FormatSql.Core.Options;
-using BeaverKnife.FormatSql.Tools.Files;
 
 public sealed class FileEncodingTests
 {

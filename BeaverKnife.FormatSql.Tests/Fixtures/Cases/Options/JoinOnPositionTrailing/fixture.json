@@ -1,0 +1,6 @@
+{
+  "options": {
+    "breakJoinConditions": "always",
+    "joinOnPosition": "trailing"
+  }
+}

@@ -1,0 +1,188 @@
+namespace BeaverKnife.FormatSql.Core.Formatting;
+
+using BeaverKnife.FormatSql.Core.Options;
+using BeaverKnife.FormatSql.Core.Syntax;
+
+internal ref partial struct StatementLayout
+{
+    private static BreakPlaces GetKeptPlaces(FormatterOptions options) =>
+        BreakPlaces.Line |
+        BreakPlaces.Below |
+        BreakPlaces.Definition |
+        GetKeptPlace(options.BreakListItems, BreakPlaces.List) |
+        GetKeptPlace(options.BreakConditions, BreakPlaces.Condition) |
+        GetKeptPlace(options.BreakJoinConditions, BreakPlaces.Join) |
+        GetKeptPlace(options.BreakParentheses, BreakPlaces.Parenthesis) |
+        GetKeptPlace(options.BreakSubqueries, BreakPlaces.Subquery) |
+        GetKeptPlace(options.BreakCase, BreakPlaces.Case);
+
+    private static BreakPlaces GetKeptPlace(LayoutMode mode, BreakPlaces place) => mode == LayoutMode.Preserve ? place : BreakPlaces.None;
+
+    private void WriteContents(int head)
+    {
+        do
+        {
+            contents.Clear();
+            WriteGaps(head + 1);
+            SplitColumns();
+            WriteContent(new LayoutContent(null, head, queries.Statement.End, 0));
+            var isLineStart = IsLineStart;
+            var index = 0;
+            while (index < contents.Count)
+            {
+                WriteContent(contents[index]);
+                index++;
+            }
+
+            IsLineStart = isLineStart;
+        }
+        while (Restart());
+    }
+
+    private void WriteContent(LayoutContent content)
+    {
+        var count = contents.Count;
+        do
+        {
+            contents.RemoveRange(count, contents.Count - count);
+            isContentChanged = false;
+            IsLineStart = true;
+            nextCode = 0;
+            WriteLines(content);
+            EndLine(IsLineStart ? content.End : rules.SkipSemicolon(content.End));
+        }
+        while (isContentChanged);
+    }
+
+    private void WriteLines(LayoutContent content)
+    {
+        if (content.Open is not { } open)
+        {
+            WriteClauses(queries.GetClauses(queries.Statement), content.Start, content.End, content.Level);
+        }
+        else if (groups[open].HasFlag(GroupTraits.Case))
+        {
+            WriteCase(content.Start, content.End, content.Level);
+        }
+        else
+        {
+            WriteParenthesis(open, content.Start, content.End, content.Level);
+        }
+    }
+
+    private void EndLine(int end)
+    {
+        if ((lineStart is { } start) && lineLength.IsExceeded(start, end, lineLevel))
+        {
+            SplitLine(start, end);
+        }
+
+        lineStart = null;
+        place = default;
+    }
+
+    private void SplitLine(int start, int end)
+    {
+        if (place.Kind == BreakPlaces.None)
+        {
+            SplitGroups(start, end);
+        }
+        else if ((place.Start <= start) || !lineLength.IsExceeded(start, place.FrontEnd, lineLevel) || !SplitGroups(start, place.Start))
+        {
+            Split(place.Kind, place.Index);
+        }
+    }
+
+    private bool SplitGroups(int start, int end)
+    {
+        var hasSplit = false;
+        for (var i = start; i < end;)
+        {
+            if ((groups[i] & (GroupTraits.Breakable | GroupTraits.MultiLine)) != GroupTraits.Breakable)
+            {
+                i = groups[i].HasFlag(GroupTraits.MultiLine) ? i + 1 : nesting.GetNext(i);
+                continue;
+            }
+
+            SplitGroup(i);
+            hasSplit = true;
+            var close = nesting.GetPartner(i)!.Value;
+            if (!lineLength.IsExceeded(nodes.FindStart(close), end, lineLevel))
+            {
+                break;
+            }
+
+            i = close;
+        }
+
+        return hasSplit;
+    }
+
+    private void SplitGroup(int open)
+    {
+        var traits = groups[open];
+        groups[open] = traits | GroupTraits.MultiLine | (traits.HasFlag(GroupTraits.BelowWhenMultiLine) ? GroupTraits.Below : GroupTraits.None);
+        Split(GetPlaceKind(traits), open);
+    }
+
+    private static BreakPlaces GetPlaceKind(GroupTraits traits)
+    {
+        if (traits.HasFlag(GroupTraits.Case))
+        {
+            return BreakPlaces.Case;
+        }
+
+        if (traits.HasFlag(GroupTraits.Subquery))
+        {
+            return BreakPlaces.Subquery;
+        }
+
+        return (traits & (GroupTraits.JoinCondition | GroupTraits.InsertList | GroupTraits.InsertRow)) == GroupTraits.None ? BreakPlaces.Parenthesis : BreakPlaces.None;
+    }
+
+    private void Split(BreakPlaces kind, int index)
+    {
+        places[index] |= kind;
+        hasSplits = true;
+        isContentChanged = true;
+        isStatementChanged |= (kind & keptPlaces) != BreakPlaces.None;
+    }
+
+    private bool Restart()
+    {
+        if (hasSplits)
+        {
+            KeepLineEnds();
+        }
+
+        if (!isStatementChanged)
+        {
+            return false;
+        }
+
+        isStatementChanged = false;
+        foreach (ref var tokenPlaces in places[queries.Statement.Start..queries.Statement.End])
+        {
+            tokenPlaces &= keptPlaces;
+        }
+
+        GroupReader.Read(nesting, queries, options, roles, placements, places, groups);
+        return true;
+    }
+
+    private void KeepLineEnds()
+    {
+        var code = queries.Statement.Start;
+        for (var i = code + 1; i < queries.Statement.End; i++)
+        {
+            var isLineStart = gaps[i].Kind == TokenGapKind.LineBreak;
+            if (isLineStart && !places[i - 1].HasFlag(BreakPlaces.Line) && spacing.HasNumberSign(tokens[code]))
+            {
+                places[i - 1] |= BreakPlaces.Line;
+                isStatementChanged = true;
+            }
+
+            code = isLineStart || (tokens[i].Kind != SqlTokenKind.BlockComment) ? i : code;
+        }
+    }
+}

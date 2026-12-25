@@ -18,6 +18,8 @@ public sealed class SaveFormattingListener : IDocumentEventsListener
 
     private readonly VisualStudioExtensibility extensibility;
 
+    private readonly OpenDocuments documents;
+
     private readonly DocumentFormatter formatter;
 
     private readonly OutputLog log;
@@ -26,7 +28,7 @@ public sealed class SaveFormattingListener : IDocumentEventsListener
 
     private readonly ConcurrentDictionary<string, bool> running = new(StringComparer.OrdinalIgnoreCase);
 
-    private readonly ConcurrentDictionary<Uri, FormatOutcome> outcomes = new();
+    private readonly ConcurrentDictionary<string, FormatOutcome> outcomes = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly Lock sync = new();
 
@@ -38,9 +40,10 @@ public sealed class SaveFormattingListener : IDocumentEventsListener
 
     private int saveTimeout = FormatSqlSettings.DefaultSaveTimeout;
 
-    public SaveFormattingListener(VisualStudioExtensibility extensibility, DocumentFormatter formatter, OutputLog log, ErrorListReporter reporter)
+    public SaveFormattingListener(VisualStudioExtensibility extensibility, OpenDocuments documents, DocumentFormatter formatter, OutputLog log, ErrorListReporter reporter)
     {
         this.extensibility = extensibility;
+        this.documents = documents;
         this.formatter = formatter;
         this.log = log;
         this.reporter = reporter;
@@ -77,7 +80,7 @@ public sealed class SaveFormattingListener : IDocumentEventsListener
         var path = DocumentFormatter.GetDisplayPath(e.Moniker);
         if (!running.TryAdd(path, true))
         {
-            await log.WriteAsync($"{Trigger} {path}: skipped (already running)").ConfigureAwait(false);
+            _ = log.WriteAsync($"{Trigger} {path}: skipped (already running)");
             return;
         }
 
@@ -88,57 +91,52 @@ public sealed class SaveFormattingListener : IDocumentEventsListener
         try
         {
             var outcome = await task.WaitAsync(TimeSpan.FromMilliseconds(timeout), token).ConfigureAwait(false);
-            outcomes[e.Moniker] = outcome;
-            await log.WriteOutcomeAsync(Trigger, path, outcome, stopwatch.Elapsed, work.Trace).ConfigureAwait(false);
+            outcomes[path] = outcome;
+            _ = log.WriteOutcomeAsync(Trigger, path, outcome, stopwatch.Elapsed, work.Trace);
         }
         catch (Exception ex) when (ex is TimeoutException || (ex is OperationCanceledException && !token.IsCancellationRequested))
         {
             work.Abandon();
             var message = String.Format(CultureInfo.InvariantCulture, "Formatting on save exceeded {0} ms.", timeout);
             var outcome = FormatOutcome.Failed(DiagnosticCodes.Timeout, message);
-            outcomes[e.Moniker] = outcome;
-            await log.WriteOutcomeAsync(Trigger, path, outcome, stopwatch.Elapsed, work.Trace).ConfigureAwait(false);
+            outcomes[path] = outcome;
+            _ = log.WriteOutcomeAsync(Trigger, path, outcome, stopwatch.Elapsed, work.Trace);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            await log.WriteOutcomeAsync(Trigger, path, FormatOutcome.Failed(DiagnosticCodes.InternalError, ex.ToString()), stopwatch.Elapsed, work.Trace).ConfigureAwait(false);
+            _ = log.WriteOutcomeAsync(Trigger, path, FormatOutcome.Failed(DiagnosticCodes.InternalError, ex.ToString()), stopwatch.Elapsed, work.Trace);
             throw;
         }
     }
 
-    public async Task SavedAsync(DocumentEventArgs e, CancellationToken token)
+    public Task SavedAsync(DocumentEventArgs e, CancellationToken token)
     {
-        if (!outcomes.TryRemove(e.Moniker, out var outcome))
-        {
-            return;
-        }
-
-        try
-        {
-            await reporter.UpdateAsync(e.Moniker, null, outcome, token).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            await log.WriteAsync($"{Trigger} {DocumentFormatter.GetDisplayPath(e.Moniker)}: error list update failed: {ex.Message}").ConfigureAwait(false);
-        }
+        var path = DocumentFormatter.GetDisplayPath(e.Moniker);
+        return outcomes.TryRemove(path, out var outcome) ? reporter.UpdateAsync(path, outcome, token) : Task.CompletedTask;
     }
 
-    public Task OpenedAsync(DocumentEventArgs e, CancellationToken token) => Task.CompletedTask;
+    public Task OpenedAsync(DocumentEventArgs e, CancellationToken token) => documents.OpenedAsync(DocumentFormatter.GetDisplayPath(e.Moniker));
 
-    public async Task ClosedAsync(DocumentEventArgs e, CancellationToken token)
+    public Task ClosedAsync(DocumentEventArgs e, CancellationToken token)
     {
-        outcomes.TryRemove(e.Moniker, out _);
-        try
-        {
-            await reporter.ClearAsync(e.Moniker, token).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            await log.WriteAsync($"{Trigger} {DocumentFormatter.GetDisplayPath(e.Moniker)}: error list update failed: {ex.Message}").ConfigureAwait(false);
-        }
+        var path = DocumentFormatter.GetDisplayPath(e.Moniker);
+        documents.Closed(path);
+        outcomes.TryRemove(path, out _);
+        return reporter.ClearAsync(path, token);
     }
 
-    public Task RenamedAsync(RenamedDocumentEventArgs e, CancellationToken token) => Task.CompletedTask;
+    public Task RenamedAsync(RenamedDocumentEventArgs e, CancellationToken token)
+    {
+        var oldPath = DocumentFormatter.GetDisplayPath(e.OldMoniker);
+        var path = DocumentFormatter.GetDisplayPath(e.Moniker);
+        documents.Renamed(oldPath, path);
+        if (outcomes.TryRemove(oldPath, out var outcome))
+        {
+            outcomes[path] = outcome with { Document = null };
+        }
+
+        return reporter.ClearAsync(oldPath, token);
+    }
 
     public Task ShownAsync(DocumentEventArgs e, CancellationToken token) => Task.CompletedTask;
 
@@ -150,7 +148,7 @@ public sealed class SaveFormattingListener : IDocumentEventsListener
         {
             using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
             cancellation.CancelAfter(timeout);
-            return await formatter.FormatAsync(moniker, null, work.Trace, cancellation.Token).ConfigureAwait(false);
+            return await formatter.FormatAsync(moniker, true, false, work.Trace, cancellation.Token).ConfigureAwait(false);
         }
         finally
         {

@@ -1,0 +1,7 @@
+{
+  "options": {
+    "breakClauseBodies": "never",
+    "commaPosition": "leading",
+    "indentJoins": true
+  }
+}

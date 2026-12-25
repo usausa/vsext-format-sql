@@ -4,9 +4,9 @@ using System.Text.Json;
 
 using BeaverKnife.FormatSql.Core.Configuration;
 using BeaverKnife.FormatSql.Core.Diagnostics;
+using BeaverKnife.FormatSql.Core.Files;
 using BeaverKnife.FormatSql.Core.Formatting;
 using BeaverKnife.FormatSql.Core.Options;
-using BeaverKnife.FormatSql.Tools.Files;
 using BeaverKnife.FormatSql.Tools.Reports;
 
 public sealed class SarifReportTests

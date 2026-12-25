@@ -1,0 +1,17 @@
+{
+  "options": {
+    "maxLineLength": 120,
+    "breakStatements": "always",
+    "breakSubqueries": "multiline",
+    "breakCase": "multiline",
+    "breakClauseBodies": "always",
+    "breakJoinConditions": "always",
+    "joinOnPosition": "trailing",
+    "breakLimits": "always",
+    "breakInsertLists": "always",
+    "alignColumnDefinitions": "always",
+    "breakWithNames": "always",
+    "indentWithNames": false,
+    "indentWithQueries": false
+  }
+}

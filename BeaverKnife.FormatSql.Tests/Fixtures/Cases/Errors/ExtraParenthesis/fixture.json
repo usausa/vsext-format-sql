@@ -1,0 +1,4 @@
+{
+  "status": "invalidInput",
+  "diagnostics": [ "SQLFORMAT100" ]
+}
