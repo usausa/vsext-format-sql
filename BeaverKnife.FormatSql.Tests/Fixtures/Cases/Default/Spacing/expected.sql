@@ -14,4 +14,4 @@ WHERE
     AND Price <> -1
     AND Kind IN ('A', 'B')
     AND (Status = 1)
-    AND Name LIKE'A%';
+    AND Name LIKE 'A%';

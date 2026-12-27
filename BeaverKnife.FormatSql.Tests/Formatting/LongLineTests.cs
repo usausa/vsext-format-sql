@@ -127,6 +127,7 @@ public sealed class LongLineTests
     [InlineData(43, LayoutMode.Never, ClosePosition.Outer, "SELECT a\nFROM t\nWHERE bbbb IN (SELECT c FROM u WHERE d = 1)", "SELECT a\nFROM t\nWHERE bbbb IN (SELECT c FROM u WHERE d = 1)")]
     [InlineData(42, LayoutMode.Never, ClosePosition.Outer, "SELECT a\nFROM t\nWHERE bbbb IN (SELECT c FROM u WHERE d = 1)", "SELECT a\nFROM t\nWHERE bbbb IN (\n    SELECT c\n    FROM u\n    WHERE d = 1\n)")]
     [InlineData(42, LayoutMode.Always, ClosePosition.Outer, "SELECT a\nFROM t\nWHERE bbbb IN (SELECT c FROM u WHERE d = 1)", "SELECT a\nFROM t\nWHERE\n    bbbb IN\n        (\n            SELECT c\n            FROM u\n            WHERE d = 1\n        )")]
+    [InlineData(20, LayoutMode.Never, ClosePosition.Outer, "SELECT f(a SELECT b FROM t)", "SELECT f(\n    a SELECT b FROM t\n)")]
     [InlineData(20, LayoutMode.Never, ClosePosition.Outer, "SELECT f((SELECT a FROM t))", "SELECT f(\n    (\n        SELECT a\n        FROM t\n    )\n)")]
     [InlineData(38, LayoutMode.Never, ClosePosition.Outer, "SELECT a\nFROM (SELECT bbbb FROM u WHERE d = 1) v", "SELECT a\nFROM (\n    SELECT bbbb\n    FROM u\n    WHERE d = 1\n) v")]
     [InlineData(38, LayoutMode.Never, ClosePosition.Inner, "SELECT a\nFROM (SELECT bbbb FROM u WHERE d = 1) v", "SELECT a\nFROM (\n    SELECT bbbb\n    FROM u\n    WHERE d = 1\n    ) v")]

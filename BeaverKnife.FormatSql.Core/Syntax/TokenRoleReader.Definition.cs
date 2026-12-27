@@ -88,11 +88,6 @@ public readonly ref partial struct TokenRoleReader
                 ReadToken(index, phrases, isOperand);
             }
 
-            if (((phrases == DefinitionPhrases.Definition) || (phrases == DefinitionPhrases.Filter)) && IsJoinedWord(index))
-            {
-                roles[index] |= SqlTokenRoles.Separate;
-            }
-
             isOperand = phrase is null ? tokens[index].Kind == SqlTokenKind.Operator : phrase.Follower == PhraseFollower.Operand;
             index = next;
         }
@@ -168,10 +163,6 @@ public readonly ref partial struct TokenRoleReader
             }
         }
     }
-
-    private bool IsJoinedWord(int index) =>
-        (tokens[index].Kind == SqlTokenKind.Word) &&
-        (tokens[index - 1].Kind is SqlTokenKind.CloseParenthesis or SqlTokenKind.Name or SqlTokenKind.StringLiteral);
 
     private void ReadColumns(int open)
     {

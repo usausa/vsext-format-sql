@@ -53,7 +53,7 @@ internal readonly ref struct TokenSpacing
             return false;
         }
 
-        return token.HasLeadingSpace || (!previous.IsComment && (((roles[index] & (SqlTokenRoles.ColumnList | SqlTokenRoles.Separate)) != SqlTokenRoles.None) || IsBehindKeyword(index) || IsSeparable(previous, token)));
+        return token.HasLeadingSpace || (!previous.IsComment && (((roles[index] & (SqlTokenRoles.ColumnList | SqlTokenRoles.Separate)) != SqlTokenRoles.None) || IsBehindKeyword(index) || IsJoinedWord(previous, token) || IsSeparable(previous, token)));
     }
 
     public bool IsLineEndComment(int index) => tokens[index].Kind switch
@@ -99,9 +99,18 @@ internal readonly ref struct TokenSpacing
         _ => false
     };
 
-    private bool IsBehindKeyword(int index) =>
-        roles[index - 1].HasFlag(SqlTokenRoles.Keyword) &&
-        (tokens[index].IsComment || ((tokens[index].Kind == SqlTokenKind.OpenParenthesis) && (tokens[index - 1].Keyword is not (SqlKeyword.Identity or SqlKeyword.Path or SqlKeyword.Raw or SqlKeyword.Root or SqlKeyword.XmlSchema))));
+    private bool IsBehindKeyword(int index) => roles[index - 1].HasFlag(SqlTokenRoles.Keyword) && tokens[index].Kind switch
+    {
+        SqlTokenKind.OpenParenthesis => tokens[index - 1].Keyword is not (SqlKeyword.Identity or SqlKeyword.Path or SqlKeyword.Raw or SqlKeyword.Root or SqlKeyword.XmlSchema),
+        SqlTokenKind.Name => tokens[index - 1].Keyword != SqlKeyword.Array,
+        SqlTokenKind.StringLiteral or SqlTokenKind.Variable => true,
+        _ => tokens[index].IsComment
+    };
+
+    private bool IsJoinedWord(SqlToken previous, SqlToken token) =>
+        (token.Kind == SqlTokenKind.Word) &&
+        (previous.Kind is SqlTokenKind.CloseParenthesis or SqlTokenKind.Name or SqlTokenKind.StringLiteral) &&
+        (source[token.Range.Offset] != '\u3000');
 
     private bool IsSeparable(SqlToken previous, SqlToken token)
     {

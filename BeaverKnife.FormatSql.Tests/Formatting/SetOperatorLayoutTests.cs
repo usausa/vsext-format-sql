@@ -67,6 +67,7 @@ public sealed class SetOperatorLayoutTests
     [InlineData("SELECT a\nUNION", "SELECT a\nUNION")]
     [InlineData("SELECT a\nUNION UNION SELECT b", "SELECT a\nUNION\nUNION\nSELECT b")]
     [InlineData("SELECT a\nUNION b", "SELECT a\nUNION b")]
+    [InlineData("UPDATE\nUNION, ()", "UPDATE\nUNION, ()")]
     [InlineData("SELECT a\nUNION ALL (b)", "SELECT a\nUNION ALL (b)")]
     public void UnfinishedQueriesAreFormatted(string source, string expected)
     {

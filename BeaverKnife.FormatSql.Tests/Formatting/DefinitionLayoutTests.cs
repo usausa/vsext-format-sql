@@ -85,7 +85,7 @@ public sealed class DefinitionLayoutTests
     [InlineData("create table t (\na int)with(\nfillfactor=80,\nautovacuum_enabled=off)", "CREATE TABLE t (\n    a int\n) WITH (fillfactor = 80, autovacuum_enabled = OFF)")]
     [InlineData("create table t (\na int) -- x\nwithout rowid", "CREATE TABLE t (\n    a int\n) -- x\nWITHOUT ROWID")]
     [InlineData("create table t (\na int)on commit\ndelete rows", "CREATE TABLE t (\n    a int\n) ON COMMIT\nDELETE ROWS")]
-    [InlineData("create table t (\na int)on[PRIMARY]textimage_on[PRIMARY]", "CREATE TABLE t (\n    a int\n) ON[PRIMARY] TEXTIMAGE_ON[PRIMARY]")]
+    [InlineData("create table t (\na int)on[PRIMARY]textimage_on[PRIMARY]", "CREATE TABLE t (\n    a int\n) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]")]
     [InlineData("create table t (\na int)without rowid,strict", "CREATE TABLE t (\n    a int\n) WITHOUT ROWID, STRICT")]
     [InlineData("create table t (\na int\n)\non\n[PRIMARY]", "CREATE TABLE t (\n    a int\n)\nON\n[PRIMARY]")]
     public void TextBehindColumnsIsKept(string source, string expected)

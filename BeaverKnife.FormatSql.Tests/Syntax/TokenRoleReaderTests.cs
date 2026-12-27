@@ -863,16 +863,13 @@ public sealed class TokenRoleReaderTests
     }
 
     [Theory]
-    [InlineData("CREATE TABLE t (a int NOT NULL DEFAULT 0 UNIQUE CHECK (a > 0), b AS (a) PERSISTED)", "int NOT DEFAULT AS PERSISTED")]
-    [InlineData("CREATE TABLE t (a varchar(10) REFERENCES u (b) ON DELETE CASCADE MATCH FULL)", "varchar REFERENCES ON")]
-    [InlineData("CREATE TABLE t (a int) WITHOUT ROWID", "int WITHOUT")]
-    [InlineData("CREATE TABLE t (a int) ON \"x\" TEXTIMAGE_ON \"y\"", "int ON TEXTIMAGE_ON")]
-    [InlineData("CREATE TABLE t (a int DEFAULT 'x' COLLATE y, b time(3) with time zone)", "int DEFAULT COLLATE time with")]
-    [InlineData("CREATE VIEW v (a) AS SELECT f(a) AS b FROM t", "AS")]
-    [InlineData("CREATE VIEW \"v\" AS SELECT 1 AS b", "AS")]
-    [InlineData("CREATE INDEX i ON t (a) INCLUDE (b) WHERE c = 1 AND d = 'x' OR e IN (1) AND f = g", "INCLUDE WHERE OR AND")]
+    [InlineData("CREATE TABLE t (a int NOT NULL DEFAULT 0 UNIQUE CHECK (a > 0), b AS (a) PERSISTED)", "int NOT DEFAULT AS")]
+    [InlineData("CREATE TABLE t (a varchar(10) REFERENCES u (b) ON DELETE CASCADE MATCH FULL)", "varchar REFERENCES")]
+    [InlineData("CREATE TABLE t (a int) ON \"x\" TEXTIMAGE_ON \"y\"", "int")]
+    [InlineData("CREATE TABLE t (a int DEFAULT 'x' COLLATE y, b time(3) with time zone)", "int DEFAULT time")]
+    [InlineData("CREATE VIEW \"v\" AS SELECT 1 AS b", "")]
     [InlineData("INSERT INTO t (a) VALUES (1) RETURNING a", "")]
-    public void SeparateWordsAreFound(string source, string expected)
+    public void PartsOfColumnsAreSeparate(string source, string expected)
     {
         Assert.Equal(expected, ReadRoles(source, SqlTokenRoles.Separate));
     }

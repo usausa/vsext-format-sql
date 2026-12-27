@@ -35,10 +35,10 @@
 
   <Target Name="PatchShortcutKeys" AfterTargets="CoreCompile" Condition="Exists('$(IntermediateOutputPath)extension.json')">
     <PropertyGroup>
-      <_ExtensionJson>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\$(IntermediateOutputPath)extension.json'))</_ExtensionJson>
-      <_ExtensionJson>$(_ExtensionJson.Replace('"key2": "3"', '"key2": "51"'))</_ExtensionJson>
+      <_ExtensionJsonPath>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'extension.json'))</_ExtensionJsonPath>
+      <_ExtensionJson>$([System.IO.File]::ReadAllText('$(_ExtensionJsonPath)').Replace('"key2": "3"', '"key2": "51"'))</_ExtensionJson>
     </PropertyGroup>
-    <WriteLinesToFile File="$(IntermediateOutputPath)extension.json" Lines="$([MSBuild]::Escape($(_ExtensionJson)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(_ExtensionJsonPath)" Lines="$([MSBuild]::Escape($(_ExtensionJson)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 
 </Project>

@@ -27,7 +27,7 @@ public sealed class TokenSpacingTests
     [InlineData("SELECT @a:=1, @b+=1, f(a=>1)", "SELECT @a:=1, @b+=1, f(a=>1)")]
     [InlineData("SELECT - -1, -a, a - -1, a*-1, ~a", "SELECT - -1, -a, a - -1, a*-1, ~a")]
     [InlineData("SELECT a[1], b [1], c[1:2]", "SELECT a[1], b [1], c[1:2]")]
-    [InlineData("SELECT N'a', U&'a', date'a', 'a' 'b', 'a'b", "SELECT N'a', U&'a', date'a', 'a' 'b', 'a'b")]
+    [InlineData("SELECT N'a', U&'a', date'a', 'a' 'b'", "SELECT N'a', U&'a', date'a', 'a' 'b'")]
     [InlineData("SELECT a FROM t FOR XML PATH('b'), ROOT('c')", "SELECT a FROM t FOR XML PATH('b'), ROOT('c')")]
     [InlineData("SELECT a FROM t FOR XML RAW('b')", "SELECT a FROM t FOR XML RAW('b')")]
     [InlineData("SELECT a FROM t FOR XML RAW  ('b')", "SELECT a FROM t FOR XML RAW ('b')")]
@@ -83,9 +83,33 @@ public sealed class TokenSpacingTests
     }
 
     [Theory]
+    [InlineData("SELECT COUNT(*)AS c FROM t", "SELECT COUNT(*) AS c FROM t")]
+    [InlineData("SELECT f(a)b, 'a'b, [a]b, \"a\"b, a[1]b", "SELECT f(a) b, 'a' b, [a] b, \"a\" b, a[1] b")]
+    [InlineData("SELECT CASE WHEN a = 'b'THEN'c'ELSE[d]END FROM t", "SELECT CASE WHEN a = 'b' THEN 'c' ELSE [d] END FROM t")]
+    [InlineData("SELECT a AS[b], c AS\"d\" FROM[t]", "SELECT a AS [b], c AS \"d\" FROM [t]")]
+    [InlineData("SELECT a FROM t WHERE a LIKE:b AND c = :d AND e LIKE'f'AND:g = 1 LIMIT?", "SELECT a FROM t WHERE a LIKE :b AND c = :d AND e LIKE 'f' AND :g = 1 LIMIT ?")]
+    [InlineData("SELECT /*@ p */'a'b, /*@ q */(1, 2)c", "SELECT /*@ p */'a' b, /*@ q */(1, 2) c")]
+    [InlineData("DELETE FROM[t]WHERE(a = 1)OR(b = 2)", "DELETE FROM [t] WHERE (a = 1) OR (b = 2)")]
+    public void TouchingWordsAreSeparated(string source, string expected)
+    {
+        Assert.Equal(expected, Format(source));
+    }
+
+    [Theory]
+    [InlineData("SELECT ARRAY[1], ARRAY [1], b::int, (c).d, e||'f', 1g")]
+    [InlineData("SELECT 'a'/* b */c, (a)/* b */d")]
+    [InlineData("SELECT 'a'\u3000b, (a)\u3000b")]
+    [InlineData("SELECT $(a)b FROM $(c)d")]
+    [InlineData("SELECT 1AND 2, *, (a)*2, 'a'::int")]
+    public void OtherTouchingTokensAreKept(string source)
+    {
+        Assert.Equal(source, Format(source));
+    }
+
+    [Theory]
     [InlineData("SELECT a FROM t WHERE a IN(1,2) AND(b = 1) AND NOT(c = 1) AND EXISTS(1)", "SELECT a FROM t WHERE a IN (1, 2) AND (b = 1) AND NOT (c = 1) AND EXISTS (1)")]
-    [InlineData("SELECT SUM(a)OVER(PARTITION BY b) FROM t", "SELECT SUM(a)OVER (PARTITION BY b) FROM t")]
-    [InlineData("SELECT TOP(10)a, b FROM t", "SELECT TOP (10)a, b FROM t")]
+    [InlineData("SELECT SUM(a)OVER(PARTITION BY b) FROM t", "SELECT SUM(a) OVER (PARTITION BY b) FROM t")]
+    [InlineData("SELECT TOP(10)a, b FROM t", "SELECT TOP (10) a, b FROM t")]
     [InlineData("SELECT LEFT(a, 1), LEFT (a, 1), COUNT( * ), a (1) FROM t", "SELECT LEFT(a, 1), LEFT (a, 1), COUNT(*), a (1) FROM t")]
     [InlineData("SELECT a FROM t WHERE a = ANY(b) AND a = ALL (b)", "SELECT a FROM t WHERE a = ANY (b) AND a = ALL (b)")]
     [InlineData("SELECT a FROM t GROUP BY ROLLUP(a), CUBE(b), GROUPING SETS(c)", "SELECT a FROM t GROUP BY ROLLUP (a), CUBE (b), GROUPING SETS (c)")]
@@ -93,10 +117,10 @@ public sealed class TokenSpacingTests
     [InlineData("SELECT a FROM t TABLESAMPLE(10 PERCENT) REPEATABLE(1)", "SELECT a FROM t TABLESAMPLE (10 PERCENT) REPEATABLE (1)")]
     [InlineData("SELECT a FROM t WHERE MATCH(b) AGAINST('c')", "SELECT a FROM t WHERE MATCH (b) AGAINST ('c')")]
     [InlineData("SELECT ANY(a), CUBE(b), MATCH(c), MOD(d, 2) FROM t", "SELECT ANY(a), CUBE(b), MATCH(c), MOD(d, 2) FROM t")]
-    [InlineData("SELECT a FROM t WHERE a LIKE'b' ESCAPE'!'", "SELECT a FROM t WHERE a LIKE'b' ESCAPE'!'")]
+    [InlineData("SELECT a FROM t WHERE a LIKE'b' ESCAPE'!'", "SELECT a FROM t WHERE a LIKE 'b' ESCAPE '!'")]
     [InlineData("SELECT a FROM t OPTION(RECOMPILE)", "SELECT a FROM t OPTION (RECOMPILE)")]
     [InlineData("SELECT a FROM t WITH(INDEX(b), FORCESEEK(b(c))) OPTION(USE HINT('d'))", "SELECT a FROM t WITH (INDEX (b), FORCESEEK (b(c))) OPTION (USE HINT ('d'))")]
-    [InlineData("SELECT a FROM t(NOLOCK), OPENJSON(b)WITH(c nvarchar(10))", "SELECT a FROM t(NOLOCK), OPENJSON(b)WITH (c nvarchar(10))")]
+    [InlineData("SELECT a FROM t(NOLOCK), OPENJSON(b)WITH(c nvarchar(10))", "SELECT a FROM t(NOLOCK), OPENJSON(b) WITH (c nvarchar(10))")]
     [InlineData("SELECT a FROM t START WITH(b = 1) CONNECT BY(b = c)", "SELECT a FROM t START WITH (b = 1) CONNECT BY (b = c)")]
     public void KeywordIsSeparatedFromParenthesis(string source, string expected)
     {
@@ -112,6 +136,7 @@ public sealed class TokenSpacingTests
     [InlineData("SELECT a/* b */=1", "SELECT a/* b */=1")]
     [InlineData("SELECT a-- b", "SELECT a -- b")]
     [InlineData("SELECT a/* b */   -- c  ", "SELECT a/* b */ -- c  ")]
+    [InlineData("SELECT a-- @formatter:off b", "SELECT a -- @formatter:off b")]
     [InlineData("SELECT a/* @formatter:off */, b\n/* @formatter:on */\nFROM t", "SELECT a /* @formatter:off */, b\n/* @formatter:on */\nFROM t")]
     [InlineData("SELECT a/* @formatter:off */, b /* @formatter:on */\nFROM t", "SELECT a/* @formatter:off */, b /* @formatter:on */\nFROM t")]
     public void CommentsAreSeparated(string source, string expected)

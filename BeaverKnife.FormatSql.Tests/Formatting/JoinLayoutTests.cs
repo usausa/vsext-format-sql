@@ -65,9 +65,26 @@ public sealed class JoinLayoutTests
     [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nJOIN u ON a = 1 AND b = 2\nJOIN v\nON c = 1\nJOIN w ON\nd = 1", "SELECT a\nFROM t\nJOIN u ON a = 1\n    AND b = 2\nJOIN v ON\n    c = 1\nJOIN w ON\n    d = 1")]
     [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nJOIN u ON (a = 1 AND b = 2)\nJOIN v ON (\nc = 1)", "SELECT a\nFROM t\nJOIN u ON (\n    a = 1\n    AND b = 2\n)\nJOIN v ON (\n    c = 1\n)")]
     [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nJOIN u ON (a = 1)", "SELECT a\nFROM t\nJOIN u ON (a = 1)")]
+    [InlineData(LayoutMode.Always, "SELECT a\nFROM t\nJOIN (VALUES (1)) (b) ON (c)", "SELECT a\nFROM t\nJOIN (\n    VALUES (1)\n) (b) ON (\n    c\n)")]
     public void ConditionsFollowOn(LayoutMode mode, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakJoinConditions = mode, JoinOnPosition = TokenPosition.Trailing }));
+    }
+
+    [Fact]
+    public void ConditionFollowsBrokenSubquery()
+    {
+        const string source = "SELECT a\nFROM t\nJOIN (VALUES (1)) (b) ON (c)";
+        const string expected = "SELECT a\nFROM t\nJOIN (\n    VALUES (1)\n) (b) ON (\n    c\n)";
+        var options = FormatterOptions.Default with
+        {
+            BreakJoinConditions = LayoutMode.Always,
+            BreakSubqueries = LayoutMode.Never,
+            JoinOnPosition = TokenPosition.Trailing,
+            MaxLineLength = 24
+        };
+
+        Assert.Equal(expected, FormattingSource.Format(source, options));
     }
 
     [Theory]

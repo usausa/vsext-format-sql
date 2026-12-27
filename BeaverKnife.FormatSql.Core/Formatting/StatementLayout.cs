@@ -185,10 +185,13 @@ internal ref partial struct StatementLayout
             var clauseEnd = Math.Min(nodes.FindStart(clause.End), end);
             var tail = nodes.FindTail(head, clauseEnd);
             var clauseLevel = GetLevel(clause, level);
+            var bodyLevel = clauseLevel + 1;
             int? action = null;
             if (clause.Kind == SqlClauseKind.Action)
             {
-                action = Math.Min(SqlTokens.FindCode(tokens, head), tail);
+                var first = SqlTokens.FindCode(tokens, head);
+                action = first < tail ? first : null;
+                bodyLevel = first < tail ? bodyLevel : clauseLevel;
                 WriteAction(clauses[(i + 1)..next], head, tail, clauseLevel);
             }
             else if (clause.Kind == SqlClauseKind.Values)
@@ -202,11 +205,11 @@ internal ref partial struct StatementLayout
 
             if (next < clauses.Length)
             {
-                WriteTail(tail, clauseEnd, clauses[next].Start, action, clauseLevel + 1, GetLevel(clauses[next], level));
+                WriteTail(tail, clauseEnd, clauses[next].Start, action, bodyLevel, GetLevel(clauses[next], level));
             }
             else
             {
-                WriteTail(tail, clauseEnd, SqlTokens.FindCode(tokens, start), action, clauseLevel + 1, level);
+                WriteTail(tail, clauseEnd, SqlTokens.FindCode(tokens, start), action, bodyLevel, level);
             }
 
             i = next;

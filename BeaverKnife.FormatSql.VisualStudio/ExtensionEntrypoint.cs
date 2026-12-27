@@ -32,12 +32,12 @@ public sealed class ExtensionEntrypoint : Extension
             version: ExtensionAssemblyVersion,
             publisherName: "machi_pon",
             displayName: "Format SQL for Visual Studio",
-            description: "SQL formatter for Visual Studio 2026.")
+            description: "Formatter for 2-way SQL (Smart.Data.Accessor, Doma and S2Dao) and plain SQL. For Visual Studio 2026.")
         {
             MoreInfo = "https://github.com/usausa/vsext-format-sql",
             License = "LICENSE.txt",
             Icon = "Icon.png",
-            Tags = ["sql", "formatter"],
+            Tags = ["sql", "formatter", "2-way-sql", "postgresql", "sqlserver", "sqlite", "mysql"],
             InstallationTargetVersion = "[18.12,)",
             InstallationTargetArchitecture = VisualStudioArchitecture.Amd64 | VisualStudioArchitecture.Arm64,
             Preview = false
