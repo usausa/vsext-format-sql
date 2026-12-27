@@ -191,6 +191,7 @@ Comments and trailing commas are allowed.
   "breakJoinConditions": "multiline",
   "breakLimits": "never",
   "breakInsertTables": "never",
+  "breakInsertColumns": "never",
   "breakInsertLists": "never",
   "breakWithNames": "never",
   "commaPosition": "trailing",
@@ -237,6 +238,7 @@ Comments and trailing commas are allowed.
 | `breakJoinConditions` | `multiline` | Break lines between the table and the condition of `JOIN`, and of `USING` in `MERGE`. `multiline`: conditions with line breaks |
 | `breakLimits` | `never` | Put the values of `LIMIT`, `OFFSET` and `FETCH NEXT` on the next line |
 | `breakInsertTables` | `never` | Put the table of `INSERT INTO` and `MERGE INTO` on the next line |
+| `breakInsertColumns` | `never` | Put the column list of `INSERT` on the line after the table |
 | `breakInsertLists` | `never` | Put each column and value of `INSERT` on its own line |
 | `breakWithNames` | `never` | Put the first name of `WITH` on the next line |
 | `commaPosition` | `trailing` | Put commas at the start (`leading`) or the end (`trailing`) of lines |

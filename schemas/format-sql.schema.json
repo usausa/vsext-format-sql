@@ -34,6 +34,7 @@
     "breakJoinConditions": { "enum": [ "preserve", "always", "never", "multiline" ], "default": "multiline", "description": "Break lines between the table and the condition of JOIN, and of USING in MERGE. multiline does so when the condition has line breaks." },
     "breakLimits": { "enum": [ "preserve", "always", "never" ], "default": "never", "description": "Put the values of LIMIT, OFFSET and FETCH NEXT on the next line." },
     "breakInsertTables": { "enum": [ "preserve", "always", "never" ], "default": "never", "description": "Put the table of INSERT INTO and MERGE INTO on the next line." },
+    "breakInsertColumns": { "enum": [ "preserve", "always", "never" ], "default": "never", "description": "Put the column list of INSERT on the line after the table." },
     "breakInsertLists": { "enum": [ "preserve", "always", "never" ], "default": "never", "description": "Put each column and value of INSERT on its own line." },
     "breakWithNames": { "enum": [ "preserve", "always", "never" ], "default": "never", "description": "Put the first name of WITH on the next line." },
     "commaPosition": { "enum": [ "leading", "trailing" ], "default": "trailing", "description": "Put commas at the start (leading) or the end (trailing) of lines." },

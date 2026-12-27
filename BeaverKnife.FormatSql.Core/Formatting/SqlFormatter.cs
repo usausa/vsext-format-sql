@@ -112,6 +112,7 @@ public static class SqlFormatter
             { BreakJoinTables: LayoutMode.Multiline } or
             { BreakLimits: LayoutMode.Multiline } or
             { BreakInsertTables: LayoutMode.Multiline } or
+            { BreakInsertColumns: LayoutMode.Multiline } or
             { BreakInsertLists: LayoutMode.Multiline } or
             { BreakWithNames: LayoutMode.Multiline } or
             { AlignColumnDefinitions: LayoutMode.Multiline } or

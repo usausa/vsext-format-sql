@@ -10,6 +10,7 @@
     "breakJoinConditions": "preserve",
     "breakLimits": "always",
     "breakInsertTables": "preserve",
+    "breakInsertColumns": "preserve",
     "breakInsertLists": "preserve",
     "joinOnPosition": "trailing",
     "alignColumnDefinitions": "preserve"

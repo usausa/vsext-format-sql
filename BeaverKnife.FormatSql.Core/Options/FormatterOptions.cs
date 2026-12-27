@@ -62,6 +62,8 @@ public sealed record FormatterOptions
 
     public LayoutMode BreakInsertTables { get; init; } = LayoutMode.Never;
 
+    public LayoutMode BreakInsertColumns { get; init; } = LayoutMode.Never;
+
     public LayoutMode BreakInsertLists { get; init; } = LayoutMode.Never;
 
     public LayoutMode BreakWithNames { get; init; } = LayoutMode.Never;

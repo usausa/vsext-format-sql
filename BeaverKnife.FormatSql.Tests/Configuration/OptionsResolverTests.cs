@@ -59,6 +59,7 @@ public sealed class OptionsResolverTests
               "breakJoinConditions": "never",
               "breakLimits": "preserve",
               "breakInsertTables": "always",
+              "breakInsertColumns": "always",
               "breakInsertLists": "preserve",
               "breakWithNames": "always",
               "commaPosition": "leading",
@@ -106,6 +107,7 @@ public sealed class OptionsResolverTests
             BreakJoinConditions = LayoutMode.Never,
             BreakLimits = LayoutMode.Preserve,
             BreakInsertTables = LayoutMode.Always,
+            BreakInsertColumns = LayoutMode.Always,
             BreakInsertLists = LayoutMode.Preserve,
             BreakWithNames = LayoutMode.Always,
             CommaPosition = TokenPosition.Leading,
@@ -160,6 +162,7 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.BreakJoinConditions, "preserve", "always", "never", "multiline")]
     [InlineData(ConfigurationKeys.BreakLimits, "preserve", "always", "never")]
     [InlineData(ConfigurationKeys.BreakInsertTables, "preserve", "always", "never")]
+    [InlineData(ConfigurationKeys.BreakInsertColumns, "preserve", "always", "never")]
     [InlineData(ConfigurationKeys.BreakInsertLists, "preserve", "always", "never")]
     [InlineData(ConfigurationKeys.BreakWithNames, "preserve", "always", "never")]
     [InlineData(ConfigurationKeys.CommaPosition, "leading", "trailing")]
@@ -246,7 +249,7 @@ public sealed class OptionsResolverTests
             "space", "4", "4", "null", "null", "null",
             "1", "true", "80",
             "upper", "preserve", "preserve", "preserve", "[]", "[]",
-            "preserve", "always", "never", "never", "always", "never", "multiline", "always", "always", "never", "multiline", "never", "never", "never", "never",
+            "preserve", "always", "never", "never", "always", "never", "multiline", "always", "always", "never", "multiline", "never", "never", "never", "never", "never",
             "trailing", "leading", "leading", "outer",
             "false", "true", "true", "never", "always", "false", "[]"
         ];

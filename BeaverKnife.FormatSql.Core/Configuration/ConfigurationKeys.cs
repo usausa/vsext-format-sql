@@ -62,6 +62,8 @@ public static class ConfigurationKeys
 
     public const string BreakInsertTables = "breakInsertTables";
 
+    public const string BreakInsertColumns = "breakInsertColumns";
+
     public const string BreakInsertLists = "breakInsertLists";
 
     public const string BreakWithNames = "breakWithNames";
@@ -118,6 +120,7 @@ public static class ConfigurationKeys
         BreakJoinConditions,
         BreakLimits,
         BreakInsertTables,
+        BreakInsertColumns,
         BreakInsertLists,
         BreakWithNames,
         CommaPosition,

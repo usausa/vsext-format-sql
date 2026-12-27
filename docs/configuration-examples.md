@@ -118,6 +118,7 @@ Keeps the line breaks of the input where layouts differ, and formats indentation
   "breakJoinConditions": "preserve",
   "breakLimits": "preserve",
   "breakInsertTables": "preserve",
+  "breakInsertColumns": "preserve",
   "breakInsertLists": "preserve",
   "breakWithNames": "preserve",
   "alignColumnDefinitions": "preserve",
@@ -511,9 +512,9 @@ OFFSET
     0
 ```
 
-## breakInsertTables / breakInsertLists
+## breakInsertTables / breakInsertColumns / breakInsertLists
 
-`"breakInsertTables": "never"` and `"breakInsertLists": "never"` (default):
+`"breakInsertTables": "never"`, `"breakInsertColumns": "never"` and `"breakInsertLists": "never"` (default):
 
 ```sql
 INSERT INTO Users (Id, Name)
@@ -525,6 +526,15 @@ VALUES (1, 'A')
 ```sql
 INSERT INTO
     Users (Id, Name)
+VALUES
+    (1, 'A')
+```
+
+`"breakInsertColumns": "always"`:
+
+```sql
+INSERT INTO Users
+    (Id, Name)
 VALUES
     (1, 'A')
 ```

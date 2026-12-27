@@ -211,6 +211,7 @@ public sealed class FormattingInvariantTests
         BreakJoinConditions = mode,
         BreakLimits = mode,
         BreakInsertTables = mode,
+        BreakInsertColumns = mode,
         BreakInsertLists = mode,
         BreakWithNames = mode,
         AlignColumnDefinitions = mode,

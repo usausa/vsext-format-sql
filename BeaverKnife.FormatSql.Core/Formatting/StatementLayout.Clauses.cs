@@ -26,7 +26,8 @@ internal ref partial struct StatementLayout
 
     private void WriteTarget(int body, int tail, int level)
     {
-        IsLineStart |= IsTable(FindFirst(body), tail) && rules.IsBelow(options.BreakInsertTables, body);
+        var first = FindFirst(body);
+        IsLineStart |= IsTable(first, tail) && rules.IsBelow(options.BreakInsertTables, body);
         for (var index = body; index < tail;)
         {
             var node = nodes.Read(index);
@@ -37,9 +38,9 @@ internal ref partial struct StatementLayout
                 continue;
             }
 
-            var isBelow = rules.IsColumnListBelow(node);
+            var isBelow = rules.IsColumnListBelow(node, node.Main > first.Main);
             IsLineStart |= isBelow;
-            Write(node, level, isBelow && groups[node.Main].HasFlag(GroupTraits.Breakable) ? new LinePlace(BreakPlaces.ColumnList, node.Main, 0) : default);
+            Write(node, level, isBelow && (options.BreakInsertColumns == LayoutMode.Preserve) && groups[node.Main].HasFlag(GroupTraits.Breakable) ? new LinePlace(BreakPlaces.ColumnList, node.Main, 0) : default);
         }
     }
 
@@ -52,7 +53,8 @@ internal ref partial struct StatementLayout
         var insert = FindInsert(clauses[..index]);
         var isTableBelow = (insert is { } owner) && IsTableBelow(owner);
         var isSingle = !SqlTokens.HasManyItems(nesting, tokens[..tail], body);
-        var isBelow = !isSingle || ((options.BreakInsertTables == LayoutMode.Preserve) && (isTableBelow || ((body < tail) && nodes.HasLineBreak(nodes.Read(body)))));
+        var mode = rules.GetValuesMode();
+        var isBelow = !isSingle || ((mode == LayoutMode.Preserve) && (isTableBelow || ((body < tail) && nodes.HasLineBreak(nodes.Read(body)))));
         var isVertical = isSingle && rules.HasMultiLineGroup(body, tail);
         var isJoined = !IsLineStart &&
             !isTableBelow &&
@@ -66,7 +68,7 @@ internal ref partial struct StatementLayout
         body = WriteLead(body, tail, level + 1);
         if (body < tail)
         {
-            IsLineStart |= isBelow || (!isJoined && (options.BreakInsertTables == LayoutMode.Always));
+            IsLineStart |= isBelow || (!isJoined && (mode == LayoutMode.Always));
             WriteItems(body, tail, level + 1, rules.ReadBody(body, tail, false), false);
         }
     }
@@ -90,7 +92,7 @@ internal ref partial struct StatementLayout
 
     private readonly bool IsJoined(SqlClause insert, int values, bool isVertical, bool hasOtherBreak, int start, int end)
     {
-        if (options.BreakInsertTables == LayoutMode.Preserve)
+        if (rules.GetValuesMode() == LayoutMode.Preserve)
         {
             return !nodes.HasLineBreak(nodes.Read(values)) && (hasOtherBreak || HasWrittenBreak(insert.Start + 1, values)) && nodes.HasLineBreak(start, end);
         }

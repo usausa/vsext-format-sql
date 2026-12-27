@@ -1,0 +1,6 @@
+{
+  "options": {
+    "breakInsertTables": "always",
+    "breakInsertColumns": "always"
+  }
+}

@@ -214,12 +214,31 @@ internal readonly ref struct BreakRules
         };
     }
 
-    public bool IsColumnListBelow(LayoutNode node) =>
-        roles[node.Main].HasFlag(SqlTokenRoles.ColumnList) &&
-        !groups[node.Main].HasFlag(GroupTraits.MultiLine) &&
-        !places[node.Main].HasFlag(BreakPlaces.ColumnList) &&
-        (options.BreakInsertTables == LayoutMode.Preserve) &&
-        nodes.HasLineBreak(node);
+    public bool IsColumnListBelow(LayoutNode node, bool isBehindTable)
+    {
+        if (!roles[node.Main].HasFlag(SqlTokenRoles.ColumnList))
+        {
+            return false;
+        }
+
+        var isMultiLine = groups[node.Main].HasFlag(GroupTraits.MultiLine);
+        return options.BreakInsertColumns switch
+        {
+            LayoutMode.Always => isBehindTable && (!isMultiLine || (node.Start < node.Main)),
+            LayoutMode.Preserve => !isMultiLine && !places[node.Main].HasFlag(BreakPlaces.ColumnList) && nodes.HasLineBreak(node),
+            _ => false
+        };
+    }
+
+    public LayoutMode GetValuesMode()
+    {
+        if ((options.BreakInsertTables == LayoutMode.Always) || (options.BreakInsertColumns == LayoutMode.Always))
+        {
+            return LayoutMode.Always;
+        }
+
+        return (options.BreakInsertTables == LayoutMode.Preserve) || (options.BreakInsertColumns == LayoutMode.Preserve) ? LayoutMode.Preserve : LayoutMode.Never;
+    }
 
     public bool IsJoinBroken(int on, int first, BodyBreaks breaks, BodyBreaks content)
     {
