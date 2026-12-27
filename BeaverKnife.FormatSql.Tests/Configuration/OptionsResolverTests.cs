@@ -7,7 +7,7 @@ using BeaverKnife.FormatSql.Core.Options;
 
 public sealed class OptionsResolverTests
 {
-    private static readonly string[] Names = ["preserve", "always", "never", "multiline", "upper", "lower", "leading", "trailing", "outer", "inner", "accessor", "doma", "s2dao"];
+    private static readonly string[] Names = ["preserve", "always", "never", "multiline", "upper", "lower", "leading", "trailing", "outer", "inner"];
 
     [Fact]
     public void DefaultsAreUsedWithoutSettings()
@@ -69,7 +69,6 @@ public sealed class OptionsResolverTests
               "indentWithNames": false,
               "indentWithQueries": false,
               "alignColumnDefinitions": "preserve",
-              "directiveSyntax": "doma",
               "breakDirectives": "preserve",
               "indentDirectives": true,
               "exclude": []
@@ -117,7 +116,6 @@ public sealed class OptionsResolverTests
             IndentWithNames = false,
             IndentWithQueries = false,
             AlignColumnDefinitions = LayoutMode.Preserve,
-            DirectiveSyntax = DirectiveSyntax.Doma,
             BreakDirectives = LayoutMode.Preserve,
             IndentDirectives = true
         };
@@ -169,7 +167,6 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.JoinOnPosition, "leading", "trailing")]
     [InlineData(ConfigurationKeys.DerivedTableClosePosition, "outer", "inner")]
     [InlineData(ConfigurationKeys.AlignColumnDefinitions, "preserve", "always", "never")]
-    [InlineData(ConfigurationKeys.DirectiveSyntax, "accessor", "doma", "s2dao")]
     [InlineData(ConfigurationKeys.BreakDirectives, "preserve", "always")]
     public void OnlyNamesOfKeyAreApplied(string key, params string[] names)
     {
@@ -251,7 +248,7 @@ public sealed class OptionsResolverTests
             "upper", "preserve", "preserve", "preserve", "[]", "[]",
             "preserve", "always", "never", "never", "always", "never", "multiline", "always", "always", "never", "multiline", "never", "never", "never", "never",
             "trailing", "leading", "leading", "outer",
-            "false", "true", "true", "never", "accessor", "always", "false", "[]"
+            "false", "true", "true", "never", "always", "false", "[]"
         ];
         Assert.Equal(expected, result.Values.Select(static x => x.Value));
     }
@@ -353,7 +350,6 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.BreakParentheses, "\"always\"")]
     [InlineData(ConfigurationKeys.CommaPosition, "\"end\"")]
     [InlineData(ConfigurationKeys.IndentJoins, "1")]
-    [InlineData(ConfigurationKeys.DirectiveSyntax, "\"S2Dao\"")]
     [InlineData(ConfigurationKeys.BreakDirectives, "\"never\"")]
     [InlineData(ConfigurationKeys.Exclude, "\"obj\"")]
     [InlineData(ConfigurationKeys.Exclude, "[1]")]

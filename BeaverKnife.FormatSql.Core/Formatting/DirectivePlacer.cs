@@ -21,7 +21,6 @@ internal static class DirectivePlacer
 
     public static void PlaceAll(ReadOnlySpan<SqlToken> tokens, SqlStatement statement, FormatterOptions options, Span<CommentPlacement> placements)
     {
-        var attached = new Stack<bool>();
         var isLineStart = true;
         for (var i = statement.BodyStart; i < statement.End; i++)
         {
@@ -32,10 +31,9 @@ internal static class DirectivePlacer
                 continue;
             }
 
-            var isAttached = (options.DirectiveSyntax == DirectiveSyntax.S2Dao) && IsAttached(tokens, i, attached);
             isLineStart = (placements[i] == CommentPlacement.OwnLine) ||
                 ((token.Directive == DirectiveKind.Close) && (isLineStart || (token.LineBreaks > 0))) ||
-                ((options.BreakDirectives == LayoutMode.Always) && !isAttached);
+                (options.BreakDirectives == LayoutMode.Always);
             placements[i] = isLineStart ? CommentPlacement.OwnLine : CommentPlacement.None;
         }
     }
@@ -71,21 +69,5 @@ internal static class DirectivePlacer
         }
 
         return index;
-    }
-
-    private static bool IsAttached(ReadOnlySpan<SqlToken> tokens, int index, Stack<bool> attached)
-    {
-        var next = index + 1;
-        var isBeforeComma = (next < tokens.Length) && (tokens[next].Kind == SqlTokenKind.Comma) && !tokens[next].HasLeadingSpace;
-        switch (tokens[index].Directive)
-        {
-            case DirectiveKind.Open:
-                attached.Push(isBeforeComma);
-                return isBeforeComma;
-            case DirectiveKind.Middle:
-                return isBeforeComma || (attached.TryPeek(out var isOpenAttached) && isOpenAttached);
-            default:
-                return attached.TryPop(out var isAttached) && isAttached;
-        }
     }
 }

@@ -5,7 +5,6 @@ using System.Globalization;
 using BeaverKnife.FormatSql.Core.Diagnostics;
 using BeaverKnife.FormatSql.Core.Fixtures;
 using BeaverKnife.FormatSql.Core.Formatting;
-using BeaverKnife.FormatSql.Core.Options;
 
 public sealed class SqlScannerTests
 {
@@ -447,13 +446,13 @@ public sealed class SqlScannerTests
     [InlineData("SELECT '\\' -- it's", "A backslash before a quote can be an escape or a part of the text.")]
     public void MessageShowsCause(string source, string expected)
     {
-        Assert.Equal(expected, SqlScanner.Scan(source, DirectiveSyntax.Accessor, TestContext.Current.CancellationToken).Diagnostic?.Message);
+        Assert.Equal(expected, SqlScanner.Scan(source, TestContext.Current.CancellationToken).Diagnostic?.Message);
     }
 
     [Fact]
     public void DiagnosticHasLineAndColumn()
     {
-        var diagnostic = SqlScanner.Scan("SELECT 1;\r\nSELECT 'a\r\n", DirectiveSyntax.Accessor, TestContext.Current.CancellationToken).Diagnostic;
+        var diagnostic = SqlScanner.Scan("SELECT 1;\r\nSELECT 'a\r\n", TestContext.Current.CancellationToken).Diagnostic;
 
         Assert.Equal((2, 8, 18), (diagnostic?.Line, diagnostic?.Column, diagnostic?.Offset));
     }
@@ -496,55 +495,48 @@ public sealed class SqlScannerTests
     [InlineData("-- a\r\n1 ;", "", "")]
     public void SampleValueTouchesComment(string source, string value, string after)
     {
-        AssertSampleValue(DirectiveSyntax.Accessor, source, value, after);
+        AssertSampleValue(source, value, after);
     }
 
     [Theory]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ 1 ;", ";")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */\r\n1\r\n;", ";")]
-    [InlineData(DirectiveSyntax.Accessor, "/*# order */ t.[Id] ;", ";")]
-    [InlineData(DirectiveSyntax.Accessor, "/* @id */ -@a ;", ";")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ a+1 ;", ";")]
+    [InlineData("/*@ id */ 1 ;", ";")]
+    [InlineData("/*@ id */\r\n1\r\n;", ";")]
+    [InlineData("/*# order */ t.[Id] ;", ";")]
+    [InlineData("/* @id */ -@a ;", ";")]
+    [InlineData("/*@ id */ a+1 ;", ";")]
 
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ t.from ;", ";")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ null::int ;", ";")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ a::time ;", ";")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ a::timestamp ;", ";")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ a::into ;", "")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ a::(int) ;", "")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ =1 ;", "")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ 1=b ;", "")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ [a]b ;", "")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ *from ;", "")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ 1;", "")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ 1 , 2 ;", "")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ 1 DESC ;", "")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ name */ 'a' ;", "")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ ids */ (1, 2) ;", "")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ f(1) ;", "")]
-    [InlineData(DirectiveSyntax.Accessor, "/*@ id */ ;", "")]
-    [InlineData(DirectiveSyntax.Accessor, "/* id */ 1 ;", "")]
-    [InlineData(DirectiveSyntax.Accessor, "1 ;", "")]
-    [InlineData(DirectiveSyntax.Accessor, " 1 ;", "")]
-    [InlineData(DirectiveSyntax.Doma, "/*# order */ Id ;", "")]
-    [InlineData(DirectiveSyntax.S2Dao, "/*@ id */ 1 ;", "")]
-    public void SemicolonFollowsSeparateValue(DirectiveSyntax syntax, string source, string after)
+    [InlineData("/*@ id */ t.from ;", ";")]
+    [InlineData("/*@ id */ null::int ;", ";")]
+    [InlineData("/*@ id */ a::time ;", ";")]
+    [InlineData("/*@ id */ a::timestamp ;", ";")]
+    [InlineData("/*@ id */ a::into ;", "")]
+    [InlineData("/*@ id */ a::(int) ;", "")]
+    [InlineData("/*@ id */ =1 ;", "")]
+    [InlineData("/*@ id */ 1=b ;", "")]
+    [InlineData("/*@ id */ [a]b ;", "")]
+    [InlineData("/*@ id */ *from ;", "")]
+    [InlineData("/*@ id */ 1;", "")]
+    [InlineData("/*@ id */ 1 , 2 ;", "")]
+    [InlineData("/*@ id */ 1 DESC ;", "")]
+    [InlineData("/*@ name */ 'a' ;", "")]
+    [InlineData("/*@ ids */ (1, 2) ;", "")]
+    [InlineData("/*@ id */ f(1) ;", "")]
+    [InlineData("/*@ id */ ;", "")]
+    [InlineData("/* id */ 1 ;", "")]
+    [InlineData("1 ;", "")]
+    [InlineData(" 1 ;", "")]
+    public void SemicolonFollowsSeparateValue(string source, string after)
     {
-        AssertSampleValue(syntax, source, String.Empty, after);
+        AssertSampleValue(source, String.Empty, after);
     }
 
     [Theory]
-    [InlineData(DirectiveSyntax.Accessor, "/*IF a */1 ;", "1", ";")]
-    [InlineData(DirectiveSyntax.Doma, "/*IF a */1 ;", "1", ";")]
-    [InlineData(DirectiveSyntax.S2Dao, "/*IF a */1 ;", "", "")]
-    [InlineData(DirectiveSyntax.Accessor, "/*%if a */1 ;", "", "")]
-    [InlineData(DirectiveSyntax.Doma, "/*%if a */1 ;", "", "")]
-    [InlineData(DirectiveSyntax.S2Dao, "/*%if a */1 ;", "1", ";")]
-    [InlineData(DirectiveSyntax.Accessor, "/*%expand*/* ;", "", "")]
-    [InlineData(DirectiveSyntax.Doma, "/*%expand*/* ;", "*", ";")]
-    public void DirectivesHaveNoSampleValue(DirectiveSyntax syntax, string source, string value, string after)
+    [InlineData("/*IF a */1 ;", "1", ";")]
+    [InlineData("/*%if a */1 ;", "", "")]
+    [InlineData("/*%expand*/* ;", "", "")]
+    public void DirectivesHaveNoSampleValue(string source, string value, string after)
     {
-        AssertSampleValue(syntax, source, value, after);
+        AssertSampleValue(source, value, after);
     }
 
     [Theory]
@@ -558,7 +550,7 @@ public sealed class SqlScannerTests
     [InlineData("/*% if (a) { *//*@ b */1/* c */::int ;", "1 /* c */ :: int", ";")]
     public void DirectiveEndsSampleValue(string source, string value, string after)
     {
-        AssertSampleValue(DirectiveSyntax.Accessor, source, value, after);
+        AssertSampleValue(source, value, after);
     }
 
     [Theory]
@@ -805,14 +797,12 @@ public sealed class SqlScannerTests
     }
 
     [Theory]
-    [InlineData("/*% if (a) { */", DirectiveSyntax.Accessor, DirectiveKind.Open)]
-    [InlineData("/*%if a*/", DirectiveSyntax.Doma, DirectiveKind.Open)]
-    [InlineData("/*END*/", DirectiveSyntax.S2Dao, DirectiveKind.Close)]
-    [InlineData("/*END*/", DirectiveSyntax.Accessor, DirectiveKind.None)]
-    [InlineData("--% if (a) {", DirectiveSyntax.Accessor, DirectiveKind.None)]
-    public void DirectivesAreRead(string source, DirectiveSyntax syntax, DirectiveKind expected)
+    [InlineData("/*% if (a) { */", DirectiveKind.Open)]
+    [InlineData("/*END*/", DirectiveKind.None)]
+    [InlineData("--% if (a) {", DirectiveKind.None)]
+    public void DirectivesAreRead(string source, DirectiveKind expected)
     {
-        var tokens = SqlScanner.Scan(source, syntax, TestContext.Current.CancellationToken).Tokens.ToArray();
+        var tokens = SqlScanner.Scan(source, TestContext.Current.CancellationToken).Tokens.ToArray();
 
         Assert.Equal(expected, Assert.Single(tokens).Directive);
     }
@@ -863,7 +853,7 @@ public sealed class SqlScannerTests
         using var cts = new CancellationTokenSource();
         cts.Cancel();
 
-        Assert.Throws<OperationCanceledException>(() => SqlScanner.Scan("SELECT 1;", DirectiveSyntax.Accessor, cts.Token));
+        Assert.Throws<OperationCanceledException>(() => SqlScanner.Scan("SELECT 1;", cts.Token));
     }
 
     private static void AssertSingle(SqlTokenKind kind, string source)
@@ -883,23 +873,23 @@ public sealed class SqlScannerTests
     {
         var offset = source.IndexOf(Marker, StringComparison.Ordinal);
 
-        var diagnostic = SqlScanner.Scan(source.Remove(offset, 1), DirectiveSyntax.Accessor, TestContext.Current.CancellationToken).Diagnostic;
+        var diagnostic = SqlScanner.Scan(source.Remove(offset, 1), TestContext.Current.CancellationToken).Diagnostic;
 
         Assert.NotNull(diagnostic);
         Assert.Equal($"{code} {offset.ToString(CultureInfo.InvariantCulture)}", $"{diagnostic.Code} {diagnostic.Offset?.ToString(CultureInfo.InvariantCulture)}");
     }
 
-    private static void AssertSampleValue(DirectiveSyntax syntax, string source, string value, string after)
+    private static void AssertSampleValue(string source, string value, string after)
     {
-        var tokens = Scan(source, syntax);
+        var tokens = Scan(source);
 
         Assert.Equal(value, String.Join(' ', tokens.Where(static x => x.IsSampleValue).Select(x => Text(source, x))));
         Assert.Equal(after, String.Join(' ', tokens.Where(static x => x.IsAfterSampleValue).Select(x => Text(source, x))));
     }
 
-    private static SqlToken[] Scan(string source, DirectiveSyntax syntax = DirectiveSyntax.Accessor)
+    private static SqlToken[] Scan(string source)
     {
-        var result = SqlScanner.Scan(source, syntax, TestContext.Current.CancellationToken);
+        var result = SqlScanner.Scan(source, TestContext.Current.CancellationToken);
 
         Assert.Null(result.Diagnostic);
         return result.Tokens.ToArray();

@@ -174,25 +174,13 @@ public sealed class OutputVerifierTests
     [InlineData("SELECT a/*% } */-- b", "/-", "/ -", true)]
     [InlineData("SELECT a/*% } *//* b */", "//", "/ /", true)]
     [InlineData("SELECT a/*% if (b) { */", "a/", "a /", true)]
+    [InlineData("SELECT a/*% if (b) { */, c", "/,", "/\n,", true)]
+    [InlineData("SELECT a/*% if (b) { */, c", "/,", "/ ,", false)]
     [InlineData("SELECT /*@ a */1/*% } */+ 2", "1/", "1 /", true)]
     [InlineData("SELECT /*@ a */1/*% } */+ 2", "/+", "/ +", false)]
     public void TokensTouchingDirectivesAreKept(string source, string text, string replacement, bool expected)
     {
         Assert.Equal(expected, IsValid(source, text, replacement, FormatterOptions.Default));
-    }
-
-    [Theory]
-    [InlineData(DirectiveSyntax.S2Dao, "/*IF b*/", false)]
-    [InlineData(DirectiveSyntax.S2Dao, "/*ELSE*/", false)]
-    [InlineData(DirectiveSyntax.S2Dao, "/*END*/", true)]
-    [InlineData(DirectiveSyntax.Accessor, "/*% if (b) { */", true)]
-    [InlineData(DirectiveSyntax.Doma, "/*%if b */", true)]
-    public void PrefixCommasAreNotSeparated(DirectiveSyntax syntax, string directive, bool expected)
-    {
-        var options = FormatterOptions.Default with { DirectiveSyntax = syntax };
-
-        Assert.Equal(expected, IsValid($"SELECT a{directive}, c", "/,", "/\n,", options));
-        Assert.True(IsValid($"SELECT a{directive}+ c", "/+", "/\n+", options));
     }
 
     [Theory]
@@ -273,7 +261,7 @@ public sealed class OutputVerifierTests
     private static bool IsValid(string source, IReadOnlyList<TextEdit> edits, FormatterOptions options)
     {
         var token = TestContext.Current.CancellationToken;
-        var nesting = SyntaxSource.Read(source, options.DirectiveSyntax);
+        var nesting = SyntaxSource.Read(source);
         return OutputVerifier.IsValid(source, nesting.Tokens.Span, ScriptLayout.Create(nesting, options, token), edits, options, token);
     }
 }

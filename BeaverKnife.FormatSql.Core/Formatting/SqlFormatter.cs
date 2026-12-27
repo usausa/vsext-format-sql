@@ -21,7 +21,7 @@ public static class SqlFormatter
             return Fail(new Diagnostic(DiagnosticCodes.LimitExceeded, DiagnosticSeverity.Error, message, null, null, null, null));
         }
 
-        var scan = SqlScanner.Scan(source, options.DirectiveSyntax, cancellationToken);
+        var scan = SqlScanner.Scan(source, cancellationToken);
         if (scan.Diagnostic is not null)
         {
             return Fail(scan.Diagnostic);

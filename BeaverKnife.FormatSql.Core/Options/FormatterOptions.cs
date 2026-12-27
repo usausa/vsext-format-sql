@@ -82,8 +82,6 @@ public sealed record FormatterOptions
 
     public LayoutMode AlignColumnDefinitions { get; init; } = LayoutMode.Never;
 
-    public DirectiveSyntax DirectiveSyntax { get; init; } = DirectiveSyntax.Accessor;
-
     public LayoutMode BreakDirectives { get; init; } = LayoutMode.Always;
 
     public bool IndentDirectives { get; init; }

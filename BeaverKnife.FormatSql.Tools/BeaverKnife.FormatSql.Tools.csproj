@@ -12,7 +12,7 @@
   <PropertyGroup>
     <PackageId>BeaverKnife.FormatSql.Tool</PackageId>
     <Title>Format SQL</Title>
-    <Description>Command-line formatter for 2-way SQL (Smart.Data.Accessor, Doma and S2Dao) and plain SQL.</Description>
+    <Description>Command-line formatter for 2-way SQL (Smart.Data.Accessor) and plain SQL.</Description>
     <PackageTags>sql formatter 2-way-sql postgresql sqlserver sqlite mysql tools</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>Icon.png</PackageIcon>

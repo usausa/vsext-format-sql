@@ -46,27 +46,9 @@ public sealed class DirectivePlacerTests
         Assert.Equal(expected, Place(source, FormatterOptions.Default with { BreakDirectives = mode }));
     }
 
-    [Theory]
-    [InlineData("SELECT a/*IF b*/, c/*END*/", "None None")]
-    [InlineData("SELECT a/*IF b*/ , c/*END*/", "OwnLine OwnLine")]
-    [InlineData("SELECT a/*IF b*/\n, c/*END*/", "OwnLine OwnLine")]
-    [InlineData("SELECT a/*IF b*/, c/*ELSE*/, d/*END*/", "None None None")]
-    [InlineData("SELECT a/*IF b*/, c/*ELSE*/ , d/*END*/", "None None None")]
-    [InlineData("SELECT a/*IF b*/ c/*ELSE*/, d/*END*/", "OwnLine None OwnLine")]
-    [InlineData("SELECT a/*IF b*/, c/*IF d*/+ e/*END*/ + f/*END*/", "None OwnLine OwnLine None")]
-    [InlineData("SELECT a/*IF b*/ + c/*IF d*/, e/*END*/, f/*END*/", "OwnLine None None OwnLine")]
-    [InlineData("SELECT a/*IF b*/, c\n/*END*/", "None OwnLine")]
-    [InlineData("SELECT a/*IF b*/, c/*IF d*/ + e/*END*//*END*/", "None OwnLine OwnLine OwnLine")]
-    [InlineData("SELECT a/*END*/, b/*ELSE*/, c", "OwnLine None")]
-    [InlineData("SELECT a/*IF b*/", "OwnLine")]
-    public void DirectivesOfPrefixCommasAreKept(string source, string expected)
-    {
-        Assert.Equal(expected, Place(source, FormatterOptions.Default with { DirectiveSyntax = DirectiveSyntax.S2Dao }));
-    }
-
     private static string Place(string source, FormatterOptions? options)
     {
-        var nesting = SyntaxSource.Read(source, options?.DirectiveSyntax ?? DirectiveSyntax.Accessor);
+        var nesting = SyntaxSource.Read(source);
         var tokens = nesting.Tokens;
         var placements = new CommentPlacement[tokens.Length];
         foreach (var statement in StatementReader.Read(nesting, TestContext.Current.CancellationToken))

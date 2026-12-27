@@ -41,9 +41,7 @@ public sealed class FormattingInvariantTests
         ["indentDirectives"] = static x => x with { IndentDirectives = true },
         ["indentInlineDirectives"] = static x => SetLayout(x, LayoutMode.Preserve) with { IndentDirectives = true, CommaPosition = TokenPosition.Leading },
         ["withNames"] = static x => SetLayout(x, LayoutMode.Always) with { IndentWithNames = false, IndentWithQueries = false },
-        ["withQueries"] = static x => SetLayout(x, LayoutMode.Preserve) with { IndentWithQueries = false, BreakSubqueries = LayoutMode.Multiline },
-        ["doma"] = static x => x with { DirectiveSyntax = DirectiveSyntax.Doma },
-        ["s2dao"] = static x => x with { DirectiveSyntax = DirectiveSyntax.S2Dao }
+        ["withQueries"] = static x => SetLayout(x, LayoutMode.Preserve) with { IndentWithQueries = false, BreakSubqueries = LayoutMode.Multiline }
     };
 
     private static readonly string[] Comments = ["/*% if (x) { */", " /*% } else { */ ", "\n/*% } */\n", " /*% } */\n", "\n/*% } */ ", " /*% if (x) { */ /* x */\n", "/* x */", "\n/* x */ ", " -- x\n", "\n-- x\n"];
@@ -77,8 +75,8 @@ public sealed class FormattingInvariantTests
         var options = Variants[variant](fixture.Options);
         var output = FormattingSource.Format(fixture.Input, options);
 
-        var before = Read(fixture.Input, options);
-        var after = Read(output, options);
+        var before = Read(fixture.Input);
+        var after = Read(output);
         AssertTokens(before, after, options);
         AssertGaps(before, after, options);
         AssertTrailing(before, after, options);
@@ -133,7 +131,7 @@ public sealed class FormattingInvariantTests
     public void CommentsCanBeAnywhere(string name)
     {
         var fixture = FixtureCase.Load(name);
-        var tokens = Read(fixture.Input, fixture.Options).Tokens;
+        var tokens = Read(fixture.Input).Tokens;
         Parallel.ForEach((string[])["default", "indentInlineDirectives", "trailingOperators", "never", "shortNever", "shortPreserve"], variant =>
         {
             var options = Variants[variant](fixture.Options);
@@ -167,7 +165,7 @@ public sealed class FormattingInvariantTests
     public void StatementsCanEndAnywhere(string name)
     {
         var fixture = FixtureCase.Load(name);
-        var nesting = Read(fixture.Input, fixture.Options);
+        var nesting = Read(fixture.Input);
         Parallel.ForEach((string[])["default", "indentInlineDirectives", "trailingOperators", "never", "shortNever", "shortPreserve"], variant =>
         {
             var options = Variants[variant](fixture.Options);
@@ -219,10 +217,10 @@ public sealed class FormattingInvariantTests
         BreakDirectives = mode == LayoutMode.Preserve ? LayoutMode.Preserve : LayoutMode.Always
     };
 
-    private static SqlNesting Read(string source, FormatterOptions options)
+    private static SqlNesting Read(string source)
     {
         var token = TestContext.Current.CancellationToken;
-        return NestingReader.Read(source, SqlScanner.Scan(source, options.DirectiveSyntax, token).Tokens, token).Nesting;
+        return NestingReader.Read(source, SqlScanner.Scan(source, token).Tokens, token).Nesting;
     }
 
     private static void AssertTokens(SqlNesting before, SqlNesting after, FormatterOptions options)

@@ -5,7 +5,6 @@ using System.Collections.Frozen;
 using System.Globalization;
 
 using BeaverKnife.FormatSql.Core.Diagnostics;
-using BeaverKnife.FormatSql.Core.Options;
 
 public sealed class SqlScanner
 {
@@ -84,8 +83,6 @@ public sealed class SqlScanner
 
     private readonly string source;
 
-    private readonly DirectiveSyntax directiveSyntax;
-
     private readonly bool escapesQuotes;
 
     private SqlToken[] tokens;
@@ -104,24 +101,23 @@ public sealed class SqlScanner
 
     private Diagnostic? diagnostic;
 
-    private SqlScanner(string source, DirectiveSyntax directiveSyntax, bool escapesQuotes)
+    private SqlScanner(string source, bool escapesQuotes)
     {
         this.source = source;
-        this.directiveSyntax = directiveSyntax;
         this.escapesQuotes = escapesQuotes;
         tokens = new SqlToken[(source.Length / AverageTokenLength) + 1];
     }
 
-    public static SqlScanResult Scan(string source, DirectiveSyntax directiveSyntax, CancellationToken cancellationToken)
+    public static SqlScanResult Scan(string source, CancellationToken cancellationToken)
     {
-        var scanner = new SqlScanner(source, directiveSyntax, false);
+        var scanner = new SqlScanner(source, false);
         var standard = scanner.Scan(cancellationToken);
         if (scanner.escapedQuote is not { } offset)
         {
             return standard;
         }
 
-        var escaped = new SqlScanner(source, directiveSyntax, true).Scan(cancellationToken);
+        var escaped = new SqlScanner(source, true).Scan(cancellationToken);
         if ((standard.Diagnostic is null) && (escaped.Diagnostic is null))
         {
             return standard with { Diagnostic = SyntaxDiagnostic.Create(source, DiagnosticCodes.UnsupportedInput, "A backslash before a quote can be an escape or a part of the text.", offset) };
@@ -235,7 +231,7 @@ public sealed class SqlScanner
             index--;
         }
 
-        return (index > 0) && tokens[index].HasLeadingSpace && IsValue(tokens[index].Kind) && (tokens[index - 1].Kind == SqlTokenKind.BlockComment) && DirectiveReader.IsParameter(GetText(tokens[index - 1]), directiveSyntax);
+        return (index > 0) && tokens[index].HasLeadingSpace && IsValue(tokens[index].Kind) && (tokens[index - 1].Kind == SqlTokenKind.BlockComment) && DirectiveReader.IsParameter(GetText(tokens[index - 1]));
     }
 
     private static bool IsValue(SqlTokenKind kind) => kind is SqlTokenKind.Word or SqlTokenKind.Name or SqlTokenKind.Variable or SqlTokenKind.Number or SqlTokenKind.Operator;
@@ -268,7 +264,7 @@ public sealed class SqlScanner
     }
 
     private DirectiveKind FindDirective(SqlToken token) =>
-        token.Kind == SqlTokenKind.BlockComment ? DirectiveReader.Read(GetText(token), directiveSyntax) : DirectiveKind.None;
+        token.Kind == SqlTokenKind.BlockComment ? DirectiveReader.Read(GetText(token)) : DirectiveKind.None;
 
     private ReadOnlySpan<char> GetText(SqlToken token) => source.AsSpan(token.Range.Offset, token.Range.Length);
 

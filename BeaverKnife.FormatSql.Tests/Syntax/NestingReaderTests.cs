@@ -1,7 +1,6 @@
 namespace BeaverKnife.FormatSql.Core.Syntax;
 
 using BeaverKnife.FormatSql.Core.Diagnostics;
-using BeaverKnife.FormatSql.Core.Options;
 
 public sealed class NestingReaderTests
 {
@@ -142,7 +141,7 @@ public sealed class NestingReaderTests
 
     private static ReadOnlyMemory<SqlToken> Scan(string source)
     {
-        var scan = SqlScanner.Scan(source, DirectiveSyntax.Accessor, TestContext.Current.CancellationToken);
+        var scan = SqlScanner.Scan(source, TestContext.Current.CancellationToken);
         Assert.Null(scan.Diagnostic);
         return scan.Tokens;
     }

@@ -1,12 +1,10 @@
 namespace BeaverKnife.FormatSql.Core.Syntax;
 
-using BeaverKnife.FormatSql.Core.Options;
-
 internal static class SyntaxSource
 {
-    public static SqlNesting Read(string source, DirectiveSyntax syntax = DirectiveSyntax.Accessor)
+    public static SqlNesting Read(string source)
     {
-        var scan = SqlScanner.Scan(source, syntax, TestContext.Current.CancellationToken);
+        var scan = SqlScanner.Scan(source, TestContext.Current.CancellationToken);
         Assert.Null(scan.Diagnostic);
 
         var result = NestingReader.Read(source, scan.Tokens, TestContext.Current.CancellationToken);

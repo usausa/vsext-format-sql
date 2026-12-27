@@ -77,13 +77,6 @@ public static class OptionsResolver
         ("inner", ClosePosition.Inner)
     ];
 
-    private static readonly (string Name, DirectiveSyntax Value)[] DirectiveSyntaxes =
-    [
-        ("accessor", DirectiveSyntax.Accessor),
-        ("doma", DirectiveSyntax.Doma),
-        ("s2dao", DirectiveSyntax.S2Dao)
-    ];
-
     private static readonly (string Name, bool Value)[] Booleans =
     [
         ("true", true),
@@ -130,7 +123,6 @@ public static class OptionsResolver
         [ConfigurationKeys.IndentWithNames] = [JsonTokenType.True, JsonTokenType.False],
         [ConfigurationKeys.IndentWithQueries] = [JsonTokenType.True, JsonTokenType.False],
         [ConfigurationKeys.AlignColumnDefinitions] = [JsonTokenType.String],
-        [ConfigurationKeys.DirectiveSyntax] = [JsonTokenType.String],
         [ConfigurationKeys.BreakDirectives] = [JsonTokenType.String],
         [ConfigurationKeys.IndentDirectives] = [JsonTokenType.True, JsonTokenType.False]
     };
@@ -203,7 +195,6 @@ public static class OptionsResolver
             (ConfigurationKeys.IndentWithNames, GetName(Booleans, options.IndentWithNames)),
             (ConfigurationKeys.IndentWithQueries, GetName(Booleans, options.IndentWithQueries)),
             (ConfigurationKeys.AlignColumnDefinitions, GetName(LayoutModes, options.AlignColumnDefinitions)),
-            (ConfigurationKeys.DirectiveSyntax, GetName(DirectiveSyntaxes, options.DirectiveSyntax)),
             (ConfigurationKeys.BreakDirectives, GetName(DirectiveModes, options.BreakDirectives)),
             (ConfigurationKeys.IndentDirectives, GetName(Booleans, options.IndentDirectives)),
             (ConfigurationKeys.Exclude, EmptyList)
@@ -347,7 +338,6 @@ public static class OptionsResolver
             IndentWithNames = ParseName(values[ConfigurationKeys.IndentWithNames], Booleans, defaults.IndentWithNames, diagnostics),
             IndentWithQueries = ParseName(values[ConfigurationKeys.IndentWithQueries], Booleans, defaults.IndentWithQueries, diagnostics),
             AlignColumnDefinitions = ParseName(values[ConfigurationKeys.AlignColumnDefinitions], LayoutModes, defaults.AlignColumnDefinitions, diagnostics),
-            DirectiveSyntax = ParseName(values[ConfigurationKeys.DirectiveSyntax], DirectiveSyntaxes, defaults.DirectiveSyntax, diagnostics),
             BreakDirectives = ParseName(values[ConfigurationKeys.BreakDirectives], DirectiveModes, defaults.BreakDirectives, diagnostics),
             IndentDirectives = ParseName(values[ConfigurationKeys.IndentDirectives], Booleans, defaults.IndentDirectives, diagnostics)
         };

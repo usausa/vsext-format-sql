@@ -45,7 +45,7 @@ internal readonly ref struct OutputVerifier
         }
 
         var output = TextEdits.Apply(source, edits);
-        var scan = SqlScanner.Scan(output, options.DirectiveSyntax, cancellationToken);
+        var scan = SqlScanner.Scan(output, cancellationToken);
         return (scan.Diagnostic is null) &&
             (scan.Tokens.Length == tokens.Length) &&
             new OutputVerifier(source, output, tokens, scan.Tokens.Span, layout.Roles, options).IsValid(layout.KeptStatements);
@@ -111,7 +111,7 @@ internal readonly ref struct OutputVerifier
         var previous = tokens[index - 1];
         if (previous.Directive != DirectiveKind.None)
         {
-            return token.IsComment || ((outputTokens[index].LineBreaks > 0) && !IsPrefix(previous, token));
+            return token.IsComment || (outputTokens[index].LineBreaks > 0);
         }
 
         return token.IsComment ||
@@ -120,9 +120,6 @@ internal readonly ref struct OutputVerifier
             (!previous.IsComment && (roles[index].HasFlag(SqlTokenRoles.Keyword) || roles[index - 1].HasFlag(SqlTokenRoles.Keyword) || spacing.HasSpace(index))) ||
             ((outputTokens[index].LineBreaks > 0) && (IsGroupEdge(previous, token) || ((token.Kind == SqlTokenKind.OpenParenthesis) && SqlTokens.IsQuery(tokens, index))));
     }
-
-    private bool IsPrefix(SqlToken previous, SqlToken token) =>
-        (options.DirectiveSyntax == DirectiveSyntax.S2Dao) && (previous.Directive is DirectiveKind.Open or DirectiveKind.Middle) && (token.Kind == SqlTokenKind.Comma);
 
     private static bool IsGroupEdge(SqlToken previous, SqlToken next) =>
         (previous.Kind == SqlTokenKind.OpenParenthesis) ||

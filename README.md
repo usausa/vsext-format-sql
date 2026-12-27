@@ -10,7 +10,7 @@ It changes only whitespace, line breaks and the case of keywords. The case of fu
 
 ### 2-way SQL
 
-2-way SQL has directives and parameters in comments, and can also be executed as is. Directives are put on their own lines, and parameters stay with their sample values.
+2-way SQL has directives and parameters in comments, and can also be executed as is. The syntax of [Smart.Data.Accessor](https://github.com/usausa/Smart-Net-Data-Accessor) is supported. Directives are put on their own lines, and parameters stay with their sample values.
 
 Before:
 
@@ -42,14 +42,6 @@ WHERE
 ORDER BY /*# order */Id
 LIMIT /*@ limit */10
 ```
-
-`directiveSyntax` selects the syntax of directives.
-
-| `directiveSyntax` | Directives | Libraries |
-|---|---|---|
-| `accessor` (default) | `/*% if (...) { */`, `/*% } else { */`, `/*% } */` | [Smart.Data.Accessor](https://github.com/usausa/Smart-Net-Data-Accessor) |
-| `doma` | `/*%if ... */`, `/*%else*/`, `/*%end*/` | Doma, Komapper, EasySqlParser |
-| `s2dao` | `/*IF ... */`, `/*ELSE*/`, `/*END*/` | S2Dao, DBFlute, uroboroSQL |
 
 ### SQL
 
@@ -209,7 +201,6 @@ Comments and trailing commas are allowed.
   "indentWithNames": true,
   "indentWithQueries": true,
   "alignColumnDefinitions": "never",
-  "directiveSyntax": "accessor",
   "breakDirectives": "always",
   "indentDirectives": false,
   "exclude": [ "Generated", "**/*.g.sql" ]
@@ -256,7 +247,6 @@ Comments and trailing commas are allowed.
 | `indentWithNames` | `true` | Indent the names of `WITH` that are put on the next line |
 | `indentWithQueries` | `true` | Indent the statements of `WITH` from their names |
 | `alignColumnDefinitions` | `never` | Align the column definitions of `CREATE TABLE`. `preserve`: keep aligned definitions and single spaces, and realign the others |
-| `directiveSyntax` | `accessor` | Syntax of 2-way SQL directives: `accessor`, `doma` or `s2dao` |
 | `breakDirectives` | `always` | `preserve` or `always`. Put each 2-way SQL directive on its own line |
 | `indentDirectives` | `false` | Indent 2-way SQL directives like the text after them. `false`: put them at the start of the line |
 | `exclude` | `[]` | Glob patterns relative to the configuration file. A pattern without `/` matches a name at any level. `/Generated` matches only the one next to the configuration file |

@@ -82,8 +82,6 @@ public static class ConfigurationKeys
 
     public const string AlignColumnDefinitions = "alignColumnDefinitions";
 
-    public const string DirectiveSyntax = "directiveSyntax";
-
     public const string BreakDirectives = "breakDirectives";
 
     public const string IndentDirectives = "indentDirectives";
@@ -130,7 +128,6 @@ public static class ConfigurationKeys
         IndentWithNames,
         IndentWithQueries,
         AlignColumnDefinitions,
-        DirectiveSyntax,
         BreakDirectives,
         IndentDirectives
     ];

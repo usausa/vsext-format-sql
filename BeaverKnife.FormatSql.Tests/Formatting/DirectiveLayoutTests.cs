@@ -223,31 +223,33 @@ public sealed class DirectiveLayoutTests
     }
 
     [Theory]
-    [InlineData("SELECT a/*IF x*/, b/*END*/\nFROM t", "SELECT\n    a\n    /*IF x*/, b/*END*/\nFROM t")]
-    [InlineData("SELECT a/*IF x*/ , b/*END*/\nFROM t", "SELECT\n    a\n/*IF x*/\n    , b\n/*END*/\nFROM t")]
-    [InlineData("SELECT a\n/*IF x*/, b/*ELSE*/, c/*END*/\nFROM t", "SELECT\n    a\n    /*IF x*/, b\n    /*ELSE*/, c/*END*/\nFROM t")]
-    [InlineData("SELECT a\n/*IF x*/ b/*ELSE*/, c/*END*/\nFROM t", "SELECT\n    a\n/*IF x*/\n    b\n    /*ELSE*/, c\n/*END*/\nFROM t")]
-    [InlineData("SELECT a\n/*IF x*/\n, b\n/*END*/\nFROM t", "SELECT\n    a\n/*IF x*/\n    , b\n/*END*/\nFROM t")]
-    [InlineData("SELECT a\n/*IF x*/, b /*IF x*/ + c /*END*//*END*/\nFROM t", "SELECT\n    a\n    /*IF x*/, b\n/*IF x*/\n    + c\n/*END*/\n/*END*/\nFROM t")]
-    [InlineData("SELECT a\n/*IF x*/, b/*END*/ /*IF x*/, c/*END*/\nFROM t", "SELECT\n    a\n    /*IF x*/, b/*END*/\n    /*IF x*/, c/*END*/\nFROM t")]
-    [InlineData("SELECT a/*END*/, b\nFROM t", "SELECT\n    a\n/*END*/\n    , b\nFROM t")]
-    [InlineData("SELECT a\nFROM t\nWHERE b IN (1/*IF x*/, 2/*END*/)", "SELECT a\nFROM t\nWHERE b IN (1/*IF x*/, 2/*END*/)")]
-    [InlineData("SELECT a/*IF x*/, b/*END*/ FROM t", "SELECT a/*IF x*/, b/*END*/ FROM t")]
-    [InlineData("SELECT f(a/*IF x*/, b/*IF y*//*END*//*ELSE*/)\nFROM t", "SELECT f(\n    a\n    /*IF x*/, b\n/*IF y*/\n/*END*/\n/*ELSE*/\n)\nFROM t")]
-    [InlineData("SELECT f(a/*IF x*/, b/*IF y*//*END*/ /* c */ /*ELSE*/ -- d\n)\nFROM t", "SELECT f(\n    a\n    /*IF x*/, b\n/*IF y*/\n/*END*/\n    /* c */\n/*ELSE*/ -- d\n)\nFROM t")]
-    [InlineData("SELECT f(a/*IF x*/, b/*IF y*//*END*//*ELSE*//*IF y*/ c)\nFROM t", "SELECT f(\n    a\n    /*IF x*/, b\n/*IF y*/\n/*END*/\n/*ELSE*/\n/*IF y*/\n    c\n)\nFROM t")]
-    [InlineData("SELECT f(a/*IF x*/, b/*IF y*//*END*//*ELSE*/ c)\nFROM t", "SELECT f(\n    a\n    /*IF x*/, b\n/*IF y*/\n/*END*/\n    /*ELSE*/ c\n)\nFROM t")]
-    public void CommasStayAtDirectives(string source, string expected)
+    [InlineData("SELECT a FROM t /*% if (a) { */WHERE b = /*@ id */1/*% } */", "SELECT a FROM t /*% if (a) { */WHERE b = /*@ id */1/*% } */")]
+    [InlineData("SELECT a\nFROM t /*% if (a) { */WHERE b = /*@ id */1/*% } else if (b) { */WHERE b=2/*% } else { */WHERE b=3/*% } */ ORDER BY /*# name */c", "SELECT a\nFROM t\n/*% if (a) { */\nWHERE b = /*@ id */1\n/*% } else if (b) { */\nWHERE b = 2\n/*% } else { */\nWHERE b = 3\n/*% } */\nORDER BY /*# name */c")]
+    [InlineData("SELECT a\nFROM t WHERE 1=1 /*% foreach (var a in b) { */ AND b<>/*@ id */1 /*% } */", "SELECT a\nFROM t\nWHERE\n    1 = 1\n/*% foreach (var a in b) { */\n    AND b <> /*@ id */1\n/*% } */")]
+    [InlineData("UPDATE t\nSET /*% if (a) { */a = /*@ id */'b' ,/*% } */ c = 1 /*% if (a) { */ , d = /*@ id */2/*% } */", "UPDATE t\nSET\n/*% if (a) { */\n    a = /*@ id */'b',\n/*% } */\n    c = 1\n/*% if (a) { */\n    , d = /*@ id */2\n/*% } */")]
+    [InlineData("SELECT a\nFROM t\nWHERE b IN (/*% foreach (var a in b) { *//*@ id */1,/*% } */0)", "SELECT a\nFROM t\nWHERE b IN (\n/*% foreach (var a in b) { */\n    /*@ id */1,\n/*% } */\n    0\n)")]
+    [InlineData("SELECT a\nFROM t\nWHERE b IN /*@ id */(1,2) /*% if (a) { */ -- c\nAND d = 1/*% } */ /* e */", "SELECT a\nFROM t\nWHERE\n    b IN /*@ id */(1, 2)\n/*% if (a) { */ -- c\n    AND d = 1\n/*% } */ /* e */")]
+    [InlineData("  /*% if (a) { */\n  DELETE  FROM t;\n  /*% } else { */\n  DELETE  FROM u;\n  /*% } */", "/*% if (a) { */\nDELETE FROM t;\n/*% } else { */\nDELETE FROM u;\n/*% } */")]
+    public void DirectivesAreSeparatedInEachPlace(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { DirectiveSyntax = DirectiveSyntax.S2Dao }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default));
     }
 
     [Theory]
-    [InlineData(DirectiveSyntax.Accessor, "SELECT a/*% if (x) { */, b/*% } else { */, c/*% } */\nFROM t", "SELECT\n    a\n/*% if (x) { */\n    , b\n/*% } else { */\n    , c\n/*% } */\nFROM t")]
-    [InlineData(DirectiveSyntax.Doma, "SELECT a/*%if x */, b/*%else*/, c/*%end*/\nFROM t", "SELECT\n    a\n/*%if x */\n    , b\n/*%else*/\n    , c\n/*%end*/\nFROM t")]
-    public void CommasMoveBehindOtherDirectives(DirectiveSyntax syntax, string source, string expected)
+    [InlineData("SELECT a\nFROM t WHERE b = 1 /*% if (a) { */ AND c = /*@ id */1 /*% } else { */ AND c = 2 /*% } */", "SELECT a\nFROM t\nWHERE\n    b = 1\n    /*% if (a) { */ AND c = /*@ id */1\n    /*% } else { */ AND c = 2 /*% } */")]
+    [InlineData("SELECT a\nFROM t /*% if (a) { */WHERE b = 1\n/*% if (a) { */\nAND c = /*@ id */1/*% } */\n/*% } */", "SELECT a\nFROM t\n/*% if (a) { */WHERE\n    b = 1\n    /*% if (a) { */\n    AND c = /*@ id */1/*% } */\n/*% } */")]
+    public void InlineDirectivesAreKeptInNestedBranches(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { DirectiveSyntax = syntax }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakDirectives = LayoutMode.Preserve, IndentDirectives = true }));
+    }
+
+    [Theory]
+    [InlineData("SELECT a/*% if (x) { */, b/*% } else { */, c/*% } */\nFROM t", "SELECT\n    a\n/*% if (x) { */\n    , b\n/*% } else { */\n    , c\n/*% } */\nFROM t")]
+    [InlineData("SELECT a/*%if b */, c/*%end*/\nFROM t", "SELECT\n    a\n/*%if b */\n    , c\n/*%end*/\nFROM t")]
+    [InlineData("SELECT a/*IF b*/, c/*END*/\nFROM t", "SELECT\n    a/*IF b*/,\n    c/*END*/\nFROM t")]
+    public void CommasMoveBehindDirectives(string source, string expected)
+    {
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default));
     }
 
     [Theory]
