@@ -794,3 +794,37 @@ WHERE
     /*% } */
 ORDER BY Id
 ```
+
+## addConditionParentheses
+
+Existing parentheses are kept. Conditions that start with `NOT` or `EXISTS`, and conditions without a comparison, are not changed.
+
+`"addConditionParentheses": "never"` (default):
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    IsActive = 1
+    AND (Value1 > 0 OR Value2 > 0)
+```
+
+`"addConditionParentheses": "ifOr"`:
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    IsActive = 1
+    AND ((Value1 > 0) OR (Value2 > 0))
+```
+
+`"addConditionParentheses": "always"`:
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    (IsActive = 1)
+    AND ((Value1 > 0) OR (Value2 > 0))
+```

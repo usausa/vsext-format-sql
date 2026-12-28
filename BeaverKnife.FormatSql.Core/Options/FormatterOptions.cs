@@ -91,4 +91,6 @@ public sealed record FormatterOptions
     public bool IndentWithQueries { get; init; } = true;
 
     public bool IndentDirectives { get; init; }
+
+    public ConditionParentheses AddConditionParentheses { get; init; } = ConditionParentheses.Never;
 }

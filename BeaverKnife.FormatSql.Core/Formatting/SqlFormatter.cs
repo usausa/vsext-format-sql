@@ -42,6 +42,40 @@ public static class SqlFormatter
     private static List<TextEdit>? CreateEdits(SqlNesting nesting, FormatterOptions options, CancellationToken cancellationToken)
     {
         var layout = ScriptLayout.Create(nesting, options, cancellationToken);
+        var parentheses = ParenthesisInserter.CreateEdits(nesting, layout, options.AddConditionParentheses, cancellationToken);
+        return (parentheses.Count > 0) && InsertParentheses(nesting, parentheses, options, cancellationToken) is { } edits
+            ? edits
+            : CreateEdits(nesting, layout, options, cancellationToken);
+    }
+
+    private static List<TextEdit>? InsertParentheses(SqlNesting nesting, List<TextEdit> parentheses, FormatterOptions options, CancellationToken cancellationToken)
+    {
+        var text = TextEdits.Apply(nesting.Source, parentheses);
+        var scan = SqlScanner.Scan(text, cancellationToken);
+        if (scan.Diagnostic is not null)
+        {
+            return null;
+        }
+
+        var result = NestingReader.Read(text, scan.Tokens, cancellationToken);
+        if (result.Diagnostic is not null)
+        {
+            return null;
+        }
+
+        var layout = ScriptLayout.Create(result.Nesting, options, cancellationToken);
+        if (!ParenthesisInserter.IsValid(nesting, parentheses, result.Nesting, layout) ||
+            (CreateEdits(result.Nesting, layout, options, cancellationToken) is not { } edits))
+        {
+            return null;
+        }
+
+        var composed = TextEdits.Compose(parentheses, text, edits);
+        return TextEdits.IsValid(nesting.Source, composed) && (TextEdits.Apply(nesting.Source, composed) == TextEdits.Apply(text, edits)) ? composed : null;
+    }
+
+    private static List<TextEdit>? CreateEdits(SqlNesting nesting, ScriptLayout layout, FormatterOptions options, CancellationToken cancellationToken)
+    {
         var lineBreak = LineBreak.Select(nesting.Source, options.EndOfLine, out var isMixed);
         var edits = CreateEdits(nesting, layout, options, lineBreak, cancellationToken);
         if (isMixed && (edits is not null))

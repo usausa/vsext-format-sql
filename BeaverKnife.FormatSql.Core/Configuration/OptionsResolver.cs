@@ -77,6 +77,13 @@ public static class OptionsResolver
         ("never", BreakMode.Never)
     ];
 
+    private static readonly (string Name, ConditionParentheses Value)[] ParenthesesModes =
+    [
+        ("never", ConditionParentheses.Never),
+        ("ifOr", ConditionParentheses.IfOr),
+        ("always", ConditionParentheses.Always)
+    ];
+
     private static readonly (string Name, BreakMode Value)[] DirectiveModes =
     [
         ("always", BreakMode.Always),
@@ -158,7 +165,8 @@ public static class OptionsResolver
         [ConfigurationKeys.IndentJoins] = [JsonTokenType.True, JsonTokenType.False],
         [ConfigurationKeys.IndentWithNames] = [JsonTokenType.True, JsonTokenType.False],
         [ConfigurationKeys.IndentWithQueries] = [JsonTokenType.True, JsonTokenType.False],
-        [ConfigurationKeys.IndentDirectives] = [JsonTokenType.True, JsonTokenType.False]
+        [ConfigurationKeys.IndentDirectives] = [JsonTokenType.True, JsonTokenType.False],
+        [ConfigurationKeys.AddConditionParentheses] = [JsonTokenType.String]
     };
 
     private static readonly Dictionary<string, ResolvedValue> Defaults = CreateDefaults();
@@ -234,6 +242,7 @@ public static class OptionsResolver
             (ConfigurationKeys.IndentWithNames, GetName(Booleans, options.IndentWithNames)),
             (ConfigurationKeys.IndentWithQueries, GetName(Booleans, options.IndentWithQueries)),
             (ConfigurationKeys.IndentDirectives, GetName(Booleans, options.IndentDirectives)),
+            (ConfigurationKeys.AddConditionParentheses, GetName(ParenthesesModes, options.AddConditionParentheses)),
             (ConfigurationKeys.Exclude, EmptyList)
         };
 
@@ -379,7 +388,8 @@ public static class OptionsResolver
             IndentJoins = ParseName(values[ConfigurationKeys.IndentJoins], Booleans, defaults.IndentJoins, diagnostics),
             IndentWithNames = ParseName(values[ConfigurationKeys.IndentWithNames], Booleans, defaults.IndentWithNames, diagnostics),
             IndentWithQueries = ParseName(values[ConfigurationKeys.IndentWithQueries], Booleans, defaults.IndentWithQueries, diagnostics),
-            IndentDirectives = ParseName(values[ConfigurationKeys.IndentDirectives], Booleans, defaults.IndentDirectives, diagnostics)
+            IndentDirectives = ParseName(values[ConfigurationKeys.IndentDirectives], Booleans, defaults.IndentDirectives, diagnostics),
+            AddConditionParentheses = ParseName(values[ConfigurationKeys.AddConditionParentheses], ParenthesesModes, defaults.AddConditionParentheses, diagnostics)
         };
     }
 

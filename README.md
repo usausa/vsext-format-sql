@@ -6,7 +6,7 @@
 ## What is this?
 
 SQL formatter for Visual Studio 2026 and the command line, with support for 2-way SQL.  
-It changes only whitespace, line breaks and the case of keywords. The case of functions, data types and names, line endings, encoding and the end of the file are changed only by the settings. Aliases, `AS` and `;` are not added.
+It changes only whitespace, line breaks and the case of keywords. The case of functions, data types and names, line endings, encoding and the end of the file are changed only by the settings. Aliases, `AS` and `;` are not added. Parentheses are added only by `addConditionParentheses`.
 
 ### 2-way SQL
 
@@ -206,6 +206,7 @@ Comments and trailing commas are allowed.
   "indentWithNames": true,
   "indentWithQueries": true,
   "indentDirectives": false,
+  "addConditionParentheses": "never",
   "exclude": [ "Generated", "**/*.g.sql" ]
 }
 ```
@@ -255,6 +256,7 @@ Comments and trailing commas are allowed.
 | `indentWithNames` | `true` | Indent the names of `WITH` that are put on the next line |
 | `indentWithQueries` | `true` | Indent the statements of `WITH` from their names |
 | `indentDirectives` | `false` | Indent 2-way SQL directives like the text after them. `false`: put them at the start of the line |
+| `addConditionParentheses` | `never` | Add parentheses to each condition joined by `AND` and `OR`: `never`, `ifOr` (only where the conditions are joined by `OR`) or `always`. Existing parentheses are kept |
 | `exclude` | `[]` | Glob patterns relative to the configuration file. A pattern without `/` matches a name at any level. `/Generated` matches only the one next to the configuration file |
 
 The values of the `break...` keys decide when to break lines.

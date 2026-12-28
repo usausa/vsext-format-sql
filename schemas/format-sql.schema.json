@@ -49,6 +49,7 @@
     "indentWithNames": { "type": "boolean", "default": true, "description": "Indent the names of WITH that are put on the next line." },
     "indentWithQueries": { "type": "boolean", "default": true, "description": "Indent the statements of WITH from their names." },
     "indentDirectives": { "type": "boolean", "default": false, "description": "Indent 2-way SQL directives like the text after them. false puts them at the start of the line." },
+    "addConditionParentheses": { "enum": [ "never", "ifOr", "always" ], "default": "never", "description": "Add parentheses to each condition joined by AND and OR. ifOr adds them only where the conditions are joined by OR. Existing parentheses are kept." },
     "exclude": {
       "type": "array",
       "items": { "type": "string", "minLength": 1, "pattern": "\\S" },

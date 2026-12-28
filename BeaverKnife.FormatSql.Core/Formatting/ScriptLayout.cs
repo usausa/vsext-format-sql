@@ -52,6 +52,8 @@ internal sealed class ScriptLayout
 
     public ReadOnlySpan<SqlTokenRoles> Roles => roles;
 
+    public ReadOnlySpan<GroupTraits> Groups => groups;
+
     public IReadOnlyList<SqlStatement> KeptStatements => keptStatements;
 
     public static ScriptLayout Create(SqlNesting nesting, FormatterOptions options, CancellationToken cancellationToken)

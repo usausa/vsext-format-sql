@@ -92,6 +92,8 @@ public static class ConfigurationKeys
 
     public const string IndentDirectives = "indentDirectives";
 
+    public const string AddConditionParentheses = "addConditionParentheses";
+
     public const string Exclude = "exclude";
 
     public static IReadOnlyList<string> All { get; } =
@@ -138,6 +140,7 @@ public static class ConfigurationKeys
         IndentJoins,
         IndentWithNames,
         IndentWithQueries,
-        IndentDirectives
+        IndentDirectives,
+        AddConditionParentheses
     ];
 }

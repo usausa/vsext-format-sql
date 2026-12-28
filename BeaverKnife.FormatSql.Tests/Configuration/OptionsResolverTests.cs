@@ -74,6 +74,7 @@ public sealed class OptionsResolverTests
               "indentWithNames": false,
               "indentWithQueries": false,
               "indentDirectives": true,
+              "addConditionParentheses": "ifOr",
               "exclude": []
             }
             """);
@@ -123,7 +124,8 @@ public sealed class OptionsResolverTests
             IndentJoins = true,
             IndentWithNames = false,
             IndentWithQueries = false,
-            IndentDirectives = true
+            IndentDirectives = true,
+            AddConditionParentheses = ConditionParentheses.IfOr
         };
         Assert.NotNull(result.Options);
         Assert.Equal(expected, result.Options with { ExtraKeywords = [], IgnoredKeywords = [] });
@@ -175,6 +177,7 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.CommaPosition, "leading", "trailing")]
     [InlineData(ConfigurationKeys.LogicalOperatorPosition, "leading", "trailing")]
     [InlineData(ConfigurationKeys.JoinOnPosition, "leading", "trailing")]
+    [InlineData(ConfigurationKeys.AddConditionParentheses, "never", "ifOr", "always")]
     public void OnlyNamesOfKeyAreApplied(string key, params string[] names)
     {
         using var temp = new TempDirectory();
@@ -258,7 +261,7 @@ public sealed class OptionsResolverTests
             "ifWritten", "always", "always", "ifMultiline", "always", "always", "ifLong", "ifLong", "always",
             "ifMultiline", "sameLine", "nextLine", "nextLine", "sameLine", "sameLine", "sameLine", "sameLine", "sameLine",
             "outer", "trailing", "leading", "leading",
-            "false", "false", "false", "true", "true", "false", "[]"
+            "false", "false", "false", "true", "true", "false", "never", "[]"
         ];
         Assert.Equal(expected, result.Values.Select(static x => x.Value));
     }
@@ -359,6 +362,8 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.BreakStatements, "true")]
     [InlineData(ConfigurationKeys.BreakParentheses, "\"always\"")]
     [InlineData(ConfigurationKeys.BreakInsertLists, "\"preserve\"")]
+    [InlineData(ConfigurationKeys.AddConditionParentheses, "true")]
+    [InlineData(ConfigurationKeys.AddConditionParentheses, "\"ifLong\"")]
     [InlineData(ConfigurationKeys.ClauseBodyPosition, "\"always\"")]
     [InlineData(ConfigurationKeys.ParenthesisContentPosition, "\"ifMultiline\"")]
     [InlineData(ConfigurationKeys.AlignColumnDefinitions, "\"always\"")]

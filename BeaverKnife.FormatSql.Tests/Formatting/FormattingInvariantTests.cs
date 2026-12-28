@@ -47,7 +47,9 @@ public sealed class FormattingInvariantTests
         ["usualTab"] = static x => SetUsual(x) with { IndentStyle = IndentStyle.Tab, TabWidth = 8, LogicalOperatorPosition = TokenPosition.Trailing },
         ["contentSameLine"] = static x => x with { MaxLineLength = 40, ParenthesisContentPosition = LinePosition.SameLine },
         ["closeSameLine"] = static x => x with { MaxLineLength = 40, ParenthesisClosePosition = LinePosition.SameLine },
-        ["insertsNever"] = static x => x with { MaxLineLength = 40, BreakInsertLists = BreakMode.Never }
+        ["insertsNever"] = static x => x with { MaxLineLength = 40, BreakInsertLists = BreakMode.Never },
+        ["parenthesesIfOr"] = static x => SetUsual(x) with { AddConditionParentheses = ConditionParentheses.IfOr },
+        ["parentheses"] = static x => x with { MaxLineLength = 40, AddConditionParentheses = ConditionParentheses.Always }
     };
 
     private static readonly string[] Comments = ["/*% if (x) { */", " /*% } else { */ ", "\n/*% } */\n", " /*% } */\n", "\n/*% } */ ", " /*% if (x) { */ /* x */\n", "/* x */", "\n/* x */ ", " -- x\n", "\n-- x\n"];
@@ -81,7 +83,7 @@ public sealed class FormattingInvariantTests
         var options = Variants[variant](fixture.Options);
         var output = FormattingSource.Format(fixture.Input, options);
 
-        var before = Read(fixture.Input);
+        var before = Read(AddParentheses(fixture.Input, options));
         var after = Read(output);
         AssertTokens(before, after, options);
         AssertGaps(before, after, options);
@@ -137,7 +139,7 @@ public sealed class FormattingInvariantTests
     {
         var fixture = FixtureCase.Load(name);
         var tokens = Read(fixture.Input).Tokens;
-        Parallel.ForEach((string[])["default", "indentInlineDirectives", "trailingOperators", "never", "shortNever", "shortPreserve", "usual", "shortUsual"], variant =>
+        Parallel.ForEach((string[])["default", "indentInlineDirectives", "trailingOperators", "never", "shortNever", "shortPreserve", "usual", "shortUsual", "parentheses"], variant =>
         {
             var options = Variants[variant](fixture.Options);
             foreach (var comment in Comments)
@@ -171,7 +173,7 @@ public sealed class FormattingInvariantTests
     {
         var fixture = FixtureCase.Load(name);
         var nesting = Read(fixture.Input);
-        Parallel.ForEach((string[])["default", "indentInlineDirectives", "trailingOperators", "never", "shortNever", "shortPreserve", "usual", "shortUsual"], variant =>
+        Parallel.ForEach((string[])["default", "indentInlineDirectives", "trailingOperators", "never", "shortNever", "shortPreserve", "usual", "shortUsual", "parentheses"], variant =>
         {
             var options = Variants[variant](fixture.Options);
             for (var i = 0; i < nesting.Tokens.Length; i++)
@@ -179,6 +181,15 @@ public sealed class FormattingInvariantTests
                 FormattingSource.Format(Cut(nesting, i), options);
             }
         });
+    }
+
+    private static string AddParentheses(string source, FormatterOptions options)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var nesting = Read(source);
+        var edits = ParenthesisInserter.CreateEdits(nesting, ScriptLayout.Create(nesting, options, token), options.AddConditionParentheses, token);
+        Assert.All(edits, static x => Assert.True((x.Length == 0) && (x.Replacement is "(" or ")")));
+        return TextEdits.Apply(source, edits);
     }
 
     private static string RemoveBlankLines(string text) => text.Replace("\r\n\r\n", "\r\n", StringComparison.Ordinal);
