@@ -23,56 +23,55 @@ public sealed class MergeLayoutTests
     [InlineData("MERGE INTO t\nUSING (VALUES (1), (2)) v (a) ON a = 1\nWHEN MATCHED THEN DELETE", "MERGE INTO t\nUSING (\n    VALUES\n        (1),\n        (2)\n) v (a) ON a = 1\nWHEN MATCHED THEN\n    DELETE")]
     [InlineData("MERGE INTO t\nUSING u ON a = 1 AND b = 2\nWHEN MATCHED THEN DELETE", "MERGE INTO t\nUSING u\n    ON a = 1\n    AND b = 2\nWHEN MATCHED THEN\n    DELETE")]
     [InlineData("MERGE INTO t\nUSING u ON (a = 1)\nWHEN MATCHED THEN DELETE", "MERGE INTO t\nUSING u ON (a = 1)\nWHEN MATCHED THEN\n    DELETE")]
-    [InlineData("MERGE INTO t\nUSING u ON (a = 1 AND b = 2)\nWHEN MATCHED THEN DELETE", "MERGE INTO t\nUSING u\n    ON (\n        a = 1\n        AND b = 2\n    )\nWHEN MATCHED THEN\n    DELETE")]
+    [InlineData("MERGE INTO t\nUSING u ON (a = 1 AND b = 2)\nWHEN MATCHED THEN DELETE", "MERGE INTO t\nUSING u ON (a = 1 AND b = 2)\nWHEN MATCHED THEN\n    DELETE")]
     public void TablesAreJoined(string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Multiline, ClosePosition.Outer, "MERGE INTO t\nUSING (SELECT b) v ON a IN (SELECT 1)\nWHEN MATCHED THEN DELETE", "MERGE INTO t\nUSING (\n    SELECT b\n) v ON a IN (SELECT 1)\nWHEN MATCHED THEN\n    DELETE")]
-    [InlineData(LayoutMode.Always, ClosePosition.Inner, "MERGE INTO t\nUSING (SELECT b) v ON a = 1\nWHEN MATCHED THEN DELETE", "MERGE INTO t\nUSING (\n    SELECT b\n    ) v ON a = 1\nWHEN MATCHED THEN\n    DELETE")]
-    public void TablesAreQueries(LayoutMode mode, ClosePosition close, string source, string expected)
+    [InlineData(BreakMode.Always, ClosePosition.Inner, "MERGE INTO t\nUSING (SELECT b) v ON a = 1\nWHEN MATCHED THEN DELETE", "MERGE INTO t\nUSING (\n    SELECT b\n    ) v ON a = 1\nWHEN MATCHED THEN\n    DELETE")]
+    public void TablesAreQueries(BreakMode mode, ClosePosition close, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakSubqueries = mode, DerivedTableClosePosition = close }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Never, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\nUPDATE SET a = 1,\nb = 2", "MERGE INTO t USING u ON a = 1 WHEN MATCHED THEN UPDATE SET a = 1, b = 2")]
-    [InlineData(LayoutMode.Always, "MERGE INTO t USING u ON a = 1 WHEN MATCHED THEN UPDATE SET a = 1, b = 2 WHEN NOT MATCHED THEN INSERT (a) VALUES (1)", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    UPDATE\n    SET\n        a = 1,\n        b = 2\nWHEN NOT MATCHED THEN\n    INSERT (a)\n    VALUES (1)")]
-    [InlineData(LayoutMode.Always, "MERGE INTO t USING u ON a = 1 WHEN MATCHED THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    DELETE")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\nTHEN\nUPDATE SET a = 1, b = 2", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    UPDATE SET a = 1, b = 2")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN UPDATE\nSET a = 1, b = 2", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    UPDATE\n    SET\n        a = 1,\n        b = 2")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN UPDATE SET a = 1,\nb = 2", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    UPDATE\n    SET\n        a = 1,\n        b = 2")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN UPDATE SET a = (SELECT b\nFROM v)", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    UPDATE\n    SET a = (\n        SELECT b\n        FROM v\n    )")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN INSERT (a) VALUES (1)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (a) VALUES (1)")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN INSERT\nVALUES (1)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT\n    VALUES (1)")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN INSERT (a)\nVALUES (1), (2)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (a)\n    VALUES\n        (1),\n        (2)")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON (a = 1)\nWHEN MATCHED THEN UPDATE SET a = 1\nWHERE b = 1 AND c = 2 DELETE WHERE d = 1\nWHEN NOT MATCHED THEN INSERT (a)\nVALUES (1) WHERE b = 1", "MERGE INTO t\nUSING u ON (a = 1)\nWHEN MATCHED THEN\n    UPDATE\n    SET a = 1\n    WHERE\n        b = 1\n        AND c = 2\n    DELETE\n    WHERE d = 1\nWHEN NOT MATCHED THEN\n    INSERT (a)\n    VALUES (1)\n    WHERE b = 1")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\nDELETE\nOUTPUT $action", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    DELETE\nOUTPUT $action")]
-    [InlineData(LayoutMode.Never, "MERGE INTO t USING u ON a = 1 WHEN NOT MATCHED THEN INSERT (b) VALUES (1) WHERE c IN (1111111111, 2222222222, 3333333333, 4444444444)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (b) VALUES (1) WHERE c IN (1111111111, 2222222222, 3333333333, 4444444444)")]
-    public void ActionsAreBroken(LayoutMode mode, string source, string expected)
+    [InlineData(BreakMode.IfLong, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\nUPDATE SET a = 1,\nb = 2", "MERGE INTO t USING u ON a = 1 WHEN MATCHED THEN UPDATE SET a = 1, b = 2")]
+    [InlineData(BreakMode.Always, "MERGE INTO t USING u ON a = 1 WHEN MATCHED THEN UPDATE SET a = 1, b = 2 WHEN NOT MATCHED THEN INSERT (a) VALUES (1)", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    UPDATE\n    SET\n        a = 1,\n        b = 2\nWHEN NOT MATCHED THEN\n    INSERT (a)\n    VALUES (1)")]
+    [InlineData(BreakMode.Always, "MERGE INTO t USING u ON a = 1 WHEN MATCHED THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    DELETE")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\nTHEN\nUPDATE SET a = 1, b = 2", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    UPDATE SET a = 1, b = 2")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN UPDATE\nSET a = 1, b = 2", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    UPDATE\n    SET\n        a = 1,\n        b = 2")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN UPDATE SET a = 1,\nb = 2", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    UPDATE\n    SET\n        a = 1,\n        b = 2")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN UPDATE SET a = (SELECT b\nFROM v)", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    UPDATE\n    SET a = (\n        SELECT b\n        FROM v\n    )")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN INSERT (a) VALUES (1)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (a) VALUES (1)")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN INSERT\nVALUES (1)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT\n    VALUES (1)")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN INSERT (a)\nVALUES (1), (2)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (a)\n    VALUES\n        (1),\n        (2)")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON (a = 1)\nWHEN MATCHED THEN UPDATE SET a = 1\nWHERE b = 1 AND c = 2 DELETE WHERE d = 1\nWHEN NOT MATCHED THEN INSERT (a)\nVALUES (1) WHERE b = 1", "MERGE INTO t\nUSING u ON (a = 1)\nWHEN MATCHED THEN\n    UPDATE\n    SET a = 1\n    WHERE\n        b = 1\n        AND c = 2\n    DELETE\n    WHERE d = 1\nWHEN NOT MATCHED THEN\n    INSERT (a)\n    VALUES (1)\n    WHERE b = 1")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\nDELETE\nOUTPUT $action", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    DELETE\nOUTPUT $action")]
+    [InlineData(BreakMode.IfLong, "MERGE INTO t USING u ON a = 1 WHEN NOT MATCHED THEN INSERT (b) VALUES (1) WHERE c IN (1111111111, 2222222222, 3333333333, 4444444444)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (b)\n    VALUES (1)\n    WHERE c IN (1111111111, 2222222222, 3333333333, 4444444444)")]
+    public void ActionsAreBroken(BreakMode mode, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakStatements = mode }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Always, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\nAND b = 1 AND c = 2\nTHEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = 1 AND c = 2 THEN\n    DELETE")]
-    [InlineData(LayoutMode.Always, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND (b = 1 OR c = 2) THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND (b = 1 OR c = 2) THEN\n    DELETE")]
-    [InlineData(LayoutMode.Always, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b IN (SELECT 1\nFROM v) AND c = 2 THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b IN (\n        SELECT 1\n        FROM v\n    )\n    AND c = 2\nTHEN\n    DELETE")]
-    [InlineData(LayoutMode.Always, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = CASE WHEN c = 1 THEN 2 WHEN c = 2 THEN 3 END THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b = CASE\n        WHEN c = 1 THEN 2\n        WHEN c = 2 THEN 3\n    END\nTHEN\n    DELETE")]
-    [InlineData(LayoutMode.Never, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\nAND b = 1\nTHEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = 1 THEN\n    DELETE")]
-    [InlineData(LayoutMode.Never, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b IN (SELECT 1\nFROM v) AND c = 2 THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b IN (\n        SELECT 1\n        FROM v\n    )\n    AND c = 2\nTHEN\n    DELETE")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\nAND b = 1 AND c = 2 THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b = 1\n    AND c = 2\nTHEN\n    DELETE")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = 1\nAND c = 2 THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b = 1\n    AND c = 2\nTHEN\n    DELETE")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = 1 AND c = 2\nTHEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = 1 AND c = 2 THEN\n    DELETE")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b IN (SELECT 1\nFROM v) AND c = 2 THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b IN (\n        SELECT 1\n        FROM v\n    )\n    AND c = 2\nTHEN\n    DELETE")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b IN (SELECT 1) AND c = 2\nTHEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b IN (\n        SELECT 1\n    )\n    AND c = 2\nTHEN\n    DELETE")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b =\n1 AND c = 2 THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = 1 AND c = 2 THEN\n    DELETE")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT\nMATCHED BY\nSOURCE THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED BY SOURCE THEN\n    DELETE")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\nAND b = 1 AND c = 2\n;", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b = 1\n    AND c = 2;")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\nAND b = 1 -- b\n;", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b = 1 -- b\n;")]
-    public void ConditionsAreBroken(LayoutMode mode, string source, string expected)
+    [InlineData(BreakMode.Always, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\nAND b = 1 AND c = 2\nTHEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = 1 AND c = 2 THEN\n    DELETE")]
+    [InlineData(BreakMode.Always, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND (b = 1 OR c = 2) THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND (b = 1 OR c = 2) THEN\n    DELETE")]
+    [InlineData(BreakMode.Always, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b IN (SELECT 1\nFROM v) AND c = 2 THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b IN (\n        SELECT 1\n        FROM v\n    )\n    AND c = 2\nTHEN\n    DELETE")]
+    [InlineData(BreakMode.Always, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = CASE WHEN c = 1 THEN 2 WHEN c = 2 THEN 3 END THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b = CASE\n        WHEN c = 1 THEN 2\n        WHEN c = 2 THEN 3\n    END\nTHEN\n    DELETE")]
+    [InlineData(BreakMode.IfLong, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\nAND b = 1\nTHEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = 1 THEN\n    DELETE")]
+    [InlineData(BreakMode.IfLong, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b IN (SELECT 1\nFROM v) AND c = 2 THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b IN (\n        SELECT 1\n        FROM v\n    )\n    AND c = 2\nTHEN\n    DELETE")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\nAND b = 1 AND c = 2 THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b = 1\n    AND c = 2\nTHEN\n    DELETE")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = 1\nAND c = 2 THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b = 1\n    AND c = 2\nTHEN\n    DELETE")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = 1 AND c = 2\nTHEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = 1 AND c = 2 THEN\n    DELETE")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b IN (SELECT 1\nFROM v) AND c = 2 THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b IN (\n        SELECT 1\n        FROM v\n    )\n    AND c = 2\nTHEN\n    DELETE")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b IN (SELECT 1) AND c = 2\nTHEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b IN (\n        SELECT 1\n    )\n    AND c = 2\nTHEN\n    DELETE")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b =\n1 AND c = 2 THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = 1 AND c = 2 THEN\n    DELETE")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT\nMATCHED BY\nSOURCE THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED BY SOURCE THEN\n    DELETE")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\nAND b = 1 AND c = 2\n;", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b = 1\n    AND c = 2;")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\nAND b = 1 -- b\n;", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b = 1 -- b\n;")]
+    public void ConditionsAreBroken(BreakMode mode, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakConditions = mode }));
     }
@@ -82,7 +81,7 @@ public sealed class MergeLayoutTests
     [InlineData("MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = 1 AND c = 2 THEN DELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b = 1 AND c = 2 THEN\n    DELETE")]
     public void OperatorsEndConditions(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakConditions = LayoutMode.Preserve, LogicalOperatorPosition = TokenPosition.Trailing }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakConditions = BreakMode.IfWritten, LogicalOperatorPosition = TokenPosition.Trailing }));
     }
 
     [Theory]
@@ -93,11 +92,11 @@ public sealed class MergeLayoutTests
     [InlineData(30, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED AND b IN (111111, 222222, 333333) THEN\nDELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n    AND b IN (\n        111111,\n        222222,\n        333333\n    )\nTHEN\n    DELETE")]
     [InlineData(30, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN UPDATE SET a = 1111, b = 22", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    UPDATE\n    SET\n        a = 1111,\n        b = 22")]
     [InlineData(31, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN UPDATE SET a = 1111, b = 22", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    UPDATE SET a = 1111, b = 22")]
-    [InlineData(30, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN INSERT (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
+    [InlineData(30, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN INSERT (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (\n        aaaaaaaa,\n        bbbbbbbb\n    ) VALUES (\n        1,\n        2\n    )")]
     [InlineData(24, "MERGE INTO t\nUSING u ON aaaaa = 1 AND bbbbb = 2\nWHEN MATCHED THEN DELETE", "MERGE INTO t\nUSING u\n    ON aaaaa = 1\n    AND bbbbb = 2\nWHEN MATCHED THEN\n    DELETE")]
     [InlineData(30, "MERGE INTO t USING u ON a = 1 WHEN NOT MATCHED THEN INSERT (b) VALUES (1)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (b) VALUES (1)")]
-    [InlineData(30, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN INSERT (b) VALUES (f(11111111, 22222222))", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (b) VALUES (f(11111111, 22222222))")]
-    [InlineData(30, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN INSERT (b) VALUES (1) WHERE c IN (111111, 222222)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (b) VALUES (1) WHERE c IN (111111, 222222)")]
+    [InlineData(30, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN INSERT (b) VALUES (f(11111111, 22222222))", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (\n        b\n    ) VALUES (\n        f(11111111, 22222222)\n    )")]
+    [InlineData(30, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN INSERT (b) VALUES (1) WHERE c IN (111111, 222222)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (b)\n    VALUES (1)\n    WHERE c IN (\n        111111,\n        222222\n    )")]
     public void LongConditionsAreSplit(int maxLineLength, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength }));
@@ -109,7 +108,7 @@ public sealed class MergeLayoutTests
     [InlineData("MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED AND bbbbb = 1 AND cc = 2 THEN\nINSERT VALUES (1)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED\n    AND bbbbb = 1\n    AND cc = 2\nTHEN\n    INSERT VALUES (1)")]
     public void ValuesStayBehindLongConditions(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = 30, BreakInsertTables = LayoutMode.Preserve }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = 30 }));
     }
 
     [Theory]
@@ -135,13 +134,13 @@ public sealed class MergeLayoutTests
     }
 
     [Theory]
-    [InlineData(LayoutMode.Always, "MERGE INTO t\nUSING u ON a = 1\n/*% if (b) { */ WHEN MATCHED THEN\nDELETE /*% } */\nWHEN NOT MATCHED THEN\nINSERT VALUES (1)", "MERGE INTO t\nUSING u ON a = 1\n/*% if (b) { */\nWHEN MATCHED THEN\n    DELETE\n/*% } */\nWHEN NOT MATCHED THEN\n    INSERT VALUES (1)")]
-    [InlineData(LayoutMode.Always, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED /*% if (b) { */ AND b = 1 /*% } */ THEN\nDELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n/*% if (b) { */\n    AND b = 1\n/*% } */\nTHEN\n    DELETE")]
-    [InlineData(LayoutMode.Always, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN /*% if (b) { */ DELETE /*% } */", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n/*% if (b) { */\n    DELETE\n/*% } */")]
-    [InlineData(LayoutMode.Always, "MERGE INTO t\nUSING u ON a = 1\n/*% if (b) { */ WHEN MATCHED THEN DELETE /*% } else { */ WHEN MATCHED THEN UPDATE SET a = 1 /*% } */", "MERGE INTO t\nUSING u ON a = 1\n/*% if (b) { */\nWHEN MATCHED THEN\n    DELETE\n/*% } else { */\nWHEN MATCHED THEN\n    UPDATE SET a = 1\n/*% } */")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN /*% if (b) { */\nINSERT VALUES (1) /*% } */", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    /*% if (b) { */ INSERT VALUES (1) /*% } */")]
-    [InlineData(LayoutMode.Preserve, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED /*% if (b) { */ AND b = 1 /*% } */ THEN\nDELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED /*% if (b) { */ AND b = 1 /*% } */ THEN\n    DELETE")]
-    public void DirectivesAreKeptInMerges(LayoutMode mode, string source, string expected)
+    [InlineData(BreakMode.Always, "MERGE INTO t\nUSING u ON a = 1\n/*% if (b) { */ WHEN MATCHED THEN\nDELETE /*% } */\nWHEN NOT MATCHED THEN\nINSERT VALUES (1)", "MERGE INTO t\nUSING u ON a = 1\n/*% if (b) { */\nWHEN MATCHED THEN\n    DELETE\n/*% } */\nWHEN NOT MATCHED THEN\n    INSERT VALUES (1)")]
+    [InlineData(BreakMode.Always, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED /*% if (b) { */ AND b = 1 /*% } */ THEN\nDELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED\n/*% if (b) { */\n    AND b = 1\n/*% } */\nTHEN\n    DELETE")]
+    [InlineData(BreakMode.Always, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN /*% if (b) { */ DELETE /*% } */", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n/*% if (b) { */\n    DELETE\n/*% } */")]
+    [InlineData(BreakMode.Always, "MERGE INTO t\nUSING u ON a = 1\n/*% if (b) { */ WHEN MATCHED THEN DELETE /*% } else { */ WHEN MATCHED THEN UPDATE SET a = 1 /*% } */", "MERGE INTO t\nUSING u ON a = 1\n/*% if (b) { */\nWHEN MATCHED THEN\n    DELETE\n/*% } else { */\nWHEN MATCHED THEN\n    UPDATE SET a = 1\n/*% } */")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN /*% if (b) { */\nINSERT VALUES (1) /*% } */", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n    /*% if (b) { */ INSERT VALUES (1) /*% } */")]
+    [InlineData(BreakMode.IfWritten, "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED /*% if (b) { */ AND b = 1 /*% } */ THEN\nDELETE", "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED /*% if (b) { */ AND b = 1 /*% } */ THEN\n    DELETE")]
+    public void DirectivesAreKeptInMerges(BreakMode mode, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakDirectives = mode }));
     }

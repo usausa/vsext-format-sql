@@ -1,6 +1,6 @@
 {
   "options": {
-    "breakClauseBodies": "never",
+    "clauseBodyPosition": "sameLine",
     "commaPosition": "leading",
     "indentJoins": true
   }

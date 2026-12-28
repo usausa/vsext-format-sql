@@ -13,7 +13,12 @@ WHERE
         FROM
             Orders
         WHERE
-            CreatedAt = (SELECT MAX(CreatedAt) FROM Orders)
+            CreatedAt = (
+                SELECT
+                    MAX(CreatedAt)
+                FROM
+                    Orders
+            )
         GROUP BY
             UserId
     )

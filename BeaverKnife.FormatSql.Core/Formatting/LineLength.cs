@@ -5,6 +5,8 @@ using BeaverKnife.FormatSql.Core.Syntax;
 
 internal readonly ref struct LineLength
 {
+    private const int MaxColumn = 1000;
+
     private readonly string source;
 
     private readonly FormatterOptions options;
@@ -13,25 +15,22 @@ internal readonly ref struct LineLength
 
     private readonly TokenSpacing spacing;
 
-    private readonly int indentWidth;
-
     public LineLength(string source, FormatterOptions options, ReadOnlySpan<SqlToken> tokens, TokenSpacing spacing)
     {
         this.source = source;
         this.options = options;
         this.tokens = tokens;
         this.spacing = spacing;
-        indentWidth = options.IndentStyle == IndentStyle.Tab ? options.TabWidth : options.IndentSize;
     }
 
-    public bool IsExceeded(int start, int end, int level)
+    public bool IsExceeded(int start, int end, int indent)
     {
         if (options.MaxLineLength is not { } maxLength)
         {
             return false;
         }
 
-        var column = level * indentWidth;
+        var column = indent;
         for (var i = start; (i < end) && (column <= maxLength); i++)
         {
             if ((tokens[i].Kind == SqlTokenKind.LineComment) && (tokens[i].Directive == DirectiveKind.None))
@@ -51,5 +50,23 @@ internal readonly ref struct LineLength
         }
 
         return column > maxLength;
+    }
+
+    public int? FindColumn(int start, int end, int indent)
+    {
+        var limit = options.MaxLineLength ?? MaxColumn;
+        var column = indent;
+        for (var i = start; (i < end) && (column <= limit); i++)
+        {
+            var text = source.AsSpan(tokens[i].Range.Offset, tokens[i].Range.Length);
+            if ((tokens[i].Kind == SqlTokenKind.LineComment) || text.ContainsAny('\r', '\n'))
+            {
+                return null;
+            }
+
+            column = TextWidth.MeasureCells(column + ((i > start) && spacing.HasSpace(i) ? 1 : 0), text, options.TabWidth);
+        }
+
+        return column <= limit ? column : null;
     }
 }

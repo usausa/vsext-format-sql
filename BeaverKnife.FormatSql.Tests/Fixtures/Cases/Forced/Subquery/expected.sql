@@ -20,7 +20,12 @@ INNER JOIN (
 ) o ON
     o.UserId = t.Id
 WHERE
-    t.Id NOT IN (SELECT UserId FROM Members)
+    t.Id NOT IN (
+        SELECT
+            UserId
+        FROM
+            Members
+    )
     AND EXISTS (
         SELECT
             *

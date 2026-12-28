@@ -21,6 +21,8 @@ internal readonly ref struct GroupReader
 
     private readonly LayoutNodeReader nodes;
 
+    private readonly BreakRules rules;
+
     private readonly Span<GroupTraits> groups;
 
     private GroupReader(SqlNesting nesting, SqlQueries queries, FormatterOptions options, ReadOnlySpan<SqlTokenRoles> roles, ReadOnlySpan<CommentPlacement> placements, ReadOnlySpan<BreakPlaces> places, Span<GroupTraits> groups)
@@ -33,23 +35,24 @@ internal readonly ref struct GroupReader
         this.placements = placements;
         this.places = places;
         nodes = new LayoutNodeReader(nesting, placements, places, new TokenSpacing(nesting.Source, tokens, roles));
+        rules = new BreakRules(nesting, options, roles, placements, groups, places);
         this.groups = groups;
     }
 
     public static void Read(SqlNesting nesting, SqlQueries queries, FormatterOptions options, ReadOnlySpan<SqlTokenRoles> roles, ReadOnlySpan<CommentPlacement> placements, ReadOnlySpan<BreakPlaces> places, Span<GroupTraits> groups)
     {
         var statement = queries.Statement;
-        new GroupReader(nesting, queries, options, roles, placements, places, groups).ReadNodes(statement.Start - 1, statement.Start, statement.End, queries.GetClauses(statement));
+        new GroupReader(nesting, queries, options, roles, placements, places, groups).ReadNodes(statement.Start - 1, statement.Start, statement.End, queries.GetClauses(statement), false);
     }
 
-    private GroupContent ReadNodes(int previous, int start, int end, ReadOnlySpan<SqlClause> clauses)
+    private GroupContent ReadNodes(int previous, int start, int end, ReadOnlySpan<SqlClause> clauses, bool isCondition)
     {
         var hasBreak = false;
         var isMultiLine = false;
         var isBreakable = false;
         var isInsert = false;
         var operators = default(LogicalOperatorReader);
-        var position = new GroupPosition(default, GroupTraits.None, previous, false);
+        var position = new GroupPosition(default, GroupTraits.None, previous, false, isCondition, end);
         for (var index = start; index < end;)
         {
             var node = nodes.Read(index);
@@ -102,21 +105,89 @@ internal readonly ref struct GroupReader
         var open = node.Main;
         var end = nodes.FindStart(close);
         var query = queries.Find(open);
-        var content = ReadNodes(open, nodes.FindContent(open), end, query is { } nested ? queries.GetClauses(nested) : []);
-        var hasBreak = content.HasBreak || nodes.HasLineBreak(end, close + 1);
         var traits = ReadTraits(open, close, query, position);
-        var isMultiLine = ((places[open] & (BreakPlaces.Parenthesis | BreakPlaces.Subquery | BreakPlaces.Case)) != BreakPlaces.None) || GetMode(traits) switch
+        var content = ReadNodes(open, nodes.FindContent(open), end, query is { } nested ? queries.GetClauses(nested) : [], traits.HasFlag(GroupTraits.Condition));
+        var hasBreak = content.HasBreak || nodes.HasLineBreak(end, close + 1);
+        if (traits.HasFlag(GroupTraits.Condition) && IsHanging(open, end))
         {
-            LayoutMode.Always => true,
-            LayoutMode.Preserve => hasBreak,
-            LayoutMode.Multiline => content.IsMultiLine || IsLarge(open, close, traits, query, position),
-            _ => content.IsMultiLine
+            traits = ReadHanging(open, traits, content, hasBreak);
+        }
+        else
+        {
+            traits |= content.IsMultiLine || IsMultiLine(open, close, traits, hasBreak) ? GroupTraits.MultiLine : GroupTraits.None;
+            traits |= IsBreakable(open, traits, content, position) ? GroupTraits.Breakable : GroupTraits.None;
+            traits |= GetBelow(traits, position);
+        }
+
+        groups[open] = traits;
+        return new GroupContent(hasBreak, traits.HasFlag(GroupTraits.MultiLine), (traits & (GroupTraits.Breakable | GroupTraits.Container)) != GroupTraits.None);
+    }
+
+    private bool IsMultiLine(int open, int close, GroupTraits traits, bool hasBreak)
+    {
+        if ((places[open] & (BreakPlaces.Parenthesis | BreakPlaces.Subquery | BreakPlaces.Case | BreakPlaces.Insert)) != BreakPlaces.None)
+        {
+            return true;
+        }
+
+        return GetMode(traits) switch
+        {
+            BreakMode.Always => true,
+            BreakMode.IfWritten => hasBreak,
+            BreakMode.IfMultiple => HasManyBranches(open + 1, close),
+            _ => false
         };
-        var isBreakable = ((traits & (GroupTraits.Case | GroupTraits.Subquery)) != GroupTraits.None) || (content.IsBreakable && !roles[open].HasFlag(SqlTokenRoles.TypeSize) && (hasBreak || !IsRowOrColumns(open, position)));
-        traits |= isMultiLine ? GroupTraits.MultiLine : GroupTraits.None;
-        traits |= isBreakable ? GroupTraits.Breakable : GroupTraits.None;
-        groups[open] = traits | GetBelow(node, traits, position);
-        return new GroupContent(hasBreak, isMultiLine, isBreakable);
+    }
+
+    private bool IsBreakable(int open, GroupTraits traits, GroupContent content, GroupPosition position)
+    {
+        if ((traits & (GroupTraits.Case | GroupTraits.Subquery)) != GroupTraits.None)
+        {
+            return true;
+        }
+
+        return IsRowOrColumns(open, position)
+            ? traits.HasFlag(GroupTraits.InsertList) && (options.BreakInsertLists != BreakMode.Never)
+            : content.IsBreakable && !roles[open].HasFlag(SqlTokenRoles.TypeSize);
+    }
+
+    private bool IsHanging(int open, int end)
+    {
+        if ((options.ParenthesisContentPosition == LinePosition.NextLine) && (options.ParenthesisClosePosition == LinePosition.NextLine))
+        {
+            return false;
+        }
+
+        var start = nodes.FindContent(open);
+        return !HasOwnDirective(start, nodes.FindHead(start, end)) && !HasOwnDirective(nodes.FindTail(start, end), end);
+    }
+
+    private bool HasOwnDirective(int start, int end)
+    {
+        for (var i = start; i < end; i++)
+        {
+            if ((tokens[i].Directive != DirectiveKind.None) && (placements[i] == CommentPlacement.OwnLine))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private GroupTraits ReadHanging(int open, GroupTraits traits, GroupContent content, bool hasBreak)
+    {
+        var breaks = rules.ReadContent(open);
+        var isBelow = options.ParenthesisContentPosition == LinePosition.NextLine;
+        var isWritten = places[open].HasFlag(BreakPlaces.Parenthesis) || (hasBreak && (options.BreakParentheses == BreakMode.IfWritten));
+        traits |= GroupTraits.Hanging;
+        traits |= content.IsMultiLine || (isWritten && (isBelow || breaks.IsMultiLine)) ? GroupTraits.MultiLine : GroupTraits.None;
+        if (!content.IsBreakable)
+        {
+            return traits;
+        }
+
+        return traits | (isBelow || breaks.HasSeparator ? GroupTraits.Breakable : GroupTraits.Container);
     }
 
     private GroupTraits ReadTraits(int open, int close, SqlQuery? query, GroupPosition position)
@@ -136,7 +207,12 @@ internal readonly ref struct GroupReader
             return GroupTraits.Parenthesis | GroupTraits.Subquery | GetTableTraits(position);
         }
 
-        return GroupTraits.Parenthesis | (IsJoinCondition(open, close, position) ? GroupTraits.JoinCondition : GetListTraits(open, close, position));
+        if (IsRowOrColumns(open, position))
+        {
+            return GroupTraits.Parenthesis | GetListTraits(open, close, position);
+        }
+
+        return GroupTraits.Parenthesis | (IsCondition(open, close, position) ? GroupTraits.Condition : GroupTraits.None);
     }
 
     private GroupTraits GetTableTraits(GroupPosition position)
@@ -153,17 +229,89 @@ internal readonly ref struct GroupReader
         position.IsTableClause &&
         (position.IsFirst || (tokens[position.Previous].Kind == SqlTokenKind.Comma) || (tokens[position.Previous].Keyword == SqlKeyword.Lateral));
 
-    private bool IsJoinCondition(int open, int close, GroupPosition position) =>
-        (position.Clause.Kind is SqlClauseKind.Join or SqlClauseKind.Using) &&
-        (tokens[position.Previous].Keyword == SqlKeyword.On) &&
-        (nodes.FindContent(open) < close) &&
-        (SqlTokens.FindComma(nesting, tokens[..close], open + 1) == close) &&
-        (SqlTokens.FindCode(tokens, close + 1) >= position.Clause.End) &&
-        (SqlTokens.FindJoinCondition(nesting, tokens, position.Clause.BodyStart) == position.Previous);
+    private bool IsCondition(int open, int close, GroupPosition position)
+    {
+        var first = SqlTokens.FindCode(tokens, open + 1);
+        if ((first == close) || IsCall(position))
+        {
+            return false;
+        }
+
+        if ((tokens[first].Keyword == SqlKeyword.Case) && (SqlTokens.FindNext(nesting, tokens, first) == close))
+        {
+            return true;
+        }
+
+        var operators = default(LogicalOperatorReader);
+        var hasOperator = false;
+        for (var i = first; i < close; i = nesting.GetNext(i))
+        {
+            if (tokens[i].Kind == SqlTokenKind.Comma)
+            {
+                return false;
+            }
+
+            hasOperator |= operators.Read(tokens[i].Keyword);
+        }
+
+        return hasOperator || (IsConditionStart(position) && IsConditionEnd(close, position));
+    }
+
+    private bool IsCall(GroupPosition position)
+    {
+        if (position.IsFirst || (tokens[position.Previous].Kind is SqlTokenKind.Operator or SqlTokenKind.Comma or SqlTokenKind.OpenParenthesis))
+        {
+            return false;
+        }
+
+        return !roles[position.Previous].HasFlag(SqlTokenRoles.Keyword) || !IsBeforeExpression(tokens[position.Previous].Keyword);
+    }
+
+    private static bool IsBeforeExpression(SqlKeyword keyword) => LogicalOperatorReader.IsLogical(keyword) || (keyword is
+        SqlKeyword.All or
+        SqlKeyword.As or
+        SqlKeyword.Between or
+        SqlKeyword.By or
+        SqlKeyword.Case or
+        SqlKeyword.Distinct or
+        SqlKeyword.Else or
+        SqlKeyword.Having or
+        SqlKeyword.Is or
+        SqlKeyword.Like or
+        SqlKeyword.Not or
+        SqlKeyword.On or
+        SqlKeyword.Returning or
+        SqlKeyword.Select or
+        SqlKeyword.Set or
+        SqlKeyword.Then or
+        SqlKeyword.When or
+        SqlKeyword.Where);
+
+    private bool IsConditionStart(GroupPosition position)
+    {
+        if (position.IsFirst)
+        {
+            return position.Clause.Kind == SqlClauseKind.Condition;
+        }
+
+        var previous = tokens[position.Previous];
+        return (position.IsCondition && (previous.Kind == SqlTokenKind.OpenParenthesis)) ||
+            (LogicalOperatorReader.IsLogical(previous.Keyword) && !position.IsBehindRange) ||
+            (previous.Keyword is SqlKeyword.Having or SqlKeyword.Not or SqlKeyword.On or SqlKeyword.When or SqlKeyword.Where);
+    }
+
+    private bool IsConditionEnd(int close, GroupPosition position)
+    {
+        var next = SqlTokens.FindCode(tokens, close + 1);
+        return (next >= position.End) ||
+            ((position.Clause.End > 0) && (next >= position.Clause.End)) ||
+            LogicalOperatorReader.IsLogical(tokens[next].Keyword) ||
+            (tokens[next].Keyword == SqlKeyword.Then);
+    }
 
     private GroupTraits GetListTraits(int open, int close, GroupPosition position)
     {
-        if (!IsRowOrColumns(open, position) || (SqlTokens.FindCode(tokens, open + 1) == close))
+        if (SqlTokens.FindCode(tokens, open + 1) == close)
         {
             return GroupTraits.None;
         }
@@ -178,7 +326,7 @@ internal readonly ref struct GroupReader
         _ => false
     };
 
-    private LayoutMode GetMode(GroupTraits traits)
+    private BreakMode GetMode(GroupTraits traits)
     {
         if (traits.HasFlag(GroupTraits.Case))
         {
@@ -190,25 +338,12 @@ internal readonly ref struct GroupReader
             return options.BreakSubqueries;
         }
 
-        if (((traits & (GroupTraits.JoinCondition | GroupTraits.TableColumns)) != GroupTraits.None) || (traits.HasFlag(GroupTraits.InsertRow) && (options.BreakInsertLists == LayoutMode.Always)))
+        if ((traits & (GroupTraits.InsertRow | GroupTraits.TableColumns)) != GroupTraits.None)
         {
-            return LayoutMode.Never;
+            return BreakMode.Never;
         }
 
-        return (traits & (GroupTraits.InsertList | GroupTraits.InsertRow)) == GroupTraits.None ? options.BreakParentheses : options.BreakInsertLists;
-    }
-
-    private bool IsLarge(int open, int close, GroupTraits traits, SqlQuery? query, GroupPosition position)
-    {
-        if (traits.HasFlag(GroupTraits.Case))
-        {
-            return HasManyBranches(open + 1, close);
-        }
-
-        return traits.HasFlag(GroupTraits.CommonTable) ||
-            (traits.HasFlag(GroupTraits.DerivedTable) && (position.Clause.Kind != SqlClauseKind.Join)) ||
-            (position.IsFirst && (position.Clause.Kind is SqlClauseKind.None or SqlClauseKind.SetOperator)) ||
-            ((query is { } value) && HasOtherClause(value));
+        return traits.HasFlag(GroupTraits.InsertList) ? options.BreakInsertLists : options.BreakParentheses;
     }
 
     private bool HasManyBranches(int start, int end)
@@ -222,34 +357,20 @@ internal readonly ref struct GroupReader
         return count > 1;
     }
 
-    private bool HasOtherClause(SqlQuery query)
-    {
-        foreach (var clause in queries.GetClauses(query))
-        {
-            var start = SqlTokens.FindCode(tokens, clause.Start);
-            if ((start < clause.End) && (tokens[start].Keyword is not (SqlKeyword.Select or SqlKeyword.From or SqlKeyword.Where)))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private GroupTraits GetBelow(LayoutNode node, GroupTraits traits, GroupPosition position)
+    private GroupTraits GetBelow(GroupTraits traits, GroupPosition position)
     {
         if ((traits & (GroupTraits.Case | GroupTraits.Subquery)) == GroupTraits.None)
         {
             return GroupTraits.None;
         }
 
-        var below = (traits.HasFlag(GroupTraits.Case) ? options.BreakBeforeCase : options.BreakBeforeSubqueries) switch
+        var openPosition = traits.HasFlag(GroupTraits.Case) ? options.CasePosition : options.SubqueryOpenPosition;
+        if ((openPosition == LinePosition.SameLine) || !(position.IsBehindRange || (position.IsFirst ? position.IsTableClause : IsBeforeGroup(tokens[position.Previous]))))
         {
-            LayoutMode.Always => traits.HasFlag(GroupTraits.MultiLine) ? GroupTraits.Below : GroupTraits.BelowWhenMultiLine,
-            LayoutMode.Preserve when nodes.HasLineBreak(node) || places[node.Main].HasFlag(BreakPlaces.Below) => GroupTraits.Below,
-            _ => GroupTraits.None
-        };
-        return (below != GroupTraits.None) && (position.IsBehindRange || (position.IsFirst ? position.IsTableClause : IsBeforeGroup(tokens[position.Previous]))) ? below : GroupTraits.None;
+            return GroupTraits.None;
+        }
+
+        return traits.HasFlag(GroupTraits.MultiLine) ? GroupTraits.Below : GroupTraits.BelowWhenMultiLine;
     }
 
     private static bool IsBeforeGroup(SqlToken token) => (token.Kind == SqlTokenKind.Operator) || (token.Keyword is

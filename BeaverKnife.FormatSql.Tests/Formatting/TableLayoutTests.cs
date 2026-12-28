@@ -18,7 +18,7 @@ public sealed class TableLayoutTests
     [InlineData("create table t (\na int,\nlong_name,\nbbb int\n)", "CREATE TABLE t (\n    a          int,\n    long_name,\n    bbb        int\n)")]
     public void ColumnsAreAligned(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = LayoutMode.Always }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = true }));
     }
 
     [Theory]
@@ -30,7 +30,7 @@ public sealed class TableLayoutTests
     [InlineData("create table t (\na int not null collate x,\nbbb int null\n)", "CREATE TABLE t (\n    a    int  NOT NULL  COLLATE x,\n    bbb  int  NULL\n)")]
     public void TypeOptionsBelongToType(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = LayoutMode.Always }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = true }));
     }
 
     [Theory]
@@ -39,7 +39,7 @@ public sealed class TableLayoutTests
     [InlineData("create table t (\na int generated always as (b * 2) stored,\nbbb int not null\n)", "CREATE TABLE t (\n    a    int            GENERATED ALWAYS AS (b * 2) STORED,\n    bbb  int  NOT NULL\n)")]
     public void ComputedColumnsAreNotMeasured(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = LayoutMode.Always }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = true }));
     }
 
     [Theory]
@@ -56,7 +56,7 @@ public sealed class TableLayoutTests
     [InlineData("create table t (\na\n/* x */ int not null,\nbbb varchar(10) null\n)", "CREATE TABLE t (\n    a\n        /* x */ int NOT NULL,\n    bbb  varchar(10)  NULL\n)")]
     public void CommentsAreNotMeasured(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = LayoutMode.Always }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = true }));
     }
 
     [Theory]
@@ -67,7 +67,7 @@ public sealed class TableLayoutTests
     [InlineData("create table t (\na enum('A',\n'B') not null,\nbbb varchar(10) null\n)", "CREATE TABLE t (\n    a    enum('A', 'B')  NOT NULL,\n    bbb  varchar(10)     NULL\n)")]
     public void PartsBelowAreNotAligned(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = LayoutMode.Always }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = true }));
     }
 
     [Theory]
@@ -77,7 +77,7 @@ public sealed class TableLayoutTests
     [InlineData("create table t (\na int not null default /*@ x */1,\nbbb varchar(10) null default 0\n)", "CREATE TABLE t (\n    a    int          NOT NULL  DEFAULT /*@ x */1,\n    bbb  varchar(10)  NULL      DEFAULT 0\n)")]
     public void DirectivesInColumnsAreNotAligned(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = LayoutMode.Always }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = true }));
     }
 
     [Theory]
@@ -85,7 +85,7 @@ public sealed class TableLayoutTests
     [InlineData("create table t (\naaaaa int not null,\nb varchar(10) null\n)", "CREATE TABLE t (\n    aaaaa  int          NOT NULL\n    , b    varchar(10)  NULL\n)")]
     public void LeadingCommasAreMeasured(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = LayoutMode.Always, CommaPosition = TokenPosition.Leading }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = true, CommaPosition = TokenPosition.Leading }));
     }
 
     [Theory]
@@ -93,40 +93,7 @@ public sealed class TableLayoutTests
     [InlineData("create table t (\na int default '番号',\nbbb 型 default ''\n)", "CREATE TABLE t (\n    a    int  DEFAULT '番号',\n    bbb  型   DEFAULT ''\n)")]
     public void WideCharactersAreMeasured(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = LayoutMode.Always }));
-    }
-
-    [Theory]
-    [InlineData("create table t (\na int not null,\nbbb varchar(10) null\n)", "CREATE TABLE t (\n    a int NOT NULL,\n    bbb varchar(10) NULL\n)")]
-    [InlineData("create table t (\n    a    int          not null,\n    bbb  varchar(10)  null\n)", "CREATE TABLE t (\n    a    int          NOT NULL,\n    bbb  varchar(10)  NULL\n)")]
-    [InlineData("create table t (\n  a        int            not null,\n  bbb      varchar(10)    null\n)", "CREATE TABLE t (\n    a        int            NOT NULL,\n    bbb      varchar(10)    NULL\n)")]
-    [InlineData("create table t (\n    a      int not null,\n    bbb  varchar(10) null\n)", "CREATE TABLE t (\n    a    int          NOT NULL,\n    bbb  varchar(10)  NULL\n)")]
-    [InlineData("create table t (\n    a   int not null,\n    bbb varchar(10) null\n)", "CREATE TABLE t (\n    a    int          NOT NULL,\n    bbb  varchar(10)  NULL\n)")]
-    [InlineData("create table t (\n    a   int         not null,\n    bbb varchar(10) null\n)", "CREATE TABLE t (\n    a   int         NOT NULL,\n    bbb varchar(10) NULL\n)")]
-    [InlineData("create table t (\n    a\tint\tnot null,\n    bbb\tvarchar(10)\tnull\n)", "CREATE TABLE t (\n    a    int          NOT NULL,\n    bbb  varchar(10)  NULL\n)")]
-    [InlineData("create table t (\n\ta\t\tint\t\t\tnot null,\n\tbbb\t\tvarchar(10)\tnull\n)", "CREATE TABLE t (\n    a       int         NOT NULL,\n    bbb     varchar(10) NULL\n)")]
-    [InlineData("create table t (\n    a    int          not null,\n    bbb  varchar(10)  null,\n    cc varchar(20) null\n)", "CREATE TABLE t (\n    a    int          NOT NULL,\n    bbb  varchar(10)  NULL,\n    cc   varchar(20)  NULL\n)")]
-    [InlineData("create table t (\n    a    int          not null,\n    bbb  varchar(10)  null,\n    primary key    (a)\n)", "CREATE TABLE t (\n    a    int          NOT NULL,\n    bbb  varchar(10)  NULL,\n    PRIMARY KEY (a)\n)")]
-    [InlineData("create table t (a    int          not null,\n                 bbb  varchar(10)  null)", "CREATE TABLE t (\n    a    int          NOT NULL,\n    bbb  varchar(10)  NULL\n)")]
-    [InlineData("create table t (a    int          not null, bbb  varchar(10)  null\n)", "CREATE TABLE t (\n    a    int          NOT NULL,\n    bbb  varchar(10)  NULL\n)")]
-    [InlineData("create table t (a    int, bbb  varchar(10))", "CREATE TABLE t (a int, bbb varchar(10))")]
-    [InlineData("create table t (\n    a    varchar(10)not null,\n    bbb  int        null\n)", "CREATE TABLE t (\n    a    varchar(10)  NOT NULL,\n    bbb  int          NULL\n)")]
-    [InlineData("create table t (\n    a     int,\n    bbb   as (a + 1),\n    cc    int\n)", "CREATE TABLE t (\n    a     int,\n    bbb   AS (a + 1),\n    cc    int\n)")]
-    [InlineData("create table t (\n    a    int  not null  default 0,\n    bbb  int  null      default 1\n)", "CREATE TABLE t (\n    a    int  NOT NULL  DEFAULT 0,\n    bbb  int  NULL      DEFAULT 1\n)")]
-    [InlineData("create table t (\n    a    int  not null  default 0,\n    bbb  int            default 1\n)", "CREATE TABLE t (\n    a    int  NOT NULL  DEFAULT 0,\n    bbb  int            DEFAULT 1\n)")]
-    [InlineData("create table t (a    int\n)", "CREATE TABLE t (\n    a  int\n)")]
-    public void AlignmentIsPreserved(string source, string expected)
-    {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = LayoutMode.Preserve }));
-    }
-
-    [Theory]
-    [InlineData("create table t (\n    a      int          not null\n    , bbb  varchar(10)  null\n)", "CREATE TABLE t (\n    a      int          NOT NULL\n    , bbb  varchar(10)  NULL\n)")]
-    [InlineData("create table t (\n      a    int          not null\n    , bbb  varchar(10)  null\n)", "CREATE TABLE t (\n    a      int          NOT NULL\n    , bbb  varchar(10)  NULL\n)")]
-    [InlineData("create table t (\n    a    int          not null,\n    bbb  varchar(10)  null\n)", "CREATE TABLE t (\n    a      int          NOT NULL\n    , bbb  varchar(10)  NULL\n)")]
-    public void AlignmentOfLeadingCommasIsPreserved(string source, string expected)
-    {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = LayoutMode.Preserve, CommaPosition = TokenPosition.Leading }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = true }));
     }
 
     [Theory]
@@ -134,7 +101,7 @@ public sealed class TableLayoutTests
     [InlineData("create table t (\n    a\tint\tnot null\n)", "CREATE TABLE t (\n    a int NOT NULL\n)")]
     public void AlignmentIsRemoved(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = LayoutMode.Never }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = false }));
     }
 
     [Theory]
@@ -142,13 +109,13 @@ public sealed class TableLayoutTests
     [InlineData("create table t (\na varchar(10) check (a in (1, 2345)),\nbbbbbbbbbbbb int\n)", "CREATE TABLE t (\n    a             varchar(10)  CHECK (\n        a IN (1, 2345)\n    ),\n    bbbbbbbbbbbb  int\n)")]
     public void AlignmentIsNotMeasured(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = LayoutMode.Always, MaxLineLength = 40 }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = true, MaxLineLength = 40 }));
     }
 
     [Theory]
     [InlineData("create table t (\na int not null,\nbbb varchar(10) null\n)", "CREATE TABLE t (\n\ta    int          NOT NULL,\n\tbbb  varchar(10)  NULL\n)")]
     public void IndentationIsNotMeasured(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = LayoutMode.Always, IndentStyle = IndentStyle.Tab }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { AlignColumnDefinitions = true, IndentStyle = IndentStyle.Tab }));
     }
 }

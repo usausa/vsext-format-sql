@@ -475,7 +475,6 @@ public sealed class ClauseReaderTests
     [InlineData("MERGE INTO t USING u ON (t.a = u.a) WHEN MATCHED THEN UPDATE SET a = 1, b = 2 WHERE c = 1 DELETE WHERE d = 1", "List UPDATE [] | List SET [a = 1, b = 2] | Condition WHERE [c = 1] | List DELETE [] | Condition WHERE [d = 1]")]
     [InlineData("MERGE INTO t USING u ON (t.a = u.a) WHEN NOT MATCHED THEN INSERT (a) VALUES (1)", "Insert INSERT [(a)] | Values VALUES [(1)]")]
     [InlineData("MERGE INTO t USING u ON (t.a = u.a) WHEN MATCHED THEN DELETE", "List DELETE []")]
-    [InlineData("MERGE INTO t USING u ON (t.a = u.a) WHEN MATCHED THEN\r\n-- b\r\nWHEN NOT MATCHED THEN", "None [-- b]")]
     public void ActionIsReadAsStatement(string source, string expected)
     {
         var nesting = SyntaxSource.Read(source);
@@ -486,6 +485,16 @@ public sealed class ClauseReaderTests
 
         Assert.Equal(expected, String.Join(" | ", inner.Select(x => GetText(nesting, x))));
         Assert.Equal(expected, Read(nesting, action.Start, action.End));
+    }
+
+    [Fact]
+    public void ActionWithoutCodeIsNotRead()
+    {
+        var nesting = SyntaxSource.Read("MERGE INTO t USING u ON (t.a = u.a) WHEN MATCHED THEN\r\n-- b\r\nWHEN NOT MATCHED THEN");
+        var clauses = new List<SqlClause>();
+        ClauseReader.Read(nesting, 0, nesting.Tokens.Length, clauses);
+
+        Assert.Equal([SqlClauseKind.Merge, SqlClauseKind.Using, SqlClauseKind.When, SqlClauseKind.When], clauses.Select(static x => x.Kind));
     }
 
     [Fact]

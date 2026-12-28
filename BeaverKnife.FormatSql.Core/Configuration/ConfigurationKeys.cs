@@ -38,35 +38,41 @@ public static class ConfigurationKeys
 
     public const string BreakStatements = "breakStatements";
 
-    public const string BreakSubqueries = "breakSubqueries";
-
-    public const string BreakBeforeSubqueries = "breakBeforeSubqueries";
-
-    public const string BreakParentheses = "breakParentheses";
-
-    public const string BreakCase = "breakCase";
-
-    public const string BreakBeforeCase = "breakBeforeCase";
-
-    public const string BreakClauseBodies = "breakClauseBodies";
-
     public const string BreakListItems = "breakListItems";
 
     public const string BreakConditions = "breakConditions";
 
-    public const string BreakJoinTables = "breakJoinTables";
-
     public const string BreakJoinConditions = "breakJoinConditions";
 
-    public const string BreakLimits = "breakLimits";
+    public const string BreakSubqueries = "breakSubqueries";
 
-    public const string BreakInsertTables = "breakInsertTables";
+    public const string BreakCase = "breakCase";
 
-    public const string BreakInsertColumns = "breakInsertColumns";
+    public const string BreakParentheses = "breakParentheses";
 
     public const string BreakInsertLists = "breakInsertLists";
 
-    public const string BreakWithNames = "breakWithNames";
+    public const string BreakDirectives = "breakDirectives";
+
+    public const string ClauseBodyPosition = "clauseBodyPosition";
+
+    public const string LimitValuePosition = "limitValuePosition";
+
+    public const string ParenthesisContentPosition = "parenthesisContentPosition";
+
+    public const string ParenthesisClosePosition = "parenthesisClosePosition";
+
+    public const string InsertColumnsPosition = "insertColumnsPosition";
+
+    public const string InsertValuesPosition = "insertValuesPosition";
+
+    public const string WithNamePosition = "withNamePosition";
+
+    public const string SubqueryOpenPosition = "subqueryOpenPosition";
+
+    public const string CasePosition = "casePosition";
+
+    public const string DerivedTableClosePosition = "derivedTableClosePosition";
 
     public const string CommaPosition = "commaPosition";
 
@@ -74,17 +80,15 @@ public static class ConfigurationKeys
 
     public const string JoinOnPosition = "joinOnPosition";
 
-    public const string DerivedTableClosePosition = "derivedTableClosePosition";
+    public const string AlignColumnDefinitions = "alignColumnDefinitions";
+
+    public const string AlignParenthesisContent = "alignParenthesisContent";
 
     public const string IndentJoins = "indentJoins";
 
     public const string IndentWithNames = "indentWithNames";
 
     public const string IndentWithQueries = "indentWithQueries";
-
-    public const string AlignColumnDefinitions = "alignColumnDefinitions";
-
-    public const string BreakDirectives = "breakDirectives";
 
     public const string IndentDirectives = "indentDirectives";
 
@@ -108,30 +112,32 @@ public static class ConfigurationKeys
         ExtraKeywords,
         IgnoredKeywords,
         BreakStatements,
-        BreakSubqueries,
-        BreakBeforeSubqueries,
-        BreakParentheses,
-        BreakCase,
-        BreakBeforeCase,
-        BreakClauseBodies,
         BreakListItems,
         BreakConditions,
-        BreakJoinTables,
         BreakJoinConditions,
-        BreakLimits,
-        BreakInsertTables,
-        BreakInsertColumns,
+        BreakSubqueries,
+        BreakCase,
+        BreakParentheses,
         BreakInsertLists,
-        BreakWithNames,
+        BreakDirectives,
+        ClauseBodyPosition,
+        LimitValuePosition,
+        ParenthesisContentPosition,
+        ParenthesisClosePosition,
+        InsertColumnsPosition,
+        InsertValuesPosition,
+        WithNamePosition,
+        SubqueryOpenPosition,
+        CasePosition,
+        DerivedTableClosePosition,
         CommaPosition,
         LogicalOperatorPosition,
         JoinOnPosition,
-        DerivedTableClosePosition,
+        AlignColumnDefinitions,
+        AlignParenthesisContent,
         IndentJoins,
         IndentWithNames,
         IndentWithQueries,
-        AlignColumnDefinitions,
-        BreakDirectives,
         IndentDirectives
     ];
 }

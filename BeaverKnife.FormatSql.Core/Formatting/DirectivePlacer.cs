@@ -33,7 +33,7 @@ internal static class DirectivePlacer
 
             isLineStart = (placements[i] == CommentPlacement.OwnLine) ||
                 ((token.Directive == DirectiveKind.Close) && (isLineStart || (token.LineBreaks > 0))) ||
-                (options.BreakDirectives == LayoutMode.Always);
+                (options.BreakDirectives == BreakMode.Always);
             placements[i] = isLineStart ? CommentPlacement.OwnLine : CommentPlacement.None;
         }
     }

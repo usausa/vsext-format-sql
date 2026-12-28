@@ -1,6 +1,6 @@
 {
   "options": {
     "commaPosition": "leading",
-    "alignColumnDefinitions": "always"
+    "alignColumnDefinitions": true
   }
 }

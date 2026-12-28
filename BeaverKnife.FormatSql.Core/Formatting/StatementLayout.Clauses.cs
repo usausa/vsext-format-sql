@@ -5,75 +5,70 @@ using BeaverKnife.FormatSql.Core.Syntax;
 
 internal ref partial struct StatementLayout
 {
-    private void WriteNames(int body, int tail, int level)
+    private void WriteNames(int body, int tail, int indent)
     {
-        var isBelow = rules.IsBelow(options.BreakWithNames, FindFirst(body).Start);
+        var isBelow = options.WithNamePosition == LinePosition.NextLine;
         IsLineStart |= isBelow;
         var breaks = rules.ReadBody(body, tail, false);
-        WriteList(body, tail, isBelow && options.IndentWithNames ? level + 1 : level, breaks.IsSplit, KeptBreaks.None, GetPlace(BreakPlaces.List, body, breaks));
+        WriteList(body, tail, isBelow && options.IndentWithNames ? indent + indentWidth : indent, breaks.IsSplit, KeptBreaks.None, GetPlace(BreakPlaces.List, body, breaks));
     }
 
-    private readonly LayoutNode FindFirst(int start)
+    private void WriteTarget(int body, int tail, int indent)
     {
-        var node = nodes.Read(start);
-        while (tokens[node.Main].IsComment)
-        {
-            node = nodes.Read(node.End);
-        }
-
-        return node;
-    }
-
-    private void WriteTarget(int body, int tail, int level)
-    {
-        var first = FindFirst(body);
-        IsLineStart |= IsTable(first, tail) && rules.IsBelow(options.BreakInsertTables, body);
         for (var index = body; index < tail;)
         {
             var node = nodes.Read(index);
             index = node.End;
             if (IsOwnLine(node))
             {
-                WriteOwnLine(node, level);
+                WriteOwnLine(node, indent);
                 continue;
             }
 
-            var isBelow = rules.IsColumnListBelow(node, node.Main > first.Main);
-            IsLineStart |= isBelow;
-            Write(node, level, isBelow && (options.BreakInsertColumns == LayoutMode.Preserve) && groups[node.Main].HasFlag(GroupTraits.Breakable) ? new LinePlace(BreakPlaces.ColumnList, node.Main, 0) : default);
+            IsLineStart |= (options.InsertColumnsPosition == LinePosition.NextLine) && roles[node.Main].HasFlag(SqlTokenRoles.ColumnList);
+            Write(node, indent);
         }
     }
 
-    private readonly bool IsTable(LayoutNode node, int end) =>
-        (node.Main < end) && (tokens[node.Main].Kind != SqlTokenKind.OpenParenthesis) && (tokens[node.Main].Keyword != SqlKeyword.Default);
+    private readonly void JoinLists(ReadOnlySpan<SqlClause> clauses)
+    {
+        var count = 1;
+        while ((count < clauses.Length) && (clauses[count].Kind is SqlClauseKind.List or SqlClauseKind.Inline or SqlClauseKind.Values))
+        {
+            count++;
+        }
 
-    private void WriteValues(ReadOnlySpan<SqlClause> clauses, int index, int head, int tail, int start, int end, int level)
+        var start = clauses[0].Start;
+        var end = clauses[count - 1].End;
+        var isMultiLine = false;
+        for (var i = start; i < end; i = nesting.GetNext(i))
+        {
+            isMultiLine |= groups[i].HasFlag(GroupTraits.InsertList | GroupTraits.MultiLine);
+        }
+
+        for (var i = start; isMultiLine && (i < end); i = nesting.GetNext(i))
+        {
+            groups[i] |= groups[i].HasFlag(GroupTraits.InsertList) ? GroupTraits.MultiLine : GroupTraits.None;
+        }
+    }
+
+    private void WriteValues(ReadOnlySpan<SqlClause> clauses, int index, int head, int tail, int indent)
     {
         var body = Math.Clamp(nodes.FindStart(clauses[index].BodyStart), head, tail);
-        var insert = FindInsert(clauses[..index]);
-        var isTableBelow = (insert is { } owner) && IsTableBelow(owner);
         var isSingle = !SqlTokens.HasManyItems(nesting, tokens[..tail], body);
-        var mode = rules.GetValuesMode();
-        var isBelow = !isSingle || ((mode == LayoutMode.Preserve) && (isTableBelow || ((body < tail) && nodes.HasLineBreak(nodes.Read(body)))));
-        var isVertical = isSingle && rules.HasMultiLineGroup(body, tail);
-        var isJoined = !IsLineStart &&
-            !isTableBelow &&
-            !places[head].HasFlag(BreakPlaces.Values) &&
-            (index > 0) &&
-            (clauses[index - 1].Kind == SqlClauseKind.Insert) &&
-            IsJoined(clauses[index - 1], head, isVertical, isBelow || isVertical || (index + 1 < clauses.Length) || (SqlTokens.FindCode(tokens, start) < clauses[index - 1].Start), nodes.Read(start).Main + 1, end);
+        var isJoined = isSingle && !IsLineStart && (index > 0) && IsJoined(clauses[index - 1], head, body, tail);
         IsLineStart = !isJoined;
-        place = isJoined ? GetValuesPlace(head) : place;
-        WriteHead(head, body, level);
-        body = WriteLead(body, tail, level + 1);
+        place = isJoined ? new LinePlace(BreakPlaces.Values, head, head) : place;
+        WriteHead(head, body, indent);
+        body = WriteLead(body, tail, indent + indentWidth);
         if (body < tail)
         {
-            IsLineStart |= isBelow || (!isJoined && (mode == LayoutMode.Always));
-            WriteItems(body, tail, level + 1, rules.ReadBody(body, tail, false), false);
+            IsLineStart |= !isSingle || ((options.InsertValuesPosition == LinePosition.NextLine) && IsInsert(clauses[..index]));
+            WriteItems(body, tail, indent + indentWidth, rules.ReadBody(body, tail, false), false);
         }
     }
 
-    private static SqlClause? FindInsert(ReadOnlySpan<SqlClause> clauses)
+    private static bool IsInsert(ReadOnlySpan<SqlClause> clauses)
     {
         var index = clauses.Length - 1;
         while ((index >= 0) && (clauses[index].Kind is SqlClauseKind.List or SqlClauseKind.Inline))
@@ -81,40 +76,18 @@ internal ref partial struct StatementLayout
             index--;
         }
 
-        return (index >= 0) && (clauses[index].Kind == SqlClauseKind.Insert) ? clauses[index] : null;
+        return (index >= 0) && (clauses[index].Kind == SqlClauseKind.Insert);
     }
 
-    private readonly bool IsTableBelow(SqlClause insert)
-    {
-        var first = FindFirst(nodes.FindStart(insert.BodyStart));
-        return IsTable(first, insert.End) && (gaps[first.Start].Kind == TokenGapKind.LineBreak);
-    }
-
-    private readonly bool IsJoined(SqlClause insert, int values, bool isVertical, bool hasOtherBreak, int start, int end)
-    {
-        if (rules.GetValuesMode() == LayoutMode.Preserve)
-        {
-            return !nodes.HasLineBreak(nodes.Read(values)) && (hasOtherBreak || HasWrittenBreak(insert.Start + 1, values)) && nodes.HasLineBreak(start, end);
-        }
-
-        return isVertical && !tokens[values].IsComment && IsColumnListVertical(insert);
-    }
-
-    private readonly bool HasWrittenBreak(int start, int end)
-    {
-        for (var i = start; i < end; i++)
-        {
-            if (gaps[i].Kind == TokenGapKind.LineBreak)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private readonly LinePlace GetValuesPlace(int head) =>
-        (place.Kind == BreakPlaces.ColumnList) && (lineStart is { } start) && lineLength.IsExceeded(start, head, lineLevel) ? place : new LinePlace(BreakPlaces.Values, head, head);
+    private readonly bool IsJoined(SqlClause insert, int values, int body, int tail) =>
+        (insert.Kind == SqlClauseKind.Insert) &&
+        (options.InsertColumnsPosition == LinePosition.SameLine) &&
+        (options.InsertValuesPosition == LinePosition.SameLine) &&
+        !tokens[values].IsComment &&
+        !places[values].HasFlag(BreakPlaces.Values) &&
+        rules.HasMultiLineGroup(body, tail) &&
+        !tokens[values + 1].IsComment &&
+        IsColumnListVertical(insert);
 
     private readonly bool IsColumnListVertical(SqlClause insert)
     {
@@ -129,7 +102,7 @@ internal ref partial struct StatementLayout
         return false;
     }
 
-    private void WriteMatch(int body, int tail, int level)
+    private void WriteMatch(int body, int tail, int indent)
     {
         var then = FindThen(body, tail);
         var candidate = default(LinePlace);
@@ -138,7 +111,7 @@ internal ref partial struct StatementLayout
             var breaks = rules.ReadMatch(body, then, then < tail);
             if (IsLineStart || breaks.IsSplit || breaks.MustBreak)
             {
-                WriteCondition(body, then, level + 1, true, true, default, default);
+                WriteCondition(body, then, indent + indentWidth, true, true, default, default);
                 IsLineStart |= then < tail;
                 body = then;
             }
@@ -152,7 +125,7 @@ internal ref partial struct StatementLayout
         {
             var node = nodes.Read(index);
             index = node.End;
-            Write(node, level, candidate);
+            Write(node, indent, candidate);
         }
     }
 

@@ -40,29 +40,60 @@ public static class OptionsResolver
         ("preserve", LetterCase.Preserve)
     ];
 
-    private static readonly (string Name, LayoutMode Value)[] LayoutModes =
+    private static readonly (string Name, BreakMode Value)[] StatementModes =
     [
-        ("preserve", LayoutMode.Preserve),
-        ("always", LayoutMode.Always),
-        ("never", LayoutMode.Never)
+        ("always", BreakMode.Always),
+        ("ifWritten", BreakMode.IfWritten),
+        ("ifLong", BreakMode.IfLong)
     ];
 
-    private static readonly (string Name, LayoutMode Value)[] MultilineLayoutModes =
+    private static readonly (string Name, BreakMode Value)[] JoinModes =
     [
-        .. LayoutModes,
-        ("multiline", LayoutMode.Multiline)
+        ("always", BreakMode.Always),
+        ("ifWritten", BreakMode.IfWritten),
+        ("ifMultiline", BreakMode.IfMultiline),
+        ("ifLong", BreakMode.IfLong)
     ];
 
-    private static readonly (string Name, LayoutMode Value)[] ParenthesisModes =
+    private static readonly (string Name, BreakMode Value)[] CaseModes =
     [
-        ("preserve", LayoutMode.Preserve),
-        ("never", LayoutMode.Never)
+        ("always", BreakMode.Always),
+        ("ifWritten", BreakMode.IfWritten),
+        ("ifMultiple", BreakMode.IfMultiple),
+        ("ifLong", BreakMode.IfLong)
     ];
 
-    private static readonly (string Name, LayoutMode Value)[] DirectiveModes =
+    private static readonly (string Name, BreakMode Value)[] ParenthesisModes =
     [
-        ("preserve", LayoutMode.Preserve),
-        ("always", LayoutMode.Always)
+        ("ifWritten", BreakMode.IfWritten),
+        ("ifLong", BreakMode.IfLong)
+    ];
+
+    private static readonly (string Name, BreakMode Value)[] InsertModes =
+    [
+        ("always", BreakMode.Always),
+        ("ifWritten", BreakMode.IfWritten),
+        ("ifLong", BreakMode.IfLong),
+        ("never", BreakMode.Never)
+    ];
+
+    private static readonly (string Name, BreakMode Value)[] DirectiveModes =
+    [
+        ("always", BreakMode.Always),
+        ("ifWritten", BreakMode.IfWritten)
+    ];
+
+    private static readonly (string Name, BodyPosition Value)[] BodyPositions =
+    [
+        ("sameLine", BodyPosition.SameLine),
+        ("nextLine", BodyPosition.NextLine),
+        ("ifMultiline", BodyPosition.IfMultiline)
+    ];
+
+    private static readonly (string Name, LinePosition Value)[] LinePositions =
+    [
+        ("sameLine", LinePosition.SameLine),
+        ("nextLine", LinePosition.NextLine)
     ];
 
     private static readonly (string Name, TokenPosition Value)[] TokenPositions =
@@ -101,30 +132,32 @@ public static class OptionsResolver
         [ConfigurationKeys.ExtraKeywords] = [JsonTokenType.StartArray],
         [ConfigurationKeys.IgnoredKeywords] = [JsonTokenType.StartArray],
         [ConfigurationKeys.BreakStatements] = [JsonTokenType.String],
-        [ConfigurationKeys.BreakSubqueries] = [JsonTokenType.String],
-        [ConfigurationKeys.BreakBeforeSubqueries] = [JsonTokenType.String],
-        [ConfigurationKeys.BreakParentheses] = [JsonTokenType.String],
-        [ConfigurationKeys.BreakCase] = [JsonTokenType.String],
-        [ConfigurationKeys.BreakBeforeCase] = [JsonTokenType.String],
-        [ConfigurationKeys.BreakClauseBodies] = [JsonTokenType.String],
         [ConfigurationKeys.BreakListItems] = [JsonTokenType.String],
         [ConfigurationKeys.BreakConditions] = [JsonTokenType.String],
-        [ConfigurationKeys.BreakJoinTables] = [JsonTokenType.String],
         [ConfigurationKeys.BreakJoinConditions] = [JsonTokenType.String],
-        [ConfigurationKeys.BreakLimits] = [JsonTokenType.String],
-        [ConfigurationKeys.BreakInsertTables] = [JsonTokenType.String],
-        [ConfigurationKeys.BreakInsertColumns] = [JsonTokenType.String],
+        [ConfigurationKeys.BreakSubqueries] = [JsonTokenType.String],
+        [ConfigurationKeys.BreakCase] = [JsonTokenType.String],
+        [ConfigurationKeys.BreakParentheses] = [JsonTokenType.String],
         [ConfigurationKeys.BreakInsertLists] = [JsonTokenType.String],
-        [ConfigurationKeys.BreakWithNames] = [JsonTokenType.String],
+        [ConfigurationKeys.BreakDirectives] = [JsonTokenType.String],
+        [ConfigurationKeys.ClauseBodyPosition] = [JsonTokenType.String],
+        [ConfigurationKeys.LimitValuePosition] = [JsonTokenType.String],
+        [ConfigurationKeys.ParenthesisContentPosition] = [JsonTokenType.String],
+        [ConfigurationKeys.ParenthesisClosePosition] = [JsonTokenType.String],
+        [ConfigurationKeys.InsertColumnsPosition] = [JsonTokenType.String],
+        [ConfigurationKeys.InsertValuesPosition] = [JsonTokenType.String],
+        [ConfigurationKeys.WithNamePosition] = [JsonTokenType.String],
+        [ConfigurationKeys.SubqueryOpenPosition] = [JsonTokenType.String],
+        [ConfigurationKeys.CasePosition] = [JsonTokenType.String],
+        [ConfigurationKeys.DerivedTableClosePosition] = [JsonTokenType.String],
         [ConfigurationKeys.CommaPosition] = [JsonTokenType.String],
         [ConfigurationKeys.LogicalOperatorPosition] = [JsonTokenType.String],
         [ConfigurationKeys.JoinOnPosition] = [JsonTokenType.String],
-        [ConfigurationKeys.DerivedTableClosePosition] = [JsonTokenType.String],
+        [ConfigurationKeys.AlignColumnDefinitions] = [JsonTokenType.True, JsonTokenType.False],
+        [ConfigurationKeys.AlignParenthesisContent] = [JsonTokenType.True, JsonTokenType.False],
         [ConfigurationKeys.IndentJoins] = [JsonTokenType.True, JsonTokenType.False],
         [ConfigurationKeys.IndentWithNames] = [JsonTokenType.True, JsonTokenType.False],
         [ConfigurationKeys.IndentWithQueries] = [JsonTokenType.True, JsonTokenType.False],
-        [ConfigurationKeys.AlignColumnDefinitions] = [JsonTokenType.String],
-        [ConfigurationKeys.BreakDirectives] = [JsonTokenType.String],
         [ConfigurationKeys.IndentDirectives] = [JsonTokenType.True, JsonTokenType.False]
     };
 
@@ -173,31 +206,33 @@ public static class OptionsResolver
             (ConfigurationKeys.IdentifierCase, GetName(LetterCases, options.IdentifierCase)),
             (ConfigurationKeys.ExtraKeywords, EmptyList),
             (ConfigurationKeys.IgnoredKeywords, EmptyList),
-            (ConfigurationKeys.BreakStatements, GetName(LayoutModes, options.BreakStatements)),
-            (ConfigurationKeys.BreakSubqueries, GetName(MultilineLayoutModes, options.BreakSubqueries)),
-            (ConfigurationKeys.BreakBeforeSubqueries, GetName(LayoutModes, options.BreakBeforeSubqueries)),
+            (ConfigurationKeys.BreakStatements, GetName(StatementModes, options.BreakStatements)),
+            (ConfigurationKeys.BreakListItems, GetName(StatementModes, options.BreakListItems)),
+            (ConfigurationKeys.BreakConditions, GetName(StatementModes, options.BreakConditions)),
+            (ConfigurationKeys.BreakJoinConditions, GetName(JoinModes, options.BreakJoinConditions)),
+            (ConfigurationKeys.BreakSubqueries, GetName(StatementModes, options.BreakSubqueries)),
+            (ConfigurationKeys.BreakCase, GetName(CaseModes, options.BreakCase)),
             (ConfigurationKeys.BreakParentheses, GetName(ParenthesisModes, options.BreakParentheses)),
-            (ConfigurationKeys.BreakCase, GetName(MultilineLayoutModes, options.BreakCase)),
-            (ConfigurationKeys.BreakBeforeCase, GetName(LayoutModes, options.BreakBeforeCase)),
-            (ConfigurationKeys.BreakClauseBodies, GetName(MultilineLayoutModes, options.BreakClauseBodies)),
-            (ConfigurationKeys.BreakListItems, GetName(LayoutModes, options.BreakListItems)),
-            (ConfigurationKeys.BreakConditions, GetName(LayoutModes, options.BreakConditions)),
-            (ConfigurationKeys.BreakJoinTables, GetName(LayoutModes, options.BreakJoinTables)),
-            (ConfigurationKeys.BreakJoinConditions, GetName(MultilineLayoutModes, options.BreakJoinConditions)),
-            (ConfigurationKeys.BreakLimits, GetName(LayoutModes, options.BreakLimits)),
-            (ConfigurationKeys.BreakInsertTables, GetName(LayoutModes, options.BreakInsertTables)),
-            (ConfigurationKeys.BreakInsertColumns, GetName(LayoutModes, options.BreakInsertColumns)),
-            (ConfigurationKeys.BreakInsertLists, GetName(LayoutModes, options.BreakInsertLists)),
-            (ConfigurationKeys.BreakWithNames, GetName(LayoutModes, options.BreakWithNames)),
+            (ConfigurationKeys.BreakInsertLists, GetName(InsertModes, options.BreakInsertLists)),
+            (ConfigurationKeys.BreakDirectives, GetName(DirectiveModes, options.BreakDirectives)),
+            (ConfigurationKeys.ClauseBodyPosition, GetName(BodyPositions, options.ClauseBodyPosition)),
+            (ConfigurationKeys.LimitValuePosition, GetName(LinePositions, options.LimitValuePosition)),
+            (ConfigurationKeys.ParenthesisContentPosition, GetName(LinePositions, options.ParenthesisContentPosition)),
+            (ConfigurationKeys.ParenthesisClosePosition, GetName(LinePositions, options.ParenthesisClosePosition)),
+            (ConfigurationKeys.InsertColumnsPosition, GetName(LinePositions, options.InsertColumnsPosition)),
+            (ConfigurationKeys.InsertValuesPosition, GetName(LinePositions, options.InsertValuesPosition)),
+            (ConfigurationKeys.WithNamePosition, GetName(LinePositions, options.WithNamePosition)),
+            (ConfigurationKeys.SubqueryOpenPosition, GetName(LinePositions, options.SubqueryOpenPosition)),
+            (ConfigurationKeys.CasePosition, GetName(LinePositions, options.CasePosition)),
+            (ConfigurationKeys.DerivedTableClosePosition, GetName(ClosePositions, options.DerivedTableClosePosition)),
             (ConfigurationKeys.CommaPosition, GetName(TokenPositions, options.CommaPosition)),
             (ConfigurationKeys.LogicalOperatorPosition, GetName(TokenPositions, options.LogicalOperatorPosition)),
             (ConfigurationKeys.JoinOnPosition, GetName(TokenPositions, options.JoinOnPosition)),
-            (ConfigurationKeys.DerivedTableClosePosition, GetName(ClosePositions, options.DerivedTableClosePosition)),
+            (ConfigurationKeys.AlignColumnDefinitions, GetName(Booleans, options.AlignColumnDefinitions)),
+            (ConfigurationKeys.AlignParenthesisContent, GetName(Booleans, options.AlignParenthesisContent)),
             (ConfigurationKeys.IndentJoins, GetName(Booleans, options.IndentJoins)),
             (ConfigurationKeys.IndentWithNames, GetName(Booleans, options.IndentWithNames)),
             (ConfigurationKeys.IndentWithQueries, GetName(Booleans, options.IndentWithQueries)),
-            (ConfigurationKeys.AlignColumnDefinitions, GetName(LayoutModes, options.AlignColumnDefinitions)),
-            (ConfigurationKeys.BreakDirectives, GetName(DirectiveModes, options.BreakDirectives)),
             (ConfigurationKeys.IndentDirectives, GetName(Booleans, options.IndentDirectives)),
             (ConfigurationKeys.Exclude, EmptyList)
         };
@@ -317,31 +352,33 @@ public static class OptionsResolver
             IdentifierCase = ParseName(values[ConfigurationKeys.IdentifierCase], LetterCases, defaults.IdentifierCase, diagnostics),
             ExtraKeywords = ParseWords(values[ConfigurationKeys.ExtraKeywords], diagnostics),
             IgnoredKeywords = ParseWords(values[ConfigurationKeys.IgnoredKeywords], diagnostics),
-            BreakStatements = ParseName(values[ConfigurationKeys.BreakStatements], LayoutModes, defaults.BreakStatements, diagnostics),
-            BreakSubqueries = ParseName(values[ConfigurationKeys.BreakSubqueries], MultilineLayoutModes, defaults.BreakSubqueries, diagnostics),
-            BreakBeforeSubqueries = ParseName(values[ConfigurationKeys.BreakBeforeSubqueries], LayoutModes, defaults.BreakBeforeSubqueries, diagnostics),
+            BreakStatements = ParseName(values[ConfigurationKeys.BreakStatements], StatementModes, defaults.BreakStatements, diagnostics),
+            BreakListItems = ParseName(values[ConfigurationKeys.BreakListItems], StatementModes, defaults.BreakListItems, diagnostics),
+            BreakConditions = ParseName(values[ConfigurationKeys.BreakConditions], StatementModes, defaults.BreakConditions, diagnostics),
+            BreakJoinConditions = ParseName(values[ConfigurationKeys.BreakJoinConditions], JoinModes, defaults.BreakJoinConditions, diagnostics),
+            BreakSubqueries = ParseName(values[ConfigurationKeys.BreakSubqueries], StatementModes, defaults.BreakSubqueries, diagnostics),
+            BreakCase = ParseName(values[ConfigurationKeys.BreakCase], CaseModes, defaults.BreakCase, diagnostics),
             BreakParentheses = ParseName(values[ConfigurationKeys.BreakParentheses], ParenthesisModes, defaults.BreakParentheses, diagnostics),
-            BreakCase = ParseName(values[ConfigurationKeys.BreakCase], MultilineLayoutModes, defaults.BreakCase, diagnostics),
-            BreakBeforeCase = ParseName(values[ConfigurationKeys.BreakBeforeCase], LayoutModes, defaults.BreakBeforeCase, diagnostics),
-            BreakClauseBodies = ParseName(values[ConfigurationKeys.BreakClauseBodies], MultilineLayoutModes, defaults.BreakClauseBodies, diagnostics),
-            BreakListItems = ParseName(values[ConfigurationKeys.BreakListItems], LayoutModes, defaults.BreakListItems, diagnostics),
-            BreakConditions = ParseName(values[ConfigurationKeys.BreakConditions], LayoutModes, defaults.BreakConditions, diagnostics),
-            BreakJoinTables = ParseName(values[ConfigurationKeys.BreakJoinTables], LayoutModes, defaults.BreakJoinTables, diagnostics),
-            BreakJoinConditions = ParseName(values[ConfigurationKeys.BreakJoinConditions], MultilineLayoutModes, defaults.BreakJoinConditions, diagnostics),
-            BreakLimits = ParseName(values[ConfigurationKeys.BreakLimits], LayoutModes, defaults.BreakLimits, diagnostics),
-            BreakInsertTables = ParseName(values[ConfigurationKeys.BreakInsertTables], LayoutModes, defaults.BreakInsertTables, diagnostics),
-            BreakInsertColumns = ParseName(values[ConfigurationKeys.BreakInsertColumns], LayoutModes, defaults.BreakInsertColumns, diagnostics),
-            BreakInsertLists = ParseName(values[ConfigurationKeys.BreakInsertLists], LayoutModes, defaults.BreakInsertLists, diagnostics),
-            BreakWithNames = ParseName(values[ConfigurationKeys.BreakWithNames], LayoutModes, defaults.BreakWithNames, diagnostics),
+            BreakInsertLists = ParseName(values[ConfigurationKeys.BreakInsertLists], InsertModes, defaults.BreakInsertLists, diagnostics),
+            BreakDirectives = ParseName(values[ConfigurationKeys.BreakDirectives], DirectiveModes, defaults.BreakDirectives, diagnostics),
+            ClauseBodyPosition = ParseName(values[ConfigurationKeys.ClauseBodyPosition], BodyPositions, defaults.ClauseBodyPosition, diagnostics),
+            LimitValuePosition = ParseName(values[ConfigurationKeys.LimitValuePosition], LinePositions, defaults.LimitValuePosition, diagnostics),
+            ParenthesisContentPosition = ParseName(values[ConfigurationKeys.ParenthesisContentPosition], LinePositions, defaults.ParenthesisContentPosition, diagnostics),
+            ParenthesisClosePosition = ParseName(values[ConfigurationKeys.ParenthesisClosePosition], LinePositions, defaults.ParenthesisClosePosition, diagnostics),
+            InsertColumnsPosition = ParseName(values[ConfigurationKeys.InsertColumnsPosition], LinePositions, defaults.InsertColumnsPosition, diagnostics),
+            InsertValuesPosition = ParseName(values[ConfigurationKeys.InsertValuesPosition], LinePositions, defaults.InsertValuesPosition, diagnostics),
+            WithNamePosition = ParseName(values[ConfigurationKeys.WithNamePosition], LinePositions, defaults.WithNamePosition, diagnostics),
+            SubqueryOpenPosition = ParseName(values[ConfigurationKeys.SubqueryOpenPosition], LinePositions, defaults.SubqueryOpenPosition, diagnostics),
+            CasePosition = ParseName(values[ConfigurationKeys.CasePosition], LinePositions, defaults.CasePosition, diagnostics),
+            DerivedTableClosePosition = ParseName(values[ConfigurationKeys.DerivedTableClosePosition], ClosePositions, defaults.DerivedTableClosePosition, diagnostics),
             CommaPosition = ParseName(values[ConfigurationKeys.CommaPosition], TokenPositions, defaults.CommaPosition, diagnostics),
             LogicalOperatorPosition = ParseName(values[ConfigurationKeys.LogicalOperatorPosition], TokenPositions, defaults.LogicalOperatorPosition, diagnostics),
             JoinOnPosition = ParseName(values[ConfigurationKeys.JoinOnPosition], TokenPositions, defaults.JoinOnPosition, diagnostics),
-            DerivedTableClosePosition = ParseName(values[ConfigurationKeys.DerivedTableClosePosition], ClosePositions, defaults.DerivedTableClosePosition, diagnostics),
+            AlignColumnDefinitions = ParseName(values[ConfigurationKeys.AlignColumnDefinitions], Booleans, defaults.AlignColumnDefinitions, diagnostics),
+            AlignParenthesisContent = ParseName(values[ConfigurationKeys.AlignParenthesisContent], Booleans, defaults.AlignParenthesisContent, diagnostics),
             IndentJoins = ParseName(values[ConfigurationKeys.IndentJoins], Booleans, defaults.IndentJoins, diagnostics),
             IndentWithNames = ParseName(values[ConfigurationKeys.IndentWithNames], Booleans, defaults.IndentWithNames, diagnostics),
             IndentWithQueries = ParseName(values[ConfigurationKeys.IndentWithQueries], Booleans, defaults.IndentWithQueries, diagnostics),
-            AlignColumnDefinitions = ParseName(values[ConfigurationKeys.AlignColumnDefinitions], LayoutModes, defaults.AlignColumnDefinitions, diagnostics),
-            BreakDirectives = ParseName(values[ConfigurationKeys.BreakDirectives], DirectiveModes, defaults.BreakDirectives, diagnostics),
             IndentDirectives = ParseName(values[ConfigurationKeys.IndentDirectives], Booleans, defaults.IndentDirectives, diagnostics)
         };
     }

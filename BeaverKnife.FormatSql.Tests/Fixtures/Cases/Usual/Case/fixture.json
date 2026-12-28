@@ -1,0 +1,17 @@
+{
+  "options": {
+    "maxLineLength": 120,
+    "clauseBodyPosition": "nextLine",
+    "limitValuePosition": "nextLine",
+    "breakJoinConditions": "always",
+    "joinOnPosition": "trailing",
+    "breakSubqueries": "ifWritten",
+    "breakCase": "ifWritten",
+    "breakParentheses": "ifWritten",
+    "parenthesisContentPosition": "sameLine",
+    "parenthesisClosePosition": "sameLine",
+    "alignParenthesisContent": true,
+    "derivedTableClosePosition": "inner",
+    "alignColumnDefinitions": true
+  }
+}

@@ -5,133 +5,119 @@ using BeaverKnife.FormatSql.Core.Options;
 public sealed class GroupLayoutTests
 {
     [Theory]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM t\nWHERE b = (SELECT 1)", "SELECT a\nFROM t\nWHERE b = (\n    SELECT 1\n)")]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM t\nWHERE b IN (SELECT c, d FROM u WHERE e = 1 AND f = 2)", "SELECT a\nFROM t\nWHERE b IN (\n    SELECT\n        c,\n        d\n    FROM u\n    WHERE\n        e = 1\n        AND f = 2\n)")]
-    [InlineData(LayoutMode.Always, "SELECT (SELECT 1), a\nFROM (SELECT b FROM u) t", "SELECT\n    (\n        SELECT 1\n    ),\n    a\nFROM (\n    SELECT b\n    FROM u\n) t")]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM ((SELECT 1)) t", "SELECT a\nFROM (\n    (\n        SELECT 1\n    )\n) t")]
-    [InlineData(LayoutMode.Always, "SELECT f((SELECT 1), 2)\nFROM t", "SELECT f(\n    (\n        SELECT 1\n    ),\n    2\n)\nFROM t")]
-    [InlineData(LayoutMode.Always, "SELECT a FROM (SELECT b FROM t) u", "SELECT a FROM (SELECT b FROM t) u")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t\nWHERE b IN (\nSELECT c\nFROM u\n)", "SELECT a\nFROM t\nWHERE b IN (SELECT c FROM u)")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t\nWHERE b IN (SELECT c FROM u WHERE d = CASE WHEN e = 1 THEN 2 END)", "SELECT a\nFROM t\nWHERE b IN (\n    SELECT c\n    FROM u\n    WHERE\n        d = CASE\n            WHEN e = 1 THEN 2\n        END\n)")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t\nWHERE b IN (SELECT c -- d\nFROM u)", "SELECT a\nFROM t\nWHERE b IN (\n    SELECT c -- d\n    FROM u\n)")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM (\nSELECT 1) t", "SELECT a\nFROM (SELECT 1) t")]
-    [InlineData(LayoutMode.Multiline, "SELECT a\nFROM t\nWHERE b IN (\nSELECT c FROM u WHERE d = 1 AND e = 2)", "SELECT a\nFROM t\nWHERE b IN (SELECT c FROM u WHERE d = 1 AND e = 2)")]
-    [InlineData(LayoutMode.Multiline, "SELECT a\nFROM t\nWHERE b IN (SELECT c FROM u ORDER BY d)", "SELECT a\nFROM t\nWHERE b IN (\n    SELECT c\n    FROM u\n    ORDER BY d\n)")]
-    [InlineData(LayoutMode.Multiline, "SELECT a\nFROM t\nWHERE b IN (SELECT c FROM u JOIN v ON d = 1)", "SELECT a\nFROM t\nWHERE b IN (\n    SELECT c\n    FROM u\n    JOIN v ON d = 1\n)")]
-    [InlineData(LayoutMode.Multiline, "SELECT a\nFROM t\nWHERE b IN (SELECT c FROM u WHERE d = (SELECT 1 LIMIT 1))", "SELECT a\nFROM t\nWHERE b IN (\n    SELECT c\n    FROM u\n    WHERE d = (\n        SELECT 1\n        LIMIT 1\n    )\n)")]
-    [InlineData(LayoutMode.Multiline, "SELECT a\nFROM (SELECT 1) t, (SELECT 2) u, LATERAL (SELECT 3) v", "SELECT a\nFROM\n    (\n        SELECT 1\n    ) t,\n    (\n        SELECT 2\n    ) u,\n    LATERAL (\n        SELECT 3\n    ) v")]
-    [InlineData(LayoutMode.Multiline, "SELECT a\nFROM t\nJOIN (SELECT 1) u ON b = 1\nCROSS APPLY (SELECT 2) v", "SELECT a\nFROM t\nJOIN (SELECT 1) u ON b = 1\nCROSS APPLY (SELECT 2) v")]
-    [InlineData(LayoutMode.Multiline, "DELETE FROM t\nUSING u, (SELECT 1) v\nWHERE b = 1", "DELETE FROM t\nUSING\n    u,\n    (\n        SELECT 1\n    ) v\nWHERE b = 1")]
-    [InlineData(LayoutMode.Multiline, "SELECT a\nFROM t\nWHERE b = ALL (SELECT 1) AND c IS DISTINCT FROM (SELECT 2)", "SELECT a\nFROM t\nWHERE\n    b = ALL (SELECT 1)\n    AND c IS DISTINCT FROM (SELECT 2)")]
-    [InlineData(LayoutMode.Multiline, "SELECT ( /* c */\n(SELECT a x, b) ORDER BY a)\nFROM t", "SELECT (/* c */\n    (\n        SELECT\n            a x,\n            b\n    )\n    ORDER BY a\n)\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE b IN (SELECT 1) AND c IN (\nSELECT 2)", "SELECT a\nFROM t\nWHERE\n    b IN (SELECT 1)\n    AND c IN (\n        SELECT 2\n    )")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE b IN (SELECT 1 FROM u WHERE c = f(\n2))", "SELECT a\nFROM t\nWHERE b IN (\n    SELECT 1\n    FROM u\n    WHERE c = f(2)\n)")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM (SELECT 1\n) t", "SELECT a\nFROM (\n    SELECT 1\n) t")]
-    public void SubqueriesAreBroken(LayoutMode mode, string source, string expected)
+    [InlineData(BreakMode.Always, "SELECT a\nFROM t\nWHERE b = (SELECT 1)", "SELECT a\nFROM t\nWHERE b = (\n    SELECT 1\n)")]
+    [InlineData(BreakMode.Always, "SELECT a\nFROM t\nWHERE b IN (SELECT c, d FROM u WHERE e = 1 AND f = 2)", "SELECT a\nFROM t\nWHERE b IN (\n    SELECT\n        c,\n        d\n    FROM u\n    WHERE\n        e = 1\n        AND f = 2\n)")]
+    [InlineData(BreakMode.Always, "SELECT (SELECT 1), a\nFROM (SELECT b FROM u) t", "SELECT\n    (\n        SELECT 1\n    ),\n    a\nFROM (\n    SELECT b\n    FROM u\n) t")]
+    [InlineData(BreakMode.Always, "SELECT a\nFROM ((SELECT 1)) t", "SELECT a\nFROM (\n    (\n        SELECT 1\n    )\n) t")]
+    [InlineData(BreakMode.Always, "SELECT f((SELECT 1), 2)\nFROM t", "SELECT f(\n    (\n        SELECT 1\n    ),\n    2\n)\nFROM t")]
+    [InlineData(BreakMode.Always, "SELECT a FROM (SELECT b FROM t) u", "SELECT a FROM (SELECT b FROM t) u")]
+    [InlineData(BreakMode.IfLong, "SELECT a\nFROM t\nWHERE b IN (\nSELECT c\nFROM u\n)", "SELECT a\nFROM t\nWHERE b IN (SELECT c FROM u)")]
+    [InlineData(BreakMode.IfLong, "SELECT a\nFROM t\nWHERE b IN (SELECT c FROM u WHERE d = CASE WHEN e = 1 THEN 2 END)", "SELECT a\nFROM t\nWHERE b IN (\n    SELECT c\n    FROM u\n    WHERE\n        d = CASE\n            WHEN e = 1 THEN 2\n        END\n)")]
+    [InlineData(BreakMode.IfLong, "SELECT a\nFROM t\nWHERE b IN (SELECT c -- d\nFROM u)", "SELECT a\nFROM t\nWHERE b IN (\n    SELECT c -- d\n    FROM u\n)")]
+    [InlineData(BreakMode.IfLong, "SELECT a\nFROM (\nSELECT 1) t", "SELECT a\nFROM (SELECT 1) t")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\nFROM t\nWHERE b IN (SELECT 1) AND c IN (\nSELECT 2)", "SELECT a\nFROM t\nWHERE\n    b IN (SELECT 1)\n    AND c IN (\n        SELECT 2\n    )")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\nFROM t\nWHERE b IN (SELECT 1 FROM u WHERE c = f(\n2))", "SELECT a\nFROM t\nWHERE b IN (\n    SELECT 1\n    FROM u\n    WHERE c = f(2)\n)")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\nFROM (SELECT 1\n) t", "SELECT a\nFROM (\n    SELECT 1\n) t")]
+    public void SubqueriesAreBroken(BreakMode mode, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakSubqueries = mode }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t\nWHERE b IN\n(SELECT 1)\nAND EXISTS\n(SELECT 2)", "SELECT a\nFROM t\nWHERE\n    b IN (\n        SELECT 1\n    )\n    AND EXISTS (\n        SELECT 2\n    )")]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM t\nWHERE b IN (SELECT 1) AND c = (SELECT 2)", "SELECT a\nFROM t\nWHERE\n    b IN\n        (\n            SELECT 1\n        )\n    AND c =\n        (\n            SELECT 2\n        )")]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM t\nWHERE EXISTS (SELECT 1)", "SELECT a\nFROM t\nWHERE\n    EXISTS\n        (\n            SELECT 1\n        )")]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM t\nWHERE b = ANY (SELECT 1) AND c > ALL (SELECT 2) AND d < SOME (SELECT 3)", "SELECT a\nFROM t\nWHERE\n    b = ANY\n        (\n            SELECT 1\n        )\n    AND c > ALL\n        (\n            SELECT 2\n        )\n    AND d < SOME\n        (\n            SELECT 3\n        )")]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM t\nWHERE b BETWEEN (SELECT 1) AND (SELECT 2)", "SELECT a\nFROM t\nWHERE\n    b BETWEEN\n        (\n            SELECT 1\n        ) AND\n            (\n                SELECT 2\n            )")]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM t\nWHERE b LIKE (SELECT 1) OR (SELECT 2) IS NULL", "SELECT a\nFROM t\nWHERE\n    b LIKE\n        (\n            SELECT 1\n        )\n    OR (\n        SELECT 2\n    ) IS NULL")]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM (SELECT 1) t, (SELECT 2) u, LATERAL (SELECT 3) v", "SELECT a\nFROM\n    (\n        SELECT 1\n    ) t,\n    (\n        SELECT 2\n    ) u,\n    LATERAL\n        (\n            SELECT 3\n        ) v")]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM t\nJOIN (SELECT 1) u ON b = 1\nCROSS APPLY (SELECT 2) v", "SELECT a\nFROM t\nJOIN\n    (\n        SELECT 1\n    ) u ON b = 1\nCROSS APPLY\n    (\n        SELECT 2\n    ) v")]
-    [InlineData(LayoutMode.Always, "SELECT (SELECT 1), f((SELECT 2)), b + (SELECT 3)\nFROM t", "SELECT\n    (\n        SELECT 1\n    ),\n    f(\n        (\n            SELECT 2\n        )\n    ),\n    b +\n        (\n            SELECT 3\n        )\nFROM t")]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM (t)\nWHERE b IN (1)", "SELECT a\nFROM (t)\nWHERE b IN (1)")]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM t\nWHERE b ILIKE (SELECT 1) AND c GLOB (SELECT 2) AND d REGEXP (SELECT 3) AND e RLIKE (SELECT 4) AND f SIMILAR TO (SELECT 5) AND g IS DISTINCT FROM (SELECT 6)", "SELECT a\nFROM t\nWHERE\n    b ILIKE\n        (\n            SELECT 1\n        )\n    AND c GLOB\n        (\n            SELECT 2\n        )\n    AND d REGEXP\n        (\n            SELECT 3\n        )\n    AND e RLIKE\n        (\n            SELECT 4\n        )\n    AND f SIMILAR TO\n        (\n            SELECT 5\n        )\n    AND g IS DISTINCT FROM\n        (\n            SELECT 6\n        )")]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM TABLE(SELECT 1) t\nJOIN f (SELECT 2) u ON b = 1", "SELECT a\nFROM TABLE(\n    SELECT 1\n) t\nJOIN f (\n    SELECT 2\n) u ON b = 1")]
-    [InlineData(LayoutMode.Always, "SELECT a BETWEEN b\nFROM t\nWHERE c AND (SELECT 1)", "SELECT a BETWEEN b\nFROM t\nWHERE\n    c\n    AND (\n        SELECT 1\n    )")]
-    [InlineData(LayoutMode.Always, "SELECT SUM(a) OVER (PARTITION BY b ORDER BY c + (SELECT 1))\nFROM t", "SELECT SUM(a) OVER (\n    PARTITION BY b\n    ORDER BY c +\n        (\n            SELECT 1\n        )\n)\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE b IN\n(SELECT 1) AND c IN (SELECT 2)", "SELECT a\nFROM t\nWHERE\n    b IN\n        (\n            SELECT 1\n        )\n    AND c IN (\n        SELECT 2\n    )")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM\n(SELECT 1) t", "SELECT a\nFROM\n    (\n        SELECT 1\n    ) t")]
-    public void SubqueriesMoveBelowPreviousWord(LayoutMode mode, string source, string expected)
+    [InlineData(LinePosition.SameLine, "SELECT a\nFROM t\nWHERE b IN\n(SELECT 1)\nAND EXISTS\n(SELECT 2)", "SELECT a\nFROM t\nWHERE\n    b IN (\n        SELECT 1\n    )\n    AND EXISTS (\n        SELECT 2\n    )")]
+    [InlineData(LinePosition.NextLine, "SELECT a\nFROM t\nWHERE b IN (SELECT 1) AND c = (SELECT 2)", "SELECT a\nFROM t\nWHERE\n    b IN\n        (\n            SELECT 1\n        )\n    AND c =\n        (\n            SELECT 2\n        )")]
+    [InlineData(LinePosition.NextLine, "SELECT a\nFROM t\nWHERE EXISTS (SELECT 1)", "SELECT a\nFROM t\nWHERE\n    EXISTS\n        (\n            SELECT 1\n        )")]
+    [InlineData(LinePosition.NextLine, "SELECT a\nFROM t\nWHERE b = ANY (SELECT 1) AND c > ALL (SELECT 2) AND d < SOME (SELECT 3)", "SELECT a\nFROM t\nWHERE\n    b = ANY\n        (\n            SELECT 1\n        )\n    AND c > ALL\n        (\n            SELECT 2\n        )\n    AND d < SOME\n        (\n            SELECT 3\n        )")]
+    [InlineData(LinePosition.NextLine, "SELECT a\nFROM t\nWHERE b BETWEEN (SELECT 1) AND (SELECT 2)", "SELECT a\nFROM t\nWHERE\n    b BETWEEN\n        (\n            SELECT 1\n        ) AND\n            (\n                SELECT 2\n            )")]
+    [InlineData(LinePosition.NextLine, "SELECT a\nFROM t\nWHERE b LIKE (SELECT 1) OR (SELECT 2) IS NULL", "SELECT a\nFROM t\nWHERE\n    b LIKE\n        (\n            SELECT 1\n        )\n    OR (\n        SELECT 2\n    ) IS NULL")]
+    [InlineData(LinePosition.NextLine, "SELECT a\nFROM (SELECT 1) t, (SELECT 2) u, LATERAL (SELECT 3) v", "SELECT a\nFROM\n    (\n        SELECT 1\n    ) t,\n    (\n        SELECT 2\n    ) u,\n    LATERAL\n        (\n            SELECT 3\n        ) v")]
+    [InlineData(LinePosition.NextLine, "SELECT a\nFROM t\nJOIN (SELECT 1) u ON b = 1\nCROSS APPLY (SELECT 2) v", "SELECT a\nFROM t\nJOIN\n    (\n        SELECT 1\n    ) u ON b = 1\nCROSS APPLY\n    (\n        SELECT 2\n    ) v")]
+    [InlineData(LinePosition.NextLine, "SELECT (SELECT 1), f((SELECT 2)), b + (SELECT 3)\nFROM t", "SELECT\n    (\n        SELECT 1\n    ),\n    f(\n        (\n            SELECT 2\n        )\n    ),\n    b +\n        (\n            SELECT 3\n        )\nFROM t")]
+    [InlineData(LinePosition.NextLine, "SELECT a\nFROM (t)\nWHERE b IN (1)", "SELECT a\nFROM (t)\nWHERE b IN (1)")]
+    [InlineData(LinePosition.NextLine, "SELECT a\nFROM t\nWHERE b ILIKE (SELECT 1) AND c GLOB (SELECT 2) AND d REGEXP (SELECT 3) AND e RLIKE (SELECT 4) AND f SIMILAR TO (SELECT 5) AND g IS DISTINCT FROM (SELECT 6)", "SELECT a\nFROM t\nWHERE\n    b ILIKE\n        (\n            SELECT 1\n        )\n    AND c GLOB\n        (\n            SELECT 2\n        )\n    AND d REGEXP\n        (\n            SELECT 3\n        )\n    AND e RLIKE\n        (\n            SELECT 4\n        )\n    AND f SIMILAR TO\n        (\n            SELECT 5\n        )\n    AND g IS DISTINCT FROM\n        (\n            SELECT 6\n        )")]
+    [InlineData(LinePosition.NextLine, "SELECT a\nFROM TABLE(SELECT 1) t\nJOIN f (SELECT 2) u ON b = 1", "SELECT a\nFROM TABLE(\n    SELECT 1\n) t\nJOIN f (\n    SELECT 2\n) u ON b = 1")]
+    [InlineData(LinePosition.NextLine, "SELECT a BETWEEN b\nFROM t\nWHERE c AND (SELECT 1)", "SELECT a BETWEEN b\nFROM t\nWHERE\n    c\n    AND (\n        SELECT 1\n    )")]
+    [InlineData(LinePosition.NextLine, "SELECT SUM(a) OVER (PARTITION BY b ORDER BY c + (SELECT 1))\nFROM t", "SELECT SUM(a) OVER (\n    PARTITION BY b\n    ORDER BY c +\n        (\n            SELECT 1\n        )\n)\nFROM t")]
+    public void SubqueriesMoveBelowPreviousWord(LinePosition mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakBeforeSubqueries = mode }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { SubqueryOpenPosition = mode }));
     }
 
     [Theory]
     [InlineData("SELECT a\nFROM t, (SELECT 1) u", "SELECT a\nFROM t, (\n    SELECT 1\n) u")]
     public void TablesBehindCommaStayOnLine(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakBeforeSubqueries = LayoutMode.Always, BreakListItems = LayoutMode.Preserve }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { SubqueryOpenPosition = LinePosition.NextLine, BreakListItems = BreakMode.IfWritten }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM (SELECT 1) t\nWHERE (SELECT 2) = 1", "SELECT\n    a\nFROM\n    (\n        SELECT\n            1\n    ) t\nWHERE\n    (\n        SELECT\n            2\n    ) = 1")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM (SELECT 1) t\nWHERE (SELECT 2) = 1", "SELECT a\nFROM\n    (\n        SELECT 1\n    ) t\nWHERE (\n    SELECT 2\n) = 1")]
-    [InlineData(LayoutMode.Multiline, "SELECT a\nFROM (SELECT 1) t\nWHERE (SELECT 2) = 1", "SELECT a\nFROM\n    (\n        SELECT 1\n    ) t\nWHERE (\n    SELECT 2\n) = 1")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM (SELECT 1) t\nWHERE (SELECT 2) = 1", "SELECT a\nFROM\n    (\n        SELECT 1\n    ) t\nWHERE (\n    SELECT 2\n) = 1")]
-    public void FirstTableFollowsClause(LayoutMode mode, string source, string expected)
+    [InlineData(BodyPosition.NextLine, "SELECT a\nFROM (SELECT 1) t\nWHERE (SELECT 2) = 1", "SELECT\n    a\nFROM\n    (\n        SELECT\n            1\n    ) t\nWHERE\n    (\n        SELECT\n            2\n    ) = 1")]
+    [InlineData(BodyPosition.SameLine, "SELECT a\nFROM (SELECT 1) t\nWHERE (SELECT 2) = 1", "SELECT a\nFROM\n    (\n        SELECT 1\n    ) t\nWHERE (\n    SELECT 2\n) = 1")]
+    [InlineData(BodyPosition.IfMultiline, "SELECT a\nFROM (SELECT 1) t\nWHERE (SELECT 2) = 1", "SELECT a\nFROM\n    (\n        SELECT 1\n    ) t\nWHERE (\n    SELECT 2\n) = 1")]
+    public void FirstTableFollowsClause(BodyPosition mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakBeforeSubqueries = LayoutMode.Always, BreakClauseBodies = mode }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { SubqueryOpenPosition = LinePosition.NextLine, ClauseBodyPosition = mode }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Never, "SELECT f(\na,\nb\n), (\nc)\nFROM t", "SELECT\n    f(a, b),\n    (c)\nFROM t")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t\nWHERE b IN (\n1,\n2\n) AND (\nc = 1\nOR d = 2)", "SELECT a\nFROM t\nWHERE\n    b IN (1, 2)\n    AND (c = 1 OR d = 2)")]
-    [InlineData(LayoutMode.Never, "SELECT f(a, CASE WHEN b = 1 THEN 2 END)\nFROM t", "SELECT f(\n    a,\n    CASE\n        WHEN b = 1 THEN 2\n    END\n)\nFROM t")]
-    [InlineData(LayoutMode.Never, "SELECT f(CASE WHEN a = 1 THEN 2 END, g(b))\nFROM t", "SELECT f(\n    CASE\n        WHEN a = 1 THEN 2\n    END,\n    g(b)\n)\nFROM t")]
-    [InlineData(LayoutMode.Never, "SELECT f(a, -- b\nc)\nFROM t", "SELECT f(\n    a, -- b\n    c\n)\nFROM t")]
-    [InlineData(LayoutMode.Never, "SELECT f(a\n/* b */\n, c)\nFROM t", "SELECT f(\n    a\n    /* b */\n    , c\n)\nFROM t")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t\nWHERE (b = 1 AND (c = 2 OR d = (SELECT 3)))", "SELECT a\nFROM t\nWHERE (\n    b = 1\n    AND (\n        c = 2\n        OR d = (\n            SELECT 3\n        )\n    )\n)")]
-    [InlineData(LayoutMode.Preserve, "SELECT f(\na, b), g(c, d)\nFROM t", "SELECT\n    f(\n        a,\n        b\n    ),\n    g(c, d)\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "SELECT f(\na, g(b))\nFROM t", "SELECT f(\n    a,\n    g(b)\n)\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "SELECT f(a,\nb), g(h(c,\nd))\nFROM t", "SELECT\n    f(\n        a,\n        b\n    ),\n    g(\n        h(\n            c,\n            d\n        )\n    )\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE (b = 1\nOR c = 2) AND (d = 1 OR e = 2)", "SELECT a\nFROM t\nWHERE\n    (\n        b = 1\n        OR c = 2\n    )\n    AND (d = 1 OR e = 2)")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE b IN (1,\n2, 3)", "SELECT a\nFROM t\nWHERE b IN (\n    1,\n    2,\n    3\n)")]
-    [InlineData(LayoutMode.Preserve, "SELECT COUNT(\n*\n), f(\n)\nFROM t", "SELECT\n    COUNT(\n        *\n    ),\n    f(\n    )\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE (\nb = 1\n)", "SELECT a\nFROM t\nWHERE (\n    b = 1\n)")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM (\nt\n)", "SELECT a\nFROM (\n    t\n)")]
-    [InlineData(LayoutMode.Preserve, "SELECT a + (\nb * c)\nFROM t", "SELECT a + (\n    b * c\n)\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "SELECT CAST(\na AS int), EXTRACT(\nyear FROM b)\nFROM t", "SELECT\n    CAST(\n        a AS int\n    ),\n    EXTRACT(\n        year FROM b\n    )\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "SELECT f(\na, /* b */  /* c */   )\nFROM t", "SELECT f(\n    a, /* b */ /* c */\n)\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "SELECT f(a,;\nb)\nFROM t", "SELECT f(\n    a,\n    ;\n        b\n)\nFROM t")]
-    public void ParenthesesAreBroken(LayoutMode mode, string source, string expected)
+    [InlineData(BreakMode.IfLong, "SELECT f(\na,\nb\n), (\nc)\nFROM t", "SELECT\n    f(a, b),\n    (c)\nFROM t")]
+    [InlineData(BreakMode.IfLong, "SELECT a\nFROM t\nWHERE b IN (\n1,\n2\n) AND (\nc = 1\nOR d = 2)", "SELECT a\nFROM t\nWHERE\n    b IN (1, 2)\n    AND (c = 1 OR d = 2)")]
+    [InlineData(BreakMode.IfLong, "SELECT f(a, CASE WHEN b = 1 THEN 2 END)\nFROM t", "SELECT f(\n    a,\n    CASE\n        WHEN b = 1 THEN 2\n    END\n)\nFROM t")]
+    [InlineData(BreakMode.IfLong, "SELECT f(CASE WHEN a = 1 THEN 2 END, g(b))\nFROM t", "SELECT f(\n    CASE\n        WHEN a = 1 THEN 2\n    END,\n    g(b)\n)\nFROM t")]
+    [InlineData(BreakMode.IfLong, "SELECT f(a, -- b\nc)\nFROM t", "SELECT f(\n    a, -- b\n    c\n)\nFROM t")]
+    [InlineData(BreakMode.IfLong, "SELECT f(a\n/* b */\n, c)\nFROM t", "SELECT f(\n    a\n    /* b */\n    , c\n)\nFROM t")]
+    [InlineData(BreakMode.IfLong, "SELECT a\nFROM t\nWHERE (b = 1 AND (c = 2 OR d = (SELECT 3)))", "SELECT a\nFROM t\nWHERE (\n    b = 1\n    AND (\n        c = 2\n        OR d = (\n            SELECT 3\n        )\n    )\n)")]
+    [InlineData(BreakMode.IfWritten, "SELECT f(\na, b), g(c, d)\nFROM t", "SELECT\n    f(\n        a,\n        b\n    ),\n    g(c, d)\nFROM t")]
+    [InlineData(BreakMode.IfWritten, "SELECT f(\na, g(b))\nFROM t", "SELECT f(\n    a,\n    g(b)\n)\nFROM t")]
+    [InlineData(BreakMode.IfWritten, "SELECT f(a,\nb), g(h(c,\nd))\nFROM t", "SELECT\n    f(\n        a,\n        b\n    ),\n    g(\n        h(\n            c,\n            d\n        )\n    )\nFROM t")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\nFROM t\nWHERE (b = 1\nOR c = 2) AND (d = 1 OR e = 2)", "SELECT a\nFROM t\nWHERE\n    (\n        b = 1\n        OR c = 2\n    )\n    AND (d = 1 OR e = 2)")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\nFROM t\nWHERE b IN (1,\n2, 3)", "SELECT a\nFROM t\nWHERE b IN (\n    1,\n    2,\n    3\n)")]
+    [InlineData(BreakMode.IfWritten, "SELECT COUNT(\n*\n), f(\n)\nFROM t", "SELECT\n    COUNT(\n        *\n    ),\n    f(\n    )\nFROM t")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\nFROM t\nWHERE (\nb = 1\n)", "SELECT a\nFROM t\nWHERE (\n    b = 1\n)")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\nFROM (\nt\n)", "SELECT a\nFROM (\n    t\n)")]
+    [InlineData(BreakMode.IfWritten, "SELECT a + (\nb * c)\nFROM t", "SELECT a + (\n    b * c\n)\nFROM t")]
+    [InlineData(BreakMode.IfWritten, "SELECT CAST(\na AS int), EXTRACT(\nyear FROM b)\nFROM t", "SELECT\n    CAST(\n        a AS int\n    ),\n    EXTRACT(\n        year FROM b\n    )\nFROM t")]
+    [InlineData(BreakMode.IfWritten, "SELECT f(\na, /* b */  /* c */   )\nFROM t", "SELECT f(\n    a, /* b */ /* c */\n)\nFROM t")]
+    [InlineData(BreakMode.IfWritten, "SELECT f(a,;\nb)\nFROM t", "SELECT f(\n    a,\n    ;\n        b\n)\nFROM t")]
+    public void ParenthesesAreBroken(BreakMode mode, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakParentheses = mode }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Always, "SELECT CASE WHEN a = 1 THEN 2 WHEN a = 2 AND b = 3 THEN 4 ELSE 5 END AS c\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN 2\n        WHEN a = 2 AND b = 3 THEN 4\n        ELSE 5\n    END AS c\nFROM t")]
-    [InlineData(LayoutMode.Always, "SELECT CASE a WHEN 1 THEN 2 END, b\nFROM t", "SELECT\n    CASE a\n        WHEN 1 THEN 2\n    END,\n    b\nFROM t")]
-    [InlineData(LayoutMode.Always, "SELECT CASE WHEN a = 1 THEN CASE WHEN b = 1 THEN 2 END ELSE 3 END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN CASE\n            WHEN b = 1 THEN 2\n        END\n        ELSE 3\n    END\nFROM t")]
-    [InlineData(LayoutMode.Always, "SELECT a FROM t ORDER BY CASE WHEN b = 1 THEN 0 END", "SELECT a FROM t ORDER BY CASE WHEN b = 1 THEN 0 END")]
-    [InlineData(LayoutMode.Always, "SELECT CASE END\nFROM t", "SELECT CASE END\nFROM t")]
-    [InlineData(LayoutMode.Never, "SELECT CASE\nWHEN a = 1 THEN 2\nELSE 3\nEND\nFROM t", "SELECT CASE WHEN a = 1 THEN 2 ELSE 3 END\nFROM t")]
-    [InlineData(LayoutMode.Never, "SELECT CASE WHEN a = 1 THEN 2 -- b\nELSE 3 END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN 2 -- b\n        ELSE 3\n    END\nFROM t")]
-    [InlineData(LayoutMode.Never, "SELECT CASE WHEN a IN (SELECT 1) THEN 2 END\nFROM t", "SELECT\n    CASE\n        WHEN a IN (\n            SELECT 1\n        ) THEN 2\n    END\nFROM t")]
-    [InlineData(LayoutMode.Multiline, "SELECT CASE\nWHEN a = 1 THEN 2 END, CASE WHEN b = 1 THEN 2 WHEN c = 1 THEN 3 END\nFROM t", "SELECT\n    CASE WHEN a = 1 THEN 2 END,\n    CASE\n        WHEN b = 1 THEN 2\n        WHEN c = 1 THEN 3\n    END\nFROM t")]
-    [InlineData(LayoutMode.Multiline, "SELECT CASE WHEN a = 1 THEN CASE WHEN b = 1 THEN 2 WHEN c = 1 THEN 3 END END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN CASE\n            WHEN b = 1 THEN 2\n            WHEN c = 1 THEN 3\n        END\n    END\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "SELECT CASE WHEN a = 1 THEN 2 END, CASE\nWHEN b = 1 THEN 2 END\nFROM t", "SELECT\n    CASE WHEN a = 1 THEN 2 END,\n    CASE\n        WHEN b = 1 THEN 2\n    END\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "SELECT CASE WHEN a = 1 THEN f(\n2) END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN f(2)\n    END\nFROM t")]
-    public void CaseIsBroken(LayoutMode mode, string source, string expected)
+    [InlineData(BreakMode.Always, "SELECT CASE WHEN a = 1 THEN 2 WHEN a = 2 AND b = 3 THEN 4 ELSE 5 END AS c\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN 2\n        WHEN a = 2 AND b = 3 THEN 4\n        ELSE 5\n    END AS c\nFROM t")]
+    [InlineData(BreakMode.Always, "SELECT CASE a WHEN 1 THEN 2 END, b\nFROM t", "SELECT\n    CASE a\n        WHEN 1 THEN 2\n    END,\n    b\nFROM t")]
+    [InlineData(BreakMode.Always, "SELECT CASE WHEN a = 1 THEN CASE WHEN b = 1 THEN 2 END ELSE 3 END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN CASE\n            WHEN b = 1 THEN 2\n        END\n        ELSE 3\n    END\nFROM t")]
+    [InlineData(BreakMode.Always, "SELECT a FROM t ORDER BY CASE WHEN b = 1 THEN 0 END", "SELECT a FROM t ORDER BY CASE WHEN b = 1 THEN 0 END")]
+    [InlineData(BreakMode.Always, "SELECT CASE END\nFROM t", "SELECT CASE END\nFROM t")]
+    [InlineData(BreakMode.IfLong, "SELECT CASE\nWHEN a = 1 THEN 2\nELSE 3\nEND\nFROM t", "SELECT CASE WHEN a = 1 THEN 2 ELSE 3 END\nFROM t")]
+    [InlineData(BreakMode.IfLong, "SELECT CASE WHEN a = 1 THEN 2 -- b\nELSE 3 END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN 2 -- b\n        ELSE 3\n    END\nFROM t")]
+    [InlineData(BreakMode.IfLong, "SELECT CASE WHEN a IN (SELECT 1) THEN 2 END\nFROM t", "SELECT\n    CASE\n        WHEN a IN (\n            SELECT 1\n        ) THEN 2\n    END\nFROM t")]
+    [InlineData(BreakMode.IfMultiple, "SELECT CASE\nWHEN a = 1 THEN 2 END, CASE WHEN b = 1 THEN 2 WHEN c = 1 THEN 3 END\nFROM t", "SELECT\n    CASE WHEN a = 1 THEN 2 END,\n    CASE\n        WHEN b = 1 THEN 2\n        WHEN c = 1 THEN 3\n    END\nFROM t")]
+    [InlineData(BreakMode.IfMultiple, "SELECT CASE WHEN a = 1 THEN CASE WHEN b = 1 THEN 2 WHEN c = 1 THEN 3 END END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN CASE\n            WHEN b = 1 THEN 2\n            WHEN c = 1 THEN 3\n        END\n    END\nFROM t")]
+    [InlineData(BreakMode.IfWritten, "SELECT CASE WHEN a = 1 THEN 2 END, CASE\nWHEN b = 1 THEN 2 END\nFROM t", "SELECT\n    CASE WHEN a = 1 THEN 2 END,\n    CASE\n        WHEN b = 1 THEN 2\n    END\nFROM t")]
+    [InlineData(BreakMode.IfWritten, "SELECT CASE WHEN a = 1 THEN f(\n2) END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN f(2)\n    END\nFROM t")]
+    public void CaseIsBroken(BreakMode mode, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakCase = mode }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t\nWHERE b =\nCASE WHEN c = 1 THEN 2 END", "SELECT a\nFROM t\nWHERE\n    b = CASE\n        WHEN c = 1 THEN 2\n    END")]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM t\nWHERE b = CASE WHEN c = 1 THEN 2 END AND d IN (CASE WHEN e = 1 THEN 2 END)", "SELECT a\nFROM t\nWHERE\n    b =\n        CASE\n            WHEN c = 1 THEN 2\n        END\n    AND d IN (\n        CASE\n            WHEN e = 1 THEN 2\n        END\n    )")]
-    [InlineData(LayoutMode.Always, "SELECT CASE WHEN a = 1 THEN CASE WHEN b = 1 THEN 2 END ELSE CASE WHEN c = 1 THEN 2 END END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN\n            CASE\n                WHEN b = 1 THEN 2\n            END\n        ELSE\n            CASE\n                WHEN c = 1 THEN 2\n            END\n    END\nFROM t")]
-    [InlineData(LayoutMode.Always, "UPDATE t\nSET a = CASE WHEN b = 1 THEN 2 END", "UPDATE t\nSET\n    a =\n        CASE\n            WHEN b = 1 THEN 2\n        END")]
-    [InlineData(LayoutMode.Always, "SELECT SUM(a) OVER (PARTITION BY b ORDER BY c + CASE WHEN d = 1 THEN 2 END)\nFROM t", "SELECT SUM(a) OVER (\n    PARTITION BY b\n    ORDER BY c +\n        CASE\n            WHEN d = 1 THEN 2\n        END\n)\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE b =\nCASE WHEN c = 1 THEN 2 END AND d = CASE WHEN e = 1 THEN 2 END", "SELECT a\nFROM t\nWHERE\n    b =\n        CASE\n            WHEN c = 1 THEN 2\n        END\n    AND d = CASE\n        WHEN e = 1 THEN 2\n    END")]
-    public void CaseMovesBelowPreviousWord(LayoutMode mode, string source, string expected)
+    [InlineData(LinePosition.SameLine, "SELECT a\nFROM t\nWHERE b =\nCASE WHEN c = 1 THEN 2 END", "SELECT a\nFROM t\nWHERE\n    b = CASE\n        WHEN c = 1 THEN 2\n    END")]
+    [InlineData(LinePosition.NextLine, "SELECT a\nFROM t\nWHERE b = CASE WHEN c = 1 THEN 2 END AND d IN (CASE WHEN e = 1 THEN 2 END)", "SELECT a\nFROM t\nWHERE\n    b =\n        CASE\n            WHEN c = 1 THEN 2\n        END\n    AND d IN (\n        CASE\n            WHEN e = 1 THEN 2\n        END\n    )")]
+    [InlineData(LinePosition.NextLine, "SELECT CASE WHEN a = 1 THEN CASE WHEN b = 1 THEN 2 END ELSE CASE WHEN c = 1 THEN 2 END END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN\n            CASE\n                WHEN b = 1 THEN 2\n            END\n        ELSE\n            CASE\n                WHEN c = 1 THEN 2\n            END\n    END\nFROM t")]
+    [InlineData(LinePosition.NextLine, "UPDATE t\nSET a = CASE WHEN b = 1 THEN 2 END", "UPDATE t\nSET\n    a =\n        CASE\n            WHEN b = 1 THEN 2\n        END")]
+    [InlineData(LinePosition.NextLine, "SELECT SUM(a) OVER (PARTITION BY b ORDER BY c + CASE WHEN d = 1 THEN 2 END)\nFROM t", "SELECT SUM(a) OVER (\n    PARTITION BY b\n    ORDER BY c +\n        CASE\n            WHEN d = 1 THEN 2\n        END\n)\nFROM t")]
+    public void CaseMovesBelowPreviousWord(LinePosition mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakBeforeCase = mode }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { CasePosition = mode }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Never, LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE b =\nCASE WHEN c = 1 THEN 2 END AND d IN\n(SELECT 1) AND e IN (SELECT 2)", "SELECT a\nFROM t\nWHERE\n    b =\n        CASE WHEN c = 1 THEN 2 END\n    AND d IN\n        (SELECT 1)\n    AND e IN (SELECT 2)")]
-    [InlineData(LayoutMode.Never, LayoutMode.Always, "SELECT a\nFROM t\nWHERE b =\nCASE WHEN c = 1 THEN 2 END AND d IN\n(SELECT 1)", "SELECT a\nFROM t\nWHERE\n    b = CASE WHEN c = 1 THEN 2 END\n    AND d IN (SELECT 1)")]
-    public void OneLineGroupsFollowInput(LayoutMode mode, LayoutMode before, string source, string expected)
+    [InlineData(BreakMode.IfLong, LinePosition.NextLine, "SELECT a\nFROM t\nWHERE b =\nCASE WHEN c = 1 THEN 2 END AND d IN\n(SELECT 1)", "SELECT a\nFROM t\nWHERE\n    b = CASE WHEN c = 1 THEN 2 END\n    AND d IN (SELECT 1)")]
+    public void OneLineGroupsFollowInput(BreakMode mode, LinePosition before, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakCase = mode, BreakSubqueries = mode, BreakBeforeCase = before, BreakBeforeSubqueries = before }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakCase = mode, BreakSubqueries = mode, CasePosition = before, SubqueryOpenPosition = before }));
     }
 
     [Theory]
@@ -213,7 +199,7 @@ public sealed class GroupLayoutTests
     [InlineData("SELECT a\nFROM t\nWHERE \n-- a\nb = 1 AND c = 2", "SELECT a\nFROM t\nWHERE\n    -- a\n    b = 1 AND c = 2")]
     public void CommentsInsideDoNotSplitOutside(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakListItems = LayoutMode.Preserve, BreakConditions = LayoutMode.Preserve }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakListItems = BreakMode.IfWritten, BreakConditions = BreakMode.IfWritten }));
     }
 
     [Theory]
@@ -224,7 +210,7 @@ public sealed class GroupLayoutTests
     [InlineData("SELECT SUM(a) OVER (PARTITION BY b, -- c\nd\n-- e\nORDER BY f)\nFROM t", "SELECT SUM(a) OVER (\n    PARTITION BY b, -- c\n        d\n    -- e\n    ORDER BY f\n)\nFROM t")]
     [InlineData("SELECT SUM(a) OVER ( -- b\nPARTITION BY c)\nFROM t", "SELECT SUM(a) OVER ( -- b\n    PARTITION BY c\n)\nFROM t")]
     [InlineData("SELECT f(Range,\nOrder)\nFROM t", "SELECT f(\n    Range,\n    Order\n)\nFROM t")]
-    [InlineData("SELECT SUM(a) OVER (PARTITION BY (SELECT 1) ORDER BY CASE WHEN b = 1 THEN 2 END)\nFROM t", "SELECT SUM(a) OVER (PARTITION BY (SELECT 1) ORDER BY CASE WHEN b = 1 THEN 2 END)\nFROM t")]
+    [InlineData("SELECT SUM(a) OVER (PARTITION BY (SELECT 1) ORDER BY CASE WHEN b = 1 THEN 2 END)\nFROM t", "SELECT SUM(a) OVER (\n    PARTITION BY (\n        SELECT 1\n    )\n    ORDER BY CASE\n        WHEN b = 1 THEN 2\n    END\n)\nFROM t")]
     [InlineData("SELECT SUM(a) OVER (ORDER BY b\nRANGE BETWEEN 1 PRECEDING AND CURRENT ROW)\nFROM t", "SELECT SUM(a) OVER (\n    ORDER BY b\n    RANGE BETWEEN 1 PRECEDING AND CURRENT ROW\n)\nFROM t")]
     [InlineData("SELECT SUM(a) OVER (ORDER BY b\nGROUPS 1 PRECEDING)\nFROM t", "SELECT SUM(a) OVER (\n    ORDER BY b\n    GROUPS 1 PRECEDING\n)\nFROM t")]
     [InlineData("SELECT SUM(a) OVER (ORDER BY b\nROWS UNBOUNDED PRECEDING EXCLUDE TIES)\nFROM t", "SELECT SUM(a) OVER (\n    ORDER BY b\n    ROWS UNBOUNDED PRECEDING EXCLUDE TIES\n)\nFROM t")]
@@ -236,6 +222,6 @@ public sealed class GroupLayoutTests
     [InlineData("SELECT SUM(a) OVER (\n-- b\nw ORDER BY c)\nFROM t", "SELECT SUM(a) OVER (\n    -- b\n    w\n    ORDER BY c\n)\nFROM t")]
     public void WindowsAreBroken(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakParentheses = LayoutMode.Preserve }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakParentheses = BreakMode.IfWritten }));
     }
 }

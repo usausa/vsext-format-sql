@@ -170,11 +170,11 @@ public sealed class DirectiveLayoutTests
     [InlineData("/*% if (x) { */\nSELECT a /*% } */", "/*% if (x) { */\nSELECT a /*% } */")]
     [InlineData("SELECT a\nFROM t\nWHERE b#/*% if (x) { *//*% } */\nAND c = 1", "SELECT a\nFROM t\nWHERE\n    b#/*% if (x) { *//*% } */\n    AND c = 1")]
     [InlineData("SELECT a\nFROM #t /*% if (x) { */ /* b */\n(c) /*% } */", "SELECT a\nFROM\n    #t /*% if (x) { */ /* b */\n        (c) /*% } */")]
-    [InlineData("/*% if (x) { */\nINSERT INTO t (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) VALUES (1, 2) /*% } */", "/*% if (x) { */\nINSERT INTO t (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) VALUES (1, 2) /*% } */")]
+    [InlineData("/*% if (x) { */\nINSERT INTO t (aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) VALUES (1, 2) /*% } */", "/*% if (x) { */\nINSERT INTO t (\n    aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,\n    bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n) VALUES (\n    1,\n    2\n) /*% } */")]
     [InlineData("/* b */\nSELECT a /* c */", "/* b */\nSELECT a /* c */")]
     public void InlineDirectivesAreKept(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakDirectives = LayoutMode.Preserve }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakDirectives = BreakMode.IfWritten }));
     }
 
     [Theory]
@@ -219,7 +219,7 @@ public sealed class DirectiveLayoutTests
     [InlineData("SELECT a /*% if (x) { */ -- b\n, c\n/*% } */\nFROM t", "SELECT\n    a /*% if (x) { */ -- b\n    , c\n    /*% } */\nFROM t")]
     public void InlineDirectivesAreIndented(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakDirectives = LayoutMode.Preserve, IndentDirectives = true }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakDirectives = BreakMode.IfWritten, IndentDirectives = true }));
     }
 
     [Theory]
@@ -240,7 +240,7 @@ public sealed class DirectiveLayoutTests
     [InlineData("SELECT a\nFROM t /*% if (a) { */WHERE b = 1\n/*% if (a) { */\nAND c = /*@ id */1/*% } */\n/*% } */", "SELECT a\nFROM t\n/*% if (a) { */WHERE\n    b = 1\n    /*% if (a) { */\n    AND c = /*@ id */1/*% } */\n/*% } */")]
     public void InlineDirectivesAreKeptInNestedBranches(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakDirectives = LayoutMode.Preserve, IndentDirectives = true }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakDirectives = BreakMode.IfWritten, IndentDirectives = true }));
     }
 
     [Theory]
@@ -253,67 +253,65 @@ public sealed class DirectiveLayoutTests
     }
 
     [Theory]
-    [InlineData(LayoutMode.Preserve, "SELECT a, b /*% if (x) { */, c/*% } */, d\nFROM t", "SELECT\n    a,\n    b\n/*% if (x) { */\n    , c\n/*% } */\n    , d\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "SELECT a, /*% if (x) { */b, /*% } */c, d\nFROM t", "SELECT\n    a,\n/*% if (x) { */\n    b,\n/*% } */\n    c,\n    d\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "SELECT a, b\nFROM t /*% if (x) { */WHERE c = 1/*% } */", "SELECT a, b\nFROM t\n/*% if (x) { */\nWHERE c = 1\n/*% } */")]
-    [InlineData(LayoutMode.Never, "SELECT a, b /*% if (x) { */, c/*% } */, d\nFROM t", "SELECT\n    a, b\n/*% if (x) { */\n    , c\n/*% } */\n    , d\nFROM t")]
-    [InlineData(LayoutMode.Never, "SELECT a, /*% if (x) { */b, /*% } */c, d\nFROM t", "SELECT\n    a,\n/*% if (x) { */\n    b,\n/*% } */\n    c, d\nFROM t")]
-    [InlineData(LayoutMode.Never, "SELECT a, b\nFROM t /*% if (x) { */WHERE c = 1/*% } */", "SELECT a, b\nFROM t\n/*% if (x) { */\nWHERE c = 1\n/*% } */")]
-    public void SeparateDirectivesAreLineBreaksInList(LayoutMode mode, string source, string expected)
+    [InlineData(BreakMode.IfWritten, "SELECT a, b /*% if (x) { */, c/*% } */, d\nFROM t", "SELECT\n    a,\n    b\n/*% if (x) { */\n    , c\n/*% } */\n    , d\nFROM t")]
+    [InlineData(BreakMode.IfWritten, "SELECT a, /*% if (x) { */b, /*% } */c, d\nFROM t", "SELECT\n    a,\n/*% if (x) { */\n    b,\n/*% } */\n    c,\n    d\nFROM t")]
+    [InlineData(BreakMode.IfWritten, "SELECT a, b\nFROM t /*% if (x) { */WHERE c = 1/*% } */", "SELECT a, b\nFROM t\n/*% if (x) { */\nWHERE c = 1\n/*% } */")]
+    [InlineData(BreakMode.IfLong, "SELECT a, b /*% if (x) { */, c/*% } */, d\nFROM t", "SELECT\n    a, b\n/*% if (x) { */\n    , c\n/*% } */\n    , d\nFROM t")]
+    [InlineData(BreakMode.IfLong, "SELECT a, /*% if (x) { */b, /*% } */c, d\nFROM t", "SELECT\n    a,\n/*% if (x) { */\n    b,\n/*% } */\n    c, d\nFROM t")]
+    [InlineData(BreakMode.IfLong, "SELECT a, b\nFROM t /*% if (x) { */WHERE c = 1/*% } */", "SELECT a, b\nFROM t\n/*% if (x) { */\nWHERE c = 1\n/*% } */")]
+    public void SeparateDirectivesAreLineBreaksInList(BreakMode mode, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakListItems = mode }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE b = 1 AND c = 2 /*% if (x) { */AND d = 3/*% } */", "SELECT a\nFROM t\nWHERE\n    b = 1\n    AND c = 2\n/*% if (x) { */\n    AND d = 3\n/*% } */")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE b = 1 AND c = 2 /*% if (x) { */ORDER BY d/*% } */", "SELECT a\nFROM t\nWHERE b = 1 AND c = 2\n/*% if (x) { */\nORDER BY d\n/*% } */")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE (b = 1 /*% if (x) { */OR c = 2/*% } */) AND d = 3", "SELECT a\nFROM t\nWHERE (\n    b = 1\n/*% if (x) { */\n    OR c = 2\n/*% } */\n) AND d = 3")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t\nWHERE b = 1 AND c = 2 /*% if (x) { */AND d = 3/*% } */", "SELECT a\nFROM t\nWHERE\n    b = 1 AND c = 2\n/*% if (x) { */\n    AND d = 3\n/*% } */")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t\nWHERE b = 1 AND c = 2 /*% if (x) { */ORDER BY d/*% } */", "SELECT a\nFROM t\nWHERE b = 1 AND c = 2\n/*% if (x) { */\nORDER BY d\n/*% } */")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t\nWHERE (b = 1 /*% if (x) { */OR c = 2/*% } */) AND d = 3", "SELECT a\nFROM t\nWHERE\n    (\n        b = 1\n/*% if (x) { */\n        OR c = 2\n/*% } */\n    )\n    AND d = 3")]
-    public void SeparateDirectivesAreLineBreaksInConditions(LayoutMode mode, string source, string expected)
+    [InlineData(BreakMode.IfWritten, "SELECT a\nFROM t\nWHERE b = 1 AND c = 2 /*% if (x) { */AND d = 3/*% } */", "SELECT a\nFROM t\nWHERE\n    b = 1\n    AND c = 2\n/*% if (x) { */\n    AND d = 3\n/*% } */")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\nFROM t\nWHERE b = 1 AND c = 2 /*% if (x) { */ORDER BY d/*% } */", "SELECT a\nFROM t\nWHERE b = 1 AND c = 2\n/*% if (x) { */\nORDER BY d\n/*% } */")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\nFROM t\nWHERE (b = 1 /*% if (x) { */OR c = 2/*% } */) AND d = 3", "SELECT a\nFROM t\nWHERE (\n    b = 1\n/*% if (x) { */\n    OR c = 2\n/*% } */\n) AND d = 3")]
+    [InlineData(BreakMode.IfLong, "SELECT a\nFROM t\nWHERE b = 1 AND c = 2 /*% if (x) { */AND d = 3/*% } */", "SELECT a\nFROM t\nWHERE\n    b = 1 AND c = 2\n/*% if (x) { */\n    AND d = 3\n/*% } */")]
+    [InlineData(BreakMode.IfLong, "SELECT a\nFROM t\nWHERE b = 1 AND c = 2 /*% if (x) { */ORDER BY d/*% } */", "SELECT a\nFROM t\nWHERE b = 1 AND c = 2\n/*% if (x) { */\nORDER BY d\n/*% } */")]
+    [InlineData(BreakMode.IfLong, "SELECT a\nFROM t\nWHERE (b = 1 /*% if (x) { */OR c = 2/*% } */) AND d = 3", "SELECT a\nFROM t\nWHERE\n    (\n        b = 1\n/*% if (x) { */\n        OR c = 2\n/*% } */\n    )\n    AND d = 3")]
+    public void SeparateDirectivesAreLineBreaksInConditions(BreakMode mode, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakConditions = mode }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM t\nWHERE /*% if (x) { */b = 1/*% } */", "SELECT\n    a\nFROM\n    t\nWHERE\n/*% if (x) { */\n    b = 1\n/*% } */")]
-    [InlineData(LayoutMode.Always, "SELECT /*% if (x) { */a/*% } else { */b/*% } */\nFROM t\nWHERE c = 1", "SELECT\n/*% if (x) { */\n    a\n/*% } else { */\n    b\n/*% } */\nFROM\n    t\nWHERE\n    c = 1")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE /*% if (x) { */b = 1/*% } */", "SELECT a\nFROM t\nWHERE\n/*% if (x) { */\n    b = 1\n/*% } */")]
-    [InlineData(LayoutMode.Preserve, "SELECT /*% if (x) { */a/*% } else { */b/*% } */\nFROM t\nWHERE c = 1", "SELECT\n/*% if (x) { */\n    a\n/*% } else { */\n    b\n/*% } */\nFROM t\nWHERE c = 1")]
-    [InlineData(LayoutMode.Multiline, "SELECT a\nFROM t\nWHERE /*% if (x) { */b = 1/*% } */", "SELECT a\nFROM t\nWHERE\n/*% if (x) { */\n    b = 1\n/*% } */")]
-    [InlineData(LayoutMode.Multiline, "SELECT /*% if (x) { */a/*% } else { */b/*% } */\nFROM t\nWHERE c = 1", "SELECT\n/*% if (x) { */\n    a\n/*% } else { */\n    b\n/*% } */\nFROM t\nWHERE c = 1")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t\nWHERE /*% if (x) { */b = 1/*% } */", "SELECT a\nFROM t\nWHERE\n/*% if (x) { */\n    b = 1\n/*% } */")]
-    [InlineData(LayoutMode.Never, "SELECT /*% if (x) { */a/*% } else { */b/*% } */\nFROM t\nWHERE c = 1", "SELECT\n/*% if (x) { */\n    a\n/*% } else { */\n    b\n/*% } */\nFROM t\nWHERE c = 1")]
-    public void SeparateDirectivesAreLineBreaksInClause(LayoutMode mode, string source, string expected)
+    [InlineData(BodyPosition.NextLine, "SELECT a\nFROM t\nWHERE /*% if (x) { */b = 1/*% } */", "SELECT\n    a\nFROM\n    t\nWHERE\n/*% if (x) { */\n    b = 1\n/*% } */")]
+    [InlineData(BodyPosition.NextLine, "SELECT /*% if (x) { */a/*% } else { */b/*% } */\nFROM t\nWHERE c = 1", "SELECT\n/*% if (x) { */\n    a\n/*% } else { */\n    b\n/*% } */\nFROM\n    t\nWHERE\n    c = 1")]
+    [InlineData(BodyPosition.IfMultiline, "SELECT a\nFROM t\nWHERE /*% if (x) { */b = 1/*% } */", "SELECT a\nFROM t\nWHERE\n/*% if (x) { */\n    b = 1\n/*% } */")]
+    [InlineData(BodyPosition.IfMultiline, "SELECT /*% if (x) { */a/*% } else { */b/*% } */\nFROM t\nWHERE c = 1", "SELECT\n/*% if (x) { */\n    a\n/*% } else { */\n    b\n/*% } */\nFROM t\nWHERE c = 1")]
+    [InlineData(BodyPosition.SameLine, "SELECT a\nFROM t\nWHERE /*% if (x) { */b = 1/*% } */", "SELECT a\nFROM t\nWHERE\n/*% if (x) { */\n    b = 1\n/*% } */")]
+    [InlineData(BodyPosition.SameLine, "SELECT /*% if (x) { */a/*% } else { */b/*% } */\nFROM t\nWHERE c = 1", "SELECT\n/*% if (x) { */\n    a\n/*% } else { */\n    b\n/*% } */\nFROM t\nWHERE c = 1")]
+    public void SeparateDirectivesAreLineBreaksInClause(BodyPosition mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakClauseBodies = mode }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { ClauseBodyPosition = mode }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE b IN (1/*% if (x) { */, 2/*% } */)", "SELECT a\nFROM t\nWHERE b IN (\n    1\n/*% if (x) { */\n    , 2\n/*% } */\n)")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE /*% if (x) { */(b = 1)/*% } */", "SELECT a\nFROM t\nWHERE\n/*% if (x) { */\n    (b = 1)\n/*% } */")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t\nWHERE b IN (1, 2) /*% if (x) { */AND c = 1/*% } */", "SELECT a\nFROM t\nWHERE\n    b IN (1, 2)\n/*% if (x) { */\n    AND c = 1\n/*% } */")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t\nWHERE b IN (1/*% if (x) { */, 2/*% } */)", "SELECT a\nFROM t\nWHERE b IN (\n    1\n/*% if (x) { */\n    , 2\n/*% } */\n)")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t\nWHERE /*% if (x) { */(b = 1)/*% } */", "SELECT a\nFROM t\nWHERE\n/*% if (x) { */\n    (b = 1)\n/*% } */")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t\nWHERE b IN (1, 2) /*% if (x) { */AND c = 1/*% } */", "SELECT a\nFROM t\nWHERE\n    b IN (1, 2)\n/*% if (x) { */\n    AND c = 1\n/*% } */")]
-    public void SeparateDirectivesAreLineBreaksInParentheses(LayoutMode mode, string source, string expected)
+    [InlineData(BreakMode.IfWritten, "SELECT a\nFROM t\nWHERE b IN (1/*% if (x) { */, 2/*% } */)", "SELECT a\nFROM t\nWHERE b IN (\n    1\n/*% if (x) { */\n    , 2\n/*% } */\n)")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\nFROM t\nWHERE /*% if (x) { */(b = 1)/*% } */", "SELECT a\nFROM t\nWHERE\n/*% if (x) { */\n    (b = 1)\n/*% } */")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\nFROM t\nWHERE b IN (1, 2) /*% if (x) { */AND c = 1/*% } */", "SELECT a\nFROM t\nWHERE\n    b IN (1, 2)\n/*% if (x) { */\n    AND c = 1\n/*% } */")]
+    [InlineData(BreakMode.IfLong, "SELECT a\nFROM t\nWHERE b IN (1/*% if (x) { */, 2/*% } */)", "SELECT a\nFROM t\nWHERE b IN (\n    1\n/*% if (x) { */\n    , 2\n/*% } */\n)")]
+    [InlineData(BreakMode.IfLong, "SELECT a\nFROM t\nWHERE /*% if (x) { */(b = 1)/*% } */", "SELECT a\nFROM t\nWHERE\n/*% if (x) { */\n    (b = 1)\n/*% } */")]
+    [InlineData(BreakMode.IfLong, "SELECT a\nFROM t\nWHERE b IN (1, 2) /*% if (x) { */AND c = 1/*% } */", "SELECT a\nFROM t\nWHERE\n    b IN (1, 2)\n/*% if (x) { */\n    AND c = 1\n/*% } */")]
+    public void SeparateDirectivesAreLineBreaksInParentheses(BreakMode mode, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakParentheses = mode }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Always, "/*% if (x) { */\nSELECT a FROM t\n/*% } */", "/*% if (x) { */\nSELECT a\nFROM t\n/*% } */")]
-    [InlineData(LayoutMode.Always, "SELECT a\nFROM t /*% if (x) { */WHERE b = 1/*% } */", "SELECT a\nFROM t\n/*% if (x) { */\nWHERE b = 1\n/*% } */")]
-    [InlineData(LayoutMode.Always, "SELECT a FROM t\n/*% if (x) { */\nWHERE b = 1 /*% } */", "SELECT a\nFROM t\n/*% if (x) { */\nWHERE b = 1\n/*% } */")]
-    [InlineData(LayoutMode.Preserve, "/*% if (x) { */\nSELECT a FROM t\n/*% } */", "/*% if (x) { */\nSELECT a FROM t\n/*% } */")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\nFROM t /*% if (x) { */WHERE b = 1/*% } */", "SELECT a\nFROM t\n/*% if (x) { */\nWHERE b = 1\n/*% } */")]
-    [InlineData(LayoutMode.Preserve, "SELECT a FROM t\n/*% if (x) { */\nWHERE b = 1 /*% } */", "SELECT a\nFROM t\n/*% if (x) { */\nWHERE b = 1\n/*% } */")]
-    [InlineData(LayoutMode.Never, "/*% if (x) { */\nSELECT a FROM t\n/*% } */", "/*% if (x) { */\nSELECT a FROM t\n/*% } */")]
-    [InlineData(LayoutMode.Never, "SELECT a\nFROM t /*% if (x) { */WHERE b = 1/*% } */", "SELECT a FROM t /*% if (x) { */WHERE b = 1/*% } */")]
-    [InlineData(LayoutMode.Never, "SELECT a FROM t\n/*% if (x) { */\nWHERE b = 1 /*% } */", "SELECT a\nFROM t\n/*% if (x) { */\nWHERE b = 1\n/*% } */")]
-    [InlineData(LayoutMode.Always, "SELECT a/*% } */\n/* b *//*% if (x) { */SELECT c", "SELECT a\n/*% } */\n/* b */\n/*% if (x) { */\nSELECT c")]
-    public void StatementsWithDirectivesAreBroken(LayoutMode mode, string source, string expected)
+    [InlineData(BreakMode.Always, "/*% if (x) { */\nSELECT a FROM t\n/*% } */", "/*% if (x) { */\nSELECT a\nFROM t\n/*% } */")]
+    [InlineData(BreakMode.Always, "SELECT a\nFROM t /*% if (x) { */WHERE b = 1/*% } */", "SELECT a\nFROM t\n/*% if (x) { */\nWHERE b = 1\n/*% } */")]
+    [InlineData(BreakMode.Always, "SELECT a FROM t\n/*% if (x) { */\nWHERE b = 1 /*% } */", "SELECT a\nFROM t\n/*% if (x) { */\nWHERE b = 1\n/*% } */")]
+    [InlineData(BreakMode.IfWritten, "/*% if (x) { */\nSELECT a FROM t\n/*% } */", "/*% if (x) { */\nSELECT a FROM t\n/*% } */")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\nFROM t /*% if (x) { */WHERE b = 1/*% } */", "SELECT a\nFROM t\n/*% if (x) { */\nWHERE b = 1\n/*% } */")]
+    [InlineData(BreakMode.IfWritten, "SELECT a FROM t\n/*% if (x) { */\nWHERE b = 1 /*% } */", "SELECT a\nFROM t\n/*% if (x) { */\nWHERE b = 1\n/*% } */")]
+    [InlineData(BreakMode.IfLong, "/*% if (x) { */\nSELECT a FROM t\n/*% } */", "/*% if (x) { */\nSELECT a FROM t\n/*% } */")]
+    [InlineData(BreakMode.IfLong, "SELECT a\nFROM t /*% if (x) { */WHERE b = 1/*% } */", "SELECT a FROM t /*% if (x) { */WHERE b = 1/*% } */")]
+    [InlineData(BreakMode.IfLong, "SELECT a FROM t\n/*% if (x) { */\nWHERE b = 1 /*% } */", "SELECT a\nFROM t\n/*% if (x) { */\nWHERE b = 1\n/*% } */")]
+    [InlineData(BreakMode.Always, "SELECT a/*% } */\n/* b *//*% if (x) { */SELECT c", "SELECT a\n/*% } */\n/* b */\n/*% if (x) { */\nSELECT c")]
+    public void StatementsWithDirectivesAreBroken(BreakMode mode, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakStatements = mode }));
     }
@@ -355,10 +353,19 @@ public sealed class DirectiveLayoutTests
     [InlineData(TokenPosition.Trailing, "SELECT a\nFROM t\nJOIN u /*% if (x) { */ON b = c/*% } else { */ON b = d/*% } */\nWHERE e = 1", "SELECT a\nFROM t\nJOIN u\n/*% if (x) { */\n    ON b = c\n/*% } else { */\n    ON b = d\n/*% } */\nWHERE e = 1")]
     [InlineData(TokenPosition.Trailing, "SELECT a\nFROM t\nJOIN u ON /*% if (x) { */b = c/*% } else { */b = d/*% } */\nWHERE e = 1", "SELECT a\nFROM t\nJOIN u ON\n/*% if (x) { */\n    b = c\n/*% } else { */\n    b = d\n/*% } */\nWHERE e = 1")]
     [InlineData(TokenPosition.Trailing, "SELECT a\nFROM t\nJOIN u ON b = c /*% if (x) { */AND b = d/*% } */\nWHERE e = 1", "SELECT a\nFROM t\nJOIN u ON\n    b = c\n/*% if (x) { */\n    AND b = d\n/*% } */\nWHERE e = 1")]
-    [InlineData(TokenPosition.Trailing, "SELECT a\nFROM t\nJOIN u ON (b = c /*% if (x) { */AND b = d/*% } */)\nWHERE e = 1", "SELECT a\nFROM t\nJOIN u ON (\n    b = c\n/*% if (x) { */\n    AND b = d\n/*% } */\n)\nWHERE e = 1")]
+    [InlineData(TokenPosition.Trailing, "SELECT a\nFROM t\nJOIN u ON (b = c /*% if (x) { */AND b = d/*% } */)\nWHERE e = 1", "SELECT a\nFROM t\nJOIN u ON\n    (\n        b = c\n/*% if (x) { */\n        AND b = d\n/*% } */\n    )\nWHERE e = 1")]
     [InlineData(TokenPosition.Trailing, "SELECT a\nFROM t\nJOIN /*% if (x) { */u/*% } else { */v/*% } */ w ON b = c", "SELECT a\nFROM t\nJOIN\n/*% if (x) { */\n    u\n/*% } else { */\n    v\n/*% } */\n    w ON b = c")]
     public void JoinConditionsKeepDirectives(TokenPosition position, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { JoinOnPosition = position }));
+    }
+
+    [Fact]
+    public void DirectivesOfUnfinishedActionsAreNotIndented()
+    {
+        const string source = "MERGE INTO t USING u ON a = 1 WHEN MATCHED THEN/*% if (x) { */\n-- b";
+        const string expected = "MERGE INTO t\nUSING u ON a = 1\nWHEN MATCHED THEN\n/*% if (x) { */\n-- b";
+
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakStatements = BreakMode.Always, IndentDirectives = true }));
     }
 }

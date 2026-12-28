@@ -1,6 +1,0 @@
-{
-  "options": {
-    "breakBeforeSubqueries": "always",
-    "breakBeforeCase": "always"
-  }
-}

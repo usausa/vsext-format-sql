@@ -5,24 +5,24 @@ using BeaverKnife.FormatSql.Core.Options;
 public sealed class DefinitionLayoutTests
 {
     [Theory]
-    [InlineData(LayoutMode.Never, "create table t(a int,b int)", "CREATE TABLE t (a int, b int)")]
-    [InlineData(LayoutMode.Never, "create table t(a int,\nb int)", "CREATE TABLE t (\n    a int,\n    b int\n)")]
-    [InlineData(LayoutMode.Never, "create table t\n(a int, b int)", "CREATE TABLE t (\n    a int,\n    b int\n)")]
-    [InlineData(LayoutMode.Never, "create\ntable t (a int)", "CREATE TABLE t (\n    a int\n)")]
-    [InlineData(LayoutMode.Never, "create table t (a int, check (a in (select 1)))", "CREATE TABLE t (\n    a int,\n    CHECK (\n        a IN (\n            SELECT 1\n        )\n    )\n)")]
-    [InlineData(LayoutMode.Never, "create table t()", "CREATE TABLE t ()")]
-    [InlineData(LayoutMode.Preserve, "create table t(a int,b int)", "CREATE TABLE t (a int, b int)")]
-    [InlineData(LayoutMode.Preserve, "create table t(a int,b int\n)", "CREATE TABLE t (\n    a int,\n    b int\n)")]
-    [InlineData(LayoutMode.Preserve, "create table t(\n)", "CREATE TABLE t ()")]
-    [InlineData(LayoutMode.Preserve, "create table t(\n)on u", "CREATE TABLE t () ON u")]
-    [InlineData(LayoutMode.Preserve, "create table t (a int) -- x", "CREATE TABLE t (a int) -- x")]
-    [InlineData(LayoutMode.Preserve, "create table t (a int, -- x\nb int)", "CREATE TABLE t (\n    a int, -- x\n    b int\n)")]
-    [InlineData(LayoutMode.Preserve, "create table t (a int, check (a in (select 1)))", "CREATE TABLE t (a int, CHECK (a IN (SELECT 1)))")]
-    [InlineData(LayoutMode.Always, "create table t(a int,b int)", "CREATE TABLE t (\n    a int,\n    b int\n)")]
-    [InlineData(LayoutMode.Always, "create table t(a int)", "CREATE TABLE t (\n    a int\n)")]
-    [InlineData(LayoutMode.Always, "create table t()", "CREATE TABLE t ()")]
-    [InlineData(LayoutMode.Always, "create table t(a int)with(x=1)", "CREATE TABLE t (\n    a int\n) WITH (x = 1)")]
-    public void TablesFollowBreakStatements(LayoutMode value, string source, string expected)
+    [InlineData(BreakMode.IfLong, "create table t(a int,b int)", "CREATE TABLE t (a int, b int)")]
+    [InlineData(BreakMode.IfLong, "create table t(a int,\nb int)", "CREATE TABLE t (\n    a int,\n    b int\n)")]
+    [InlineData(BreakMode.IfLong, "create table t\n(a int, b int)", "CREATE TABLE t (\n    a int,\n    b int\n)")]
+    [InlineData(BreakMode.IfLong, "create\ntable t (a int)", "CREATE TABLE t (\n    a int\n)")]
+    [InlineData(BreakMode.IfLong, "create table t (a int, check (a in (select 1)))", "CREATE TABLE t (\n    a int,\n    CHECK (\n        a IN (\n            SELECT 1\n        )\n    )\n)")]
+    [InlineData(BreakMode.IfLong, "create table t()", "CREATE TABLE t ()")]
+    [InlineData(BreakMode.IfWritten, "create table t(a int,b int)", "CREATE TABLE t (a int, b int)")]
+    [InlineData(BreakMode.IfWritten, "create table t(a int,b int\n)", "CREATE TABLE t (\n    a int,\n    b int\n)")]
+    [InlineData(BreakMode.IfWritten, "create table t(\n)", "CREATE TABLE t ()")]
+    [InlineData(BreakMode.IfWritten, "create table t(\n)on u", "CREATE TABLE t () ON u")]
+    [InlineData(BreakMode.IfWritten, "create table t (a int) -- x", "CREATE TABLE t (a int) -- x")]
+    [InlineData(BreakMode.IfWritten, "create table t (a int, -- x\nb int)", "CREATE TABLE t (\n    a int, -- x\n    b int\n)")]
+    [InlineData(BreakMode.IfWritten, "create table t (a int, check (a in (select 1)))", "CREATE TABLE t (a int, CHECK (a IN (SELECT 1)))")]
+    [InlineData(BreakMode.Always, "create table t(a int,b int)", "CREATE TABLE t (\n    a int,\n    b int\n)")]
+    [InlineData(BreakMode.Always, "create table t(a int)", "CREATE TABLE t (\n    a int\n)")]
+    [InlineData(BreakMode.Always, "create table t()", "CREATE TABLE t ()")]
+    [InlineData(BreakMode.Always, "create table t(a int)with(x=1)", "CREATE TABLE t (\n    a int\n) WITH (x = 1)")]
+    public void TablesFollowBreakStatements(BreakMode value, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakStatements = value }));
     }
@@ -43,13 +43,13 @@ public sealed class DefinitionLayoutTests
     }
 
     [Theory]
-    [InlineData(LayoutMode.Never, "create table t (\na int, b int, primary key (a, b))", "CREATE TABLE t (\n    a int,\n    b int,\n    PRIMARY KEY (a, b)\n)")]
-    [InlineData(LayoutMode.Preserve, "create table t (\na int, b int,\nprimary key (a,\nb))", "CREATE TABLE t (\n    a int,\n    b int,\n    PRIMARY KEY (a, b)\n)")]
-    [InlineData(LayoutMode.Always, "create table t (\na int,\n\nb int,\n-- x\nc int, -- y\nd int -- z\n)", "CREATE TABLE t (\n    a int,\n\n    b int,\n    -- x\n    c int, -- y\n    d int -- z\n)")]
-    [InlineData(LayoutMode.Always, "create table t (\na int\n-- x\n, b int\n-- y\n)", "CREATE TABLE t (\n    a int\n    -- x\n    , b int\n    -- y\n)")]
-    [InlineData(LayoutMode.Always, "create table t ( -- x\na int, /* y */ b int, c int /* z */)", "CREATE TABLE t ( -- x\n    a int,\n    /* y */ b int,\n    c int /* z */\n)")]
-    [InlineData(LayoutMode.Always, "create table t (\n,\na int,, b int,\n)", "CREATE TABLE t (\n    , a int,\n    , b int,\n)")]
-    public void ColumnsAreOnTheirOwnLines(LayoutMode value, string source, string expected)
+    [InlineData(BreakMode.IfLong, "create table t (\na int, b int, primary key (a, b))", "CREATE TABLE t (\n    a int,\n    b int,\n    PRIMARY KEY (a, b)\n)")]
+    [InlineData(BreakMode.IfWritten, "create table t (\na int, b int,\nprimary key (a,\nb))", "CREATE TABLE t (\n    a int,\n    b int,\n    PRIMARY KEY (a, b)\n)")]
+    [InlineData(BreakMode.Always, "create table t (\na int,\n\nb int,\n-- x\nc int, -- y\nd int -- z\n)", "CREATE TABLE t (\n    a int,\n\n    b int,\n    -- x\n    c int, -- y\n    d int -- z\n)")]
+    [InlineData(BreakMode.Always, "create table t (\na int\n-- x\n, b int\n-- y\n)", "CREATE TABLE t (\n    a int\n    -- x\n    , b int\n    -- y\n)")]
+    [InlineData(BreakMode.Always, "create table t ( -- x\na int, /* y */ b int, c int /* z */)", "CREATE TABLE t ( -- x\n    a int,\n    /* y */ b int,\n    c int /* z */\n)")]
+    [InlineData(BreakMode.Always, "create table t (\n,\na int,, b int,\n)", "CREATE TABLE t (\n    , a int,\n    , b int,\n)")]
+    public void ColumnsAreOnTheirOwnLines(BreakMode value, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakListItems = value }));
     }
@@ -94,53 +94,53 @@ public sealed class DefinitionLayoutTests
     }
 
     [Theory]
-    [InlineData(LayoutMode.Always, "create table t (\na int) partition by range (a) (partition p0 values less than (10), partition p1 values less than maxvalue)", "CREATE TABLE t (\n    a int\n) PARTITION BY RANGE (a) (\n    PARTITION p0 VALUES LESS THAN (10),\n    PARTITION p1 VALUES LESS THAN MAXVALUE\n)")]
-    [InlineData(LayoutMode.Preserve, "create table t (\na int) partition by range (a) (partition p0 values less than (10), partition p1 values less than maxvalue)", "CREATE TABLE t (\n    a int\n) PARTITION BY RANGE (a) (\n    PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN MAXVALUE\n)")]
-    [InlineData(LayoutMode.Preserve, "create table t (\na int)\npartition by range (a) (\npartition p0 values less than (10), partition p1 values less than maxvalue)", "CREATE TABLE t (\n    a int\n)\nPARTITION BY RANGE (a) (\n    PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN MAXVALUE\n)")]
-    [InlineData(LayoutMode.Never, "create table t (\na int)\npartition by range (a) (\npartition p0 values less than (10),\npartition p1 values less than maxvalue)", "CREATE TABLE t (\n    a int\n)\nPARTITION BY RANGE (a) (\n    PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN MAXVALUE\n)")]
-    public void PartitionsAreLists(LayoutMode value, string source, string expected)
+    [InlineData(BreakMode.Always, "create table t (\na int) partition by range (a) (partition p0 values less than (10), partition p1 values less than maxvalue)", "CREATE TABLE t (\n    a int\n) PARTITION BY RANGE (a) (\n    PARTITION p0 VALUES LESS THAN (10),\n    PARTITION p1 VALUES LESS THAN MAXVALUE\n)")]
+    [InlineData(BreakMode.IfWritten, "create table t (\na int) partition by range (a) (partition p0 values less than (10), partition p1 values less than maxvalue)", "CREATE TABLE t (\n    a int\n) PARTITION BY RANGE (a) (\n    PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN MAXVALUE\n)")]
+    [InlineData(BreakMode.IfWritten, "create table t (\na int)\npartition by range (a) (\npartition p0 values less than (10), partition p1 values less than maxvalue)", "CREATE TABLE t (\n    a int\n)\nPARTITION BY RANGE (a) (\n    PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN MAXVALUE\n)")]
+    [InlineData(BreakMode.IfLong, "create table t (\na int)\npartition by range (a) (\npartition p0 values less than (10),\npartition p1 values less than maxvalue)", "CREATE TABLE t (\n    a int\n)\nPARTITION BY RANGE (a) (\n    PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN MAXVALUE\n)")]
+    public void PartitionsAreLists(BreakMode value, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakListItems = value }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Always, "create table t like u", "CREATE TABLE t LIKE u")]
-    [InlineData(LayoutMode.Always, "create table t partition of u for values from(1)to(2)", "CREATE TABLE t PARTITION OF u FOR VALUES FROM (1) TO (2)")]
-    [InlineData(LayoutMode.Never, "create table t partition of u\nfor values from(1)\nto(2)", "CREATE TABLE t PARTITION OF u\n    FOR VALUES FROM (1)\n    TO (2)")]
-    [InlineData(LayoutMode.Preserve, "create table t\nlike u", "CREATE TABLE t\n    LIKE u")]
-    [InlineData(LayoutMode.Preserve, "create table t (select 1)", "CREATE TABLE t (SELECT 1)")]
-    [InlineData(LayoutMode.Preserve, "create table t", "CREATE TABLE t")]
-    public void TablesWithoutColumnsAreKept(LayoutMode value, string source, string expected)
+    [InlineData(BreakMode.Always, "create table t like u", "CREATE TABLE t LIKE u")]
+    [InlineData(BreakMode.Always, "create table t partition of u for values from(1)to(2)", "CREATE TABLE t PARTITION OF u FOR VALUES FROM (1) TO (2)")]
+    [InlineData(BreakMode.IfLong, "create table t partition of u\nfor values from(1)\nto(2)", "CREATE TABLE t PARTITION OF u\n    FOR VALUES FROM (1)\n    TO (2)")]
+    [InlineData(BreakMode.IfWritten, "create table t\nlike u", "CREATE TABLE t\n    LIKE u")]
+    [InlineData(BreakMode.IfWritten, "create table t (select 1)", "CREATE TABLE t (SELECT 1)")]
+    [InlineData(BreakMode.IfWritten, "create table t", "CREATE TABLE t")]
+    public void TablesWithoutColumnsAreKept(BreakMode value, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakStatements = value }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Preserve, "create table t as select a,b from u", "CREATE TABLE t AS SELECT a, b FROM u")]
-    [InlineData(LayoutMode.Preserve, "create table t as\nselect a,b from u with no data", "CREATE TABLE t AS\nSELECT\n    a,\n    b\nFROM u\nWITH NO DATA")]
-    [InlineData(LayoutMode.Preserve, "create table t(a int,\nb int)as select a,b from u", "CREATE TABLE t (\n    a int,\n    b int\n) AS\nSELECT\n    a,\n    b\nFROM u")]
-    [InlineData(LayoutMode.Never, "create table t(a int,\nb int)\nas\nselect a,b\nfrom u", "CREATE TABLE t (a int, b int) AS SELECT a, b FROM u")]
-    [InlineData(LayoutMode.Always, "create table t(a int, b int)as select a,b from u", "CREATE TABLE t (\n    a int,\n    b int\n) AS\nSELECT\n    a,\n    b\nFROM u")]
-    [InlineData(LayoutMode.Always, "create table t(a int, b int)with(x=1)as(select a,b from u)", "CREATE TABLE t (\n    a int,\n    b int\n) WITH (x = 1) AS\n(\n    SELECT\n        a,\n        b\n    FROM u\n)")]
-    public void TablesWithQueriesAreBroken(LayoutMode value, string source, string expected)
+    [InlineData(BreakMode.IfWritten, "create table t as select a,b from u", "CREATE TABLE t AS SELECT a, b FROM u")]
+    [InlineData(BreakMode.IfWritten, "create table t as\nselect a,b from u with no data", "CREATE TABLE t AS\nSELECT\n    a,\n    b\nFROM u\nWITH NO DATA")]
+    [InlineData(BreakMode.IfWritten, "create table t(a int,\nb int)as select a,b from u", "CREATE TABLE t (\n    a int,\n    b int\n) AS\nSELECT\n    a,\n    b\nFROM u")]
+    [InlineData(BreakMode.IfLong, "create table t(a int,\nb int)\nas\nselect a,b\nfrom u", "CREATE TABLE t (a int, b int) AS SELECT a, b FROM u")]
+    [InlineData(BreakMode.Always, "create table t(a int, b int)as select a,b from u", "CREATE TABLE t (\n    a int,\n    b int\n) AS\nSELECT\n    a,\n    b\nFROM u")]
+    [InlineData(BreakMode.Always, "create table t(a int, b int)with(x=1)as(select a,b from u)", "CREATE TABLE t (\n    a int,\n    b int\n) WITH (x = 1) AS\n(\n    SELECT\n        a,\n        b\n    FROM u\n)")]
+    public void TablesWithQueriesAreBroken(BreakMode value, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakStatements = value }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Never, "create view v as\nselect a\nfrom t", "CREATE VIEW v AS SELECT a FROM t")]
-    [InlineData(LayoutMode.Preserve, "create view v as select a from t", "CREATE VIEW v AS SELECT a FROM t")]
-    [InlineData(LayoutMode.Preserve, "create view v as\nselect a from t", "CREATE VIEW v AS\nSELECT a\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "create\nor replace view v as select a from t", "CREATE OR REPLACE VIEW v AS\nSELECT a\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "create view v\n(a, b)\nas\nselect a, b from t", "CREATE VIEW v (a, b) AS\nSELECT\n    a,\n    b\nFROM t")]
-    [InlineData(LayoutMode.Preserve, "create view v(\na,\nb) as\nselect a, b from t", "CREATE VIEW v(a, b) AS\nSELECT\n    a,\n    b\nFROM t")]
-    [InlineData(LayoutMode.Always, "create view v as select a from t", "CREATE VIEW v AS\nSELECT a\nFROM t")]
-    [InlineData(LayoutMode.Always, "create or replace view v as with u as (select 1) select a from u", "CREATE OR REPLACE VIEW v AS\nWITH u AS (\n    SELECT 1\n)\nSELECT a\nFROM u")]
-    [InlineData(LayoutMode.Always, "create view v as values (1), (2)", "CREATE VIEW v AS\nVALUES\n    (1),\n    (2)")]
-    [InlineData(LayoutMode.Always, "create view v as (select a from t)", "CREATE VIEW v AS\n(\n    SELECT a\n    FROM t\n)")]
-    [InlineData(LayoutMode.Always, "create view v as select a from t union all select b from u", "CREATE VIEW v AS\nSELECT a\nFROM t\nUNION ALL\nSELECT b\nFROM u")]
-    [InlineData(LayoutMode.Always, "create materialized view if not exists v with (x = 1) as select a from t", "CREATE MATERIALIZED VIEW IF NOT EXISTS v WITH (x = 1) AS\nSELECT a\nFROM t")]
-    public void ViewsFollowBreakStatements(LayoutMode value, string source, string expected)
+    [InlineData(BreakMode.IfLong, "create view v as\nselect a\nfrom t", "CREATE VIEW v AS SELECT a FROM t")]
+    [InlineData(BreakMode.IfWritten, "create view v as select a from t", "CREATE VIEW v AS SELECT a FROM t")]
+    [InlineData(BreakMode.IfWritten, "create view v as\nselect a from t", "CREATE VIEW v AS\nSELECT a\nFROM t")]
+    [InlineData(BreakMode.IfWritten, "create\nor replace view v as select a from t", "CREATE OR REPLACE VIEW v AS\nSELECT a\nFROM t")]
+    [InlineData(BreakMode.IfWritten, "create view v\n(a, b)\nas\nselect a, b from t", "CREATE VIEW v (a, b) AS\nSELECT\n    a,\n    b\nFROM t")]
+    [InlineData(BreakMode.IfWritten, "create view v(\na,\nb) as\nselect a, b from t", "CREATE VIEW v(a, b) AS\nSELECT\n    a,\n    b\nFROM t")]
+    [InlineData(BreakMode.Always, "create view v as select a from t", "CREATE VIEW v AS\nSELECT a\nFROM t")]
+    [InlineData(BreakMode.Always, "create or replace view v as with u as (select 1) select a from u", "CREATE OR REPLACE VIEW v AS\nWITH u AS (\n    SELECT 1\n)\nSELECT a\nFROM u")]
+    [InlineData(BreakMode.Always, "create view v as values (1), (2)", "CREATE VIEW v AS\nVALUES\n    (1),\n    (2)")]
+    [InlineData(BreakMode.Always, "create view v as (select a from t)", "CREATE VIEW v AS\n(\n    SELECT a\n    FROM t\n)")]
+    [InlineData(BreakMode.Always, "create view v as select a from t union all select b from u", "CREATE VIEW v AS\nSELECT a\nFROM t\nUNION ALL\nSELECT b\nFROM u")]
+    [InlineData(BreakMode.Always, "create materialized view if not exists v with (x = 1) as select a from t", "CREATE MATERIALIZED VIEW IF NOT EXISTS v WITH (x = 1) AS\nSELECT a\nFROM t")]
+    public void ViewsFollowBreakStatements(BreakMode value, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakStatements = value }));
     }
@@ -174,16 +174,16 @@ public sealed class DefinitionLayoutTests
     }
 
     [Theory]
-    [InlineData(LayoutMode.Never, "create index i on t(a,b)", "CREATE INDEX i ON t(a, b)")]
-    [InlineData(LayoutMode.Never, "create index i\non t(a,b)\nwhere c=1", "CREATE INDEX i\n    ON t(a, b)\n    WHERE c = 1")]
-    [InlineData(LayoutMode.Preserve, "create index i on t (a) where c = 1", "CREATE INDEX i ON t (a) WHERE c = 1")]
-    [InlineData(LayoutMode.Preserve, "create index i on t (a)\nwhere c = 1\nand d = 2", "CREATE INDEX i ON t (a)\n    WHERE c = 1\n    AND d = 2")]
-    [InlineData(LayoutMode.Preserve, "create unique index if not exists i\non t using btree (a desc nulls last)\ninclude (b)\nwith (fillfactor = 80)", "CREATE UNIQUE INDEX IF NOT EXISTS i\n    ON t USING btree (a DESC NULLS LAST)\n    INCLUDE (b)\n    WITH (fillfactor = 80)")]
-    [InlineData(LayoutMode.Preserve, "create index i on t (\na,\nb)", "CREATE INDEX i ON t (a, b)")]
-    [InlineData(LayoutMode.Always, "create index i on t (a) where c = 1", "CREATE INDEX i ON t (a) WHERE c = 1")]
-    [InlineData(LayoutMode.Always, "create index i\n-- x\non t (a) -- y\nwhere c = 1", "CREATE INDEX i\n    -- x\n    ON t (a) -- y\n    WHERE c = 1")]
-    [InlineData(LayoutMode.Always, "create\nindex i on t (a)", "CREATE\n    INDEX i ON t (a)")]
-    public void BreaksInIndexesAreKept(LayoutMode value, string source, string expected)
+    [InlineData(BreakMode.IfLong, "create index i on t(a,b)", "CREATE INDEX i ON t(a, b)")]
+    [InlineData(BreakMode.IfLong, "create index i\non t(a,b)\nwhere c=1", "CREATE INDEX i\n    ON t(a, b)\n    WHERE c = 1")]
+    [InlineData(BreakMode.IfWritten, "create index i on t (a) where c = 1", "CREATE INDEX i ON t (a) WHERE c = 1")]
+    [InlineData(BreakMode.IfWritten, "create index i on t (a)\nwhere c = 1\nand d = 2", "CREATE INDEX i ON t (a)\n    WHERE c = 1\n    AND d = 2")]
+    [InlineData(BreakMode.IfWritten, "create unique index if not exists i\non t using btree (a desc nulls last)\ninclude (b)\nwith (fillfactor = 80)", "CREATE UNIQUE INDEX IF NOT EXISTS i\n    ON t USING btree (a DESC NULLS LAST)\n    INCLUDE (b)\n    WITH (fillfactor = 80)")]
+    [InlineData(BreakMode.IfWritten, "create index i on t (\na,\nb)", "CREATE INDEX i ON t (a, b)")]
+    [InlineData(BreakMode.Always, "create index i on t (a) where c = 1", "CREATE INDEX i ON t (a) WHERE c = 1")]
+    [InlineData(BreakMode.Always, "create index i\n-- x\non t (a) -- y\nwhere c = 1", "CREATE INDEX i\n    -- x\n    ON t (a) -- y\n    WHERE c = 1")]
+    [InlineData(BreakMode.Always, "create\nindex i on t (a)", "CREATE\n    INDEX i ON t (a)")]
+    public void BreaksInIndexesAreKept(BreakMode value, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakStatements = value }));
     }

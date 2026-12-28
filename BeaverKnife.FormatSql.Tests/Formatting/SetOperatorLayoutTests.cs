@@ -20,14 +20,12 @@ public sealed class SetOperatorLayoutTests
     }
 
     [Theory]
-    [InlineData(LayoutMode.Always, "(SELECT a FROM t) UNION (SELECT b FROM u)\nORDER BY a", "(\n    SELECT a\n    FROM t\n)\nUNION\n(\n    SELECT b\n    FROM u\n)\nORDER BY a")]
-    [InlineData(LayoutMode.Always, "SELECT a FROM t\nUNION ALL (SELECT b FROM u LIMIT 1) UNION SELECT c", "SELECT a\nFROM t\nUNION ALL\n(\n    SELECT b\n    FROM u\n    LIMIT 1\n)\nUNION\nSELECT c")]
-    [InlineData(LayoutMode.Always, "((SELECT a FROM t\n))", "(\n    (\n        SELECT a\n        FROM t\n    )\n)")]
-    [InlineData(LayoutMode.Never, "(SELECT a FROM t)\nUNION (SELECT b FROM u)", "(SELECT a FROM t)\nUNION\n(SELECT b FROM u)")]
-    [InlineData(LayoutMode.Multiline, "(SELECT a FROM t)\nUNION (SELECT b FROM u)", "(\n    SELECT a\n    FROM t\n)\nUNION\n(\n    SELECT b\n    FROM u\n)")]
-    [InlineData(LayoutMode.Multiline, "SELECT a FROM ((SELECT b FROM t) UNION (SELECT c FROM u)) v\nORDER BY a", "SELECT a\nFROM (\n    (\n        SELECT b\n        FROM t\n    )\n    UNION\n    (\n        SELECT c\n        FROM u\n    )\n) v\nORDER BY a")]
-    [InlineData(LayoutMode.Preserve, "(SELECT a FROM t)\nUNION (SELECT b\nFROM u)", "(SELECT a FROM t)\nUNION\n(\n    SELECT b\n    FROM u\n)")]
-    public void ParenthesizedQueriesAreBroken(LayoutMode mode, string source, string expected)
+    [InlineData(BreakMode.Always, "(SELECT a FROM t) UNION (SELECT b FROM u)\nORDER BY a", "(\n    SELECT a\n    FROM t\n)\nUNION\n(\n    SELECT b\n    FROM u\n)\nORDER BY a")]
+    [InlineData(BreakMode.Always, "SELECT a FROM t\nUNION ALL (SELECT b FROM u LIMIT 1) UNION SELECT c", "SELECT a\nFROM t\nUNION ALL\n(\n    SELECT b\n    FROM u\n    LIMIT 1\n)\nUNION\nSELECT c")]
+    [InlineData(BreakMode.Always, "((SELECT a FROM t\n))", "(\n    (\n        SELECT a\n        FROM t\n    )\n)")]
+    [InlineData(BreakMode.IfLong, "(SELECT a FROM t)\nUNION (SELECT b FROM u)", "(SELECT a FROM t)\nUNION\n(SELECT b FROM u)")]
+    [InlineData(BreakMode.IfWritten, "(SELECT a FROM t)\nUNION (SELECT b\nFROM u)", "(SELECT a FROM t)\nUNION\n(\n    SELECT b\n    FROM u\n)")]
+    public void ParenthesizedQueriesAreBroken(BreakMode mode, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakSubqueries = mode }));
     }

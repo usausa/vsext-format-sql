@@ -41,14 +41,14 @@ internal readonly ref struct BreakRules
         var start = nodes.FindHead(statement.Start, statement.End);
         var end = nodes.FindTail(start, statement.End);
         return IsStatementSplit(start, end, clauses[^1].Kind) ||
-            (!IsRowInsert(clauses, start, end) && new LineLength(nesting.Source, options, tokens, spacing).IsExceeded(SqlTokens.SkipComments(tokens, start), spacing.EndsLine(end - 1) ? end : SkipSemicolon(end), 0));
+            new LineLength(nesting.Source, options, tokens, spacing).IsExceeded(SqlTokens.SkipComments(tokens, start), spacing.EndsLine(end - 1) ? end : SkipSemicolon(end), 0);
     }
 
     public bool IsStatementSplit(int start, int end, SqlClauseKind kind)
     {
-        var mode = kind == SqlClauseKind.Definition ? LayoutMode.Preserve : options.BreakStatements;
+        var mode = kind == SqlClauseKind.Definition ? BreakMode.IfWritten : options.BreakStatements;
         var first = nodes.Read(start).Main;
-        var hasBreak = (mode == LayoutMode.Always) || places[start].HasFlag(BreakPlaces.Statement);
+        var hasBreak = (mode == BreakMode.Always) || places[start].HasFlag(BreakPlaces.Statement);
         for (var i = start; i < end; i++)
         {
             if ((placements[i] == CommentPlacement.OwnLine) || ((i + 1 < end) && spacing.EndsLine(i)))
@@ -56,29 +56,10 @@ internal readonly ref struct BreakRules
                 return true;
             }
 
-            hasBreak |= ((mode == LayoutMode.Preserve) || (kind == SqlClauseKind.Table)) && (i > first) && (tokens[i].LineBreaks > 0);
+            hasBreak |= ((mode == BreakMode.IfWritten) || (kind == SqlClauseKind.Table)) && (i > first) && (tokens[i].LineBreaks > 0);
         }
 
-        return hasBreak || ((mode == LayoutMode.Never) && HasMultiLineGroup(start, end));
-    }
-
-    public bool IsRowInsert(ReadOnlySpan<SqlClause> clauses, int start, int end)
-    {
-        var first = nodes.Read(start).Main;
-        if ((SqlTokens.GetKeyword(tokens, SqlTokens.FindCode(tokens, first)) != SqlKeyword.Insert) || SqlTokens.HasLineBreak(tokens[(first + 1)..end]))
-        {
-            return false;
-        }
-
-        foreach (var clause in clauses)
-        {
-            if (clause.Kind == SqlClauseKind.Values)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return hasBreak || ((mode == BreakMode.IfLong) && HasMultiLineGroup(start, end));
     }
 
     public bool HasMultiLineGroup(int start, int end)
@@ -99,16 +80,16 @@ internal readonly ref struct BreakRules
     public BodyBreaks ReadContent(int open)
     {
         var start = nodes.FindBody(open);
-        return ReadBody(start, nodes.FindTail(start, nesting.GetPartner(open)!.Value), true);
+        return ReadBody(start, nodes.FindTail(start, nodes.FindStart(nesting.GetPartner(open)!.Value)), true, options.BreakConditions, false, true);
     }
 
     public BodyBreaks ReadBody(int start, int end, bool isCondition) => ReadBody(start, end, isCondition, isCondition ? options.BreakConditions : options.BreakListItems, false, false);
 
-    public BodyBreaks ReadInsertList(int start, int end) => ReadBody(start, end, false, options.BreakInsertLists == LayoutMode.Always ? LayoutMode.Always : options.BreakListItems, false, false);
+    public BodyBreaks ReadInsertList(int start, int end) => ReadBody(start, end, false, BreakMode.Always, false, false);
 
-    public BodyBreaks ReadMatch(int start, int end, bool hasThen) => ReadBody(start, end, true, options.BreakConditions == LayoutMode.Preserve ? LayoutMode.Preserve : LayoutMode.Never, true, hasThen);
+    public BodyBreaks ReadMatch(int start, int end, bool hasThen) => ReadBody(start, end, true, options.BreakConditions == BreakMode.IfWritten ? BreakMode.IfWritten : BreakMode.IfLong, true, hasThen);
 
-    private BodyBreaks ReadBody(int start, int end, bool isCondition, LayoutMode mode, bool isInside, bool isFollowed)
+    private BodyBreaks ReadBody(int start, int end, bool isCondition, BreakMode mode, bool isInside, bool isFollowed)
     {
         var operators = default(LogicalOperatorReader);
         var mustBreak = false;
@@ -156,8 +137,8 @@ internal readonly ref struct BreakRules
 
         var isSplit = hasSeparator && (places[start].HasFlag(isCondition ? BreakPlaces.Condition : BreakPlaces.List) || mode switch
         {
-            LayoutMode.Always => true,
-            LayoutMode.Preserve => hasSeparatorBreak || (isInside && hasMultiLineGroup),
+            BreakMode.Always => true,
+            BreakMode.IfWritten => hasSeparatorBreak || (isInside && hasMultiLineGroup),
             _ => hasMultiLineGroup
         });
         return new BodyBreaks(hasSeparator, isSplit, isSplit || mustBreak || hasBreak, mustBreak);
@@ -184,63 +165,17 @@ internal readonly ref struct BreakRules
             return first.HasFlag(GroupTraits.Below);
         }
 
-        return options.BreakClauseBodies switch
+        return options.ClauseBodyPosition switch
         {
-            LayoutMode.Always => breaks.IsMultiLine || (kind != SqlClauseKind.From) || !first.HasFlag(GroupTraits.Parenthesis),
-            LayoutMode.Preserve => nodes.HasLineBreak(nodes.Read(start)),
-            LayoutMode.Multiline => breaks.IsMultiLine,
+            BodyPosition.NextLine => breaks.IsMultiLine || (kind != SqlClauseKind.From) || !first.HasFlag(GroupTraits.Parenthesis),
+            BodyPosition.IfMultiline => breaks.IsMultiLine,
             _ => false
         };
     }
 
-    public bool IsLimitBroken(int index) => IsBelow(options.BreakLimits, index);
+    public bool IsTableBelow(int start) => groups[SqlTokens.FindCode(tokens, start)].HasFlag(GroupTraits.Below);
 
-    public bool IsBelow(LayoutMode mode, int index) =>
-        (mode == LayoutMode.Always) || ((mode == LayoutMode.Preserve) && nodes.HasLineBreak(nodes.Read(index)));
-
-    public bool IsTableBelow(int start)
-    {
-        var table = groups[SqlTokens.FindCode(tokens, start)];
-        if (table.HasFlag(GroupTraits.Subquery))
-        {
-            return table.HasFlag(GroupTraits.Below);
-        }
-
-        return options.BreakJoinTables switch
-        {
-            LayoutMode.Always => !table.HasFlag(GroupTraits.Parenthesis),
-            LayoutMode.Preserve => nodes.HasLineBreak(nodes.Read(start)),
-            _ => false
-        };
-    }
-
-    public bool IsColumnListBelow(LayoutNode node, bool isBehindTable)
-    {
-        if (!roles[node.Main].HasFlag(SqlTokenRoles.ColumnList))
-        {
-            return false;
-        }
-
-        var isMultiLine = groups[node.Main].HasFlag(GroupTraits.MultiLine);
-        return options.BreakInsertColumns switch
-        {
-            LayoutMode.Always => isBehindTable && (!isMultiLine || (node.Start < node.Main)),
-            LayoutMode.Preserve => !isMultiLine && !places[node.Main].HasFlag(BreakPlaces.ColumnList) && nodes.HasLineBreak(node),
-            _ => false
-        };
-    }
-
-    public LayoutMode GetValuesMode()
-    {
-        if ((options.BreakInsertTables == LayoutMode.Always) || (options.BreakInsertColumns == LayoutMode.Always))
-        {
-            return LayoutMode.Always;
-        }
-
-        return (options.BreakInsertTables == LayoutMode.Preserve) || (options.BreakInsertColumns == LayoutMode.Preserve) ? LayoutMode.Preserve : LayoutMode.Never;
-    }
-
-    public bool IsJoinBroken(int on, int first, BodyBreaks breaks, BodyBreaks content)
+    public bool IsJoinBroken(int on, int end, int first, BodyBreaks breaks)
     {
         if (places[on].HasFlag(BreakPlaces.Join))
         {
@@ -258,9 +193,9 @@ internal readonly ref struct BreakRules
         var last = isUsing || (!isTrailing && LogicalOperatorReader.IsLogical(tokens[first].Keyword)) ? condition : first;
         return options.BreakJoinConditions switch
         {
-            LayoutMode.Always => true,
-            LayoutMode.Preserve => nodes.HasLineBreak(on, last + 1) || (isTrailing && groups[first].HasFlag(GroupTraits.JoinCondition) && nodes.HasLineBreak(nodes.Read(nodes.FindContent(first)))),
-            LayoutMode.Multiline => breaks.IsMultiLine || (groups[first].HasFlag(GroupTraits.MultiLine) && content.IsMultiLine),
+            BreakMode.Always => true,
+            BreakMode.IfWritten => nodes.HasLineBreak(on, last + 1),
+            BreakMode.IfMultiline => breaks.IsMultiLine || HasMultiLineGroup(on, end),
             _ => false
         };
     }

@@ -7,32 +7,56 @@ internal ref partial struct StatementLayout
 {
     private void WriteGroup(int open)
     {
-        var level = lineLevel;
-        var end = nodes.FindStart(nesting.GetPartner(open)!.Value);
-        var body = WriteGroupHead(open, end, level);
-        if (groups[open].HasFlag(GroupTraits.JoinCondition))
+        if (groups[open].HasFlag(GroupTraits.Hanging))
         {
-            IsLineStart = true;
-            WriteParenthesis(open, body, end, level + 1);
-        }
-        else
-        {
-            EndLine(body);
-            contents.Add(new LayoutContent(open, body, end, IsContentIndented(open) ? level + 1 : level));
+            WriteHanging(open);
+            return;
         }
 
+        var indent = groupIndent;
+        var end = nodes.FindStart(nesting.GetPartner(open)!.Value);
+        var body = WriteGroupHead(open, end, indent);
+        EndLine(body);
+        contents.Add(new LayoutContent(open, body, end, IsContentIndented(open) ? indent + indentWidth : indent));
         IsLineStart = true;
-        WriteStart(end, IsCloseInside(open) ? level + 1 : level);
+        WriteStart(end, IsCloseInside(open) ? indent + indentWidth : indent);
+        groupIndent = indent;
+    }
+
+    private void WriteHanging(int open)
+    {
+        var indent = groupIndent;
+        var end = nodes.FindStart(nesting.GetPartner(open)!.Value);
+        var breaks = rules.ReadContent(open);
+        var body = WriteLead(nodes.FindContent(open), end, indent);
+        IsLineStart |= (options.ParenthesisContentPosition == LinePosition.NextLine) || IsOwnLine(nodes.Read(body));
+        var contentIndent = IsLineStart ? indent + indentWidth : GetHangingIndent(open, breaks.HasSeparator);
+        groupIndent = contentIndent;
+        var conditionPlace = GetPlace(BreakPlaces.Condition, body, breaks);
+        WriteCondition(body, end, contentIndent, breaks.IsSplit, false, conditionPlace, conditionPlace);
+        IsLineStart |= options.ParenthesisClosePosition == LinePosition.NextLine;
+        WriteStart(end, indent);
+        groupIndent = indent;
+    }
+
+    private readonly int GetHangingIndent(int open, bool hasSeparator)
+    {
+        if (!hasSeparator)
+        {
+            return groupIndent;
+        }
+
+        return options.AlignParenthesisContent && (lineStart is { } start) && (lineLength.FindColumn(start, open + 1, lineIndent) is { } column) ? column : groupIndent + indentWidth;
     }
 
     private readonly bool IsContentIndented(int open) => options.IndentWithQueries || !groups[open].HasFlag(GroupTraits.CommonTable);
 
-    private int WriteGroupHead(int open, int end, int level)
+    private int WriteGroupHead(int open, int end, int indent)
     {
         var body = nodes.FindContent(open);
         if (!groups[open].HasFlag(GroupTraits.Case))
         {
-            return WriteLead(body, end, level);
+            return WriteLead(body, end, indent);
         }
 
         var branch = body;
@@ -41,13 +65,13 @@ internal ref partial struct StatementLayout
             branch = nodes.Read(branch).End;
         }
 
-        WriteCase(body, branch, level + 1);
+        WriteCase(body, branch, indent + indentWidth);
         return branch;
     }
 
     private readonly bool IsBranch(int index) => tokens[index].Keyword is SqlKeyword.When or SqlKeyword.Else;
 
-    private void WriteCase(int body, int end, int level)
+    private void WriteCase(int body, int end, int indent)
     {
         var isLeading = options.LogicalOperatorPosition == TokenPosition.Leading;
         var operators = default(LogicalOperatorReader);
@@ -62,7 +86,7 @@ internal ref partial struct StatementLayout
             if (IsOwnLine(node))
             {
                 var next = FindNextCode(index);
-                WriteOwnLine(node, (next >= end) || IsBranch(next) ? level : level + 1);
+                WriteOwnLine(node, (next >= end) || IsBranch(next) ? indent : indent + indentWidth);
                 continue;
             }
 
@@ -79,7 +103,7 @@ internal ref partial struct StatementLayout
             var isSplit = isCondition && (conditionPlace.Kind == BreakPlaces.None);
             IsLineStart |= isBranch || (isSplit ? isOperator && isLeading && IsBeforeItem(index, end) : isBehindOperator && nodes.HasLineBreak(node));
             var isFirst = IsLineStart;
-            WriteItem(node, isBranch ? level : level + 1, isJoined || (isSplit && (isOperator || isBehindOperator)), false, isOperator || isBehindOperator ? conditionPlace : default);
+            WriteItem(node, isBranch ? indent : indent + indentWidth, isJoined || (isSplit && (isOperator || isBehindOperator)), false, isOperator || isBehindOperator ? conditionPlace : default);
             if (tokens[node.Main].IsComment)
             {
                 continue;
@@ -89,23 +113,23 @@ internal ref partial struct StatementLayout
             isBehindOperator = isOperator;
             if (isOperator && isSplit && !isFirst)
             {
-                index = WriteLead(index, end, level + 1);
+                index = WriteLead(index, end, indent + indentWidth);
                 IsLineStart = true;
             }
         }
     }
 
-    private void WriteParenthesis(int open, int body, int end, int level)
+    private void WriteParenthesis(int open, int body, int end, int indent)
     {
         if (queries.Find(open) is { } query)
         {
-            WriteClauses(queries.GetClauses(query), body, end, level);
+            WriteClauses(queries.GetClauses(query), body, end, indent);
             return;
         }
 
         if (groups[open].HasFlag(GroupTraits.TableColumns))
         {
-            WriteList(body, end, level, true, KeptBreaks.InsideItems, default);
+            WriteList(body, end, indent, true, KeptBreaks.InsideItems, default);
             return;
         }
 
@@ -114,7 +138,7 @@ internal ref partial struct StatementLayout
         {
             if (IsWindowWord(i))
             {
-                WriteWindow(body, end, level);
+                WriteWindow(body, end, indent);
                 return;
             }
 
@@ -123,7 +147,7 @@ internal ref partial struct StatementLayout
 
         var tail = nodes.FindTail(body, end);
         var isList = hasComma && groups[open].HasFlag(GroupTraits.InsertList);
-        WriteItems(body, end, level, isList ? rules.ReadInsertList(body, tail) : rules.ReadBody(body, tail, !hasComma), !hasComma);
+        WriteItems(body, end, indent, isList ? rules.ReadInsertList(body, tail) : rules.ReadBody(body, tail, !hasComma), !hasComma);
     }
 
     private readonly bool IsWindowWord(int index) => roles[index].HasFlag(SqlTokenRoles.Keyword) && tokens[index].Keyword switch
@@ -133,7 +157,7 @@ internal ref partial struct StatementLayout
         _ => false
     };
 
-    private void WriteWindow(int body, int end, int level)
+    private void WriteWindow(int body, int end, int indent)
     {
         var isItemStart = true;
         for (var index = body; index < end;)
@@ -144,15 +168,15 @@ internal ref partial struct StatementLayout
             {
                 isItemStart |= IsDirective(node);
                 var next = FindNextCode(index);
-                WriteOwnLine(node, isItemStart || (next >= end) || IsWindowWord(next) ? level : level + 1);
+                WriteOwnLine(node, isItemStart || (next >= end) || IsWindowWord(next) ? indent : indent + indentWidth);
                 continue;
             }
 
             var isWord = IsWindowWord(node.Main);
             var isBelow = !isWord && !IsLineStart && groups[node.Main].HasFlag(GroupTraits.Below);
-            var itemLevel = isItemStart || isWord ? level : level + 1;
+            var itemIndent = isItemStart || isWord ? indent : indent + indentWidth;
             IsLineStart |= isWord || isBelow;
-            Write(node, isBelow ? lineLevel + 1 : itemLevel);
+            Write(node, isBelow ? groupIndent + indentWidth : itemIndent);
             isItemStart &= tokens[node.Main].IsComment;
         }
     }

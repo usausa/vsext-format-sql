@@ -13,8 +13,7 @@ internal enum BreakPlaces
     Case = 64,
     Line = 128,
     Statement = 256,
-    ColumnList = 512,
+    Insert = 512,
     Values = 1024,
-    Below = 2048,
-    Definition = 4096
+    Definition = 2048
 }

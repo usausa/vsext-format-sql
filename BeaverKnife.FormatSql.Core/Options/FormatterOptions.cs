@@ -36,37 +36,43 @@ public sealed record FormatterOptions
 
     public IReadOnlyList<string> IgnoredKeywords { get; init; } = [];
 
-    public LayoutMode BreakStatements { get; init; } = LayoutMode.Preserve;
+    public BreakMode BreakStatements { get; init; } = BreakMode.IfWritten;
 
-    public LayoutMode BreakSubqueries { get; init; } = LayoutMode.Always;
+    public BreakMode BreakListItems { get; init; } = BreakMode.Always;
 
-    public LayoutMode BreakBeforeSubqueries { get; init; } = LayoutMode.Never;
+    public BreakMode BreakConditions { get; init; } = BreakMode.Always;
 
-    public LayoutMode BreakParentheses { get; init; } = LayoutMode.Never;
+    public BreakMode BreakJoinConditions { get; init; } = BreakMode.IfMultiline;
 
-    public LayoutMode BreakCase { get; init; } = LayoutMode.Always;
+    public BreakMode BreakSubqueries { get; init; } = BreakMode.Always;
 
-    public LayoutMode BreakBeforeCase { get; init; } = LayoutMode.Never;
+    public BreakMode BreakCase { get; init; } = BreakMode.Always;
 
-    public LayoutMode BreakClauseBodies { get; init; } = LayoutMode.Multiline;
+    public BreakMode BreakParentheses { get; init; } = BreakMode.IfLong;
 
-    public LayoutMode BreakListItems { get; init; } = LayoutMode.Always;
+    public BreakMode BreakInsertLists { get; init; } = BreakMode.IfLong;
 
-    public LayoutMode BreakConditions { get; init; } = LayoutMode.Always;
+    public BreakMode BreakDirectives { get; init; } = BreakMode.Always;
 
-    public LayoutMode BreakJoinTables { get; init; } = LayoutMode.Never;
+    public BodyPosition ClauseBodyPosition { get; init; } = BodyPosition.IfMultiline;
 
-    public LayoutMode BreakJoinConditions { get; init; } = LayoutMode.Multiline;
+    public LinePosition LimitValuePosition { get; init; } = LinePosition.SameLine;
 
-    public LayoutMode BreakLimits { get; init; } = LayoutMode.Never;
+    public LinePosition ParenthesisContentPosition { get; init; } = LinePosition.NextLine;
 
-    public LayoutMode BreakInsertTables { get; init; } = LayoutMode.Never;
+    public LinePosition ParenthesisClosePosition { get; init; } = LinePosition.NextLine;
 
-    public LayoutMode BreakInsertColumns { get; init; } = LayoutMode.Never;
+    public LinePosition InsertColumnsPosition { get; init; } = LinePosition.SameLine;
 
-    public LayoutMode BreakInsertLists { get; init; } = LayoutMode.Never;
+    public LinePosition InsertValuesPosition { get; init; } = LinePosition.SameLine;
 
-    public LayoutMode BreakWithNames { get; init; } = LayoutMode.Never;
+    public LinePosition WithNamePosition { get; init; } = LinePosition.SameLine;
+
+    public LinePosition SubqueryOpenPosition { get; init; } = LinePosition.SameLine;
+
+    public LinePosition CasePosition { get; init; } = LinePosition.SameLine;
+
+    public ClosePosition DerivedTableClosePosition { get; init; } = ClosePosition.Outer;
 
     public TokenPosition CommaPosition { get; init; } = TokenPosition.Trailing;
 
@@ -74,17 +80,15 @@ public sealed record FormatterOptions
 
     public TokenPosition JoinOnPosition { get; init; } = TokenPosition.Leading;
 
-    public ClosePosition DerivedTableClosePosition { get; init; } = ClosePosition.Outer;
+    public bool AlignColumnDefinitions { get; init; }
+
+    public bool AlignParenthesisContent { get; init; }
 
     public bool IndentJoins { get; init; }
 
     public bool IndentWithNames { get; init; } = true;
 
     public bool IndentWithQueries { get; init; } = true;
-
-    public LayoutMode AlignColumnDefinitions { get; init; } = LayoutMode.Never;
-
-    public LayoutMode BreakDirectives { get; init; } = LayoutMode.Always;
 
     public bool IndentDirectives { get; init; }
 }

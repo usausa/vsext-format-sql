@@ -8,7 +8,7 @@ internal enum GroupTraits
     Case = 2,
     Subquery = 4,
     DerivedTable = 8,
-    JoinCondition = 16,
+    Condition = 16,
     MultiLine = 32,
     Below = 64,
     Breakable = 128,
@@ -16,5 +16,7 @@ internal enum GroupTraits
     CommonTable = 512,
     InsertList = 1024,
     InsertRow = 2048,
-    TableColumns = 4096
+    TableColumns = 4096,
+    Hanging = 8192,
+    Container = 16384
 }

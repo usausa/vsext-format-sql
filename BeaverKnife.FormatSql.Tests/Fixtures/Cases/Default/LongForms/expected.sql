@@ -1,4 +1,26 @@
-INSERT INTO Users (Id, Name, Kind, Status, Price, Rank, CreatedAt, UpdatedAt, Remarks, Deleted) VALUES (1, 'A', 'A', 1, 100, 1, current_timestamp, current_timestamp, '', 0);
+INSERT INTO Users (
+    Id,
+    Name,
+    Kind,
+    Status,
+    Price,
+    Rank,
+    CreatedAt,
+    UpdatedAt,
+    Remarks,
+    Deleted
+) VALUES (
+    1,
+    'A',
+    'A',
+    1,
+    100,
+    1,
+    current_timestamp,
+    current_timestamp,
+    '',
+    0
+);
 INSERT INTO Users (Id, Name, Kind, Status, Price, Rank, CreatedAt, UpdatedAt)
 SELECT
     Id,
@@ -10,7 +32,12 @@ SELECT
     CreatedAt,
     UpdatedAt
 FROM Members;
-INSERT INTO Users (Id, Name, Kind) VALUES (1, 'A', 1) ON CONFLICT (Id) DO UPDATE SET Name = excluded.Name, Kind = excluded.Kind, UpdatedAt = current_timestamp;
+INSERT INTO Users (Id, Name, Kind)
+VALUES (1, 'A', 1)
+ON CONFLICT (Id) DO UPDATE SET
+    Name = excluded.Name,
+    Kind = excluded.Kind,
+    UpdatedAt = current_timestamp;
 MERGE INTO Users u
 USING Members m
     ON u.Id = m.Id

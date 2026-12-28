@@ -41,7 +41,7 @@ public sealed class CommentLayoutTests
     [InlineData("SELECT 'a\n  b'   /* c\n         d */", "SELECT 'a\n  b' /* c\n       d */")]
     public void InlineCommentLinesMoveWithComment(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakStatements = LayoutMode.Preserve }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakStatements = BreakMode.IfWritten }));
     }
 
     [Theory]

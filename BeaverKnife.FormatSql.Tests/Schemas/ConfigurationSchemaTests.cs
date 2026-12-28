@@ -9,7 +9,7 @@ public sealed class ConfigurationSchemaTests
 {
     private static readonly string[] Values =
     [
-        "\"preserve\"", "\"always\"", "\"never\"", "\"multiline\"", "\"upper\"", "\"lower\"", "\"leading\"", "\"trailing\"", "\"outer\"", "\"inner\"",
+        "\"preserve\"", "\"always\"", "\"ifWritten\"", "\"ifMultiple\"", "\"ifMultiline\"", "\"ifLong\"", "\"never\"", "\"sameLine\"", "\"nextLine\"", "\"upper\"", "\"lower\"", "\"leading\"", "\"trailing\"", "\"outer\"", "\"inner\"",
         "\"space\"", "\"tab\"", "\"lf\"", "\"crlf\"", "\"utf-8\"", "\"utf-8-bom\"", "\"utf-16le\"", "\"utf-16be\"", "\"Always\"", "\"true\"", "\"1\"", "\"null\"", "\"\"",
         "true", "false", "null", "-1", "0", "1", "1.5", "100", "101", "2147483647", "2147483648", "[]", "[ \"always\" ]", "[ 1 ]", "{}",
         "[ \"\" ]", "[ \" \" ]", "[ \"a b\" ]", "[ \"a \" ]", "[ \"a.b\" ]", "[ \"1a\" ]", "[ \"$a\" ]", "[ \"#a\" ]", "[ \"@a\" ]", "[ \"a-b\" ]", "[ \"[a]\" ]", "[ \"a\", \"b,\" ]",

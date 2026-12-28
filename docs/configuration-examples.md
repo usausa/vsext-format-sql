@@ -38,14 +38,13 @@ Gives the same layout regardless of the line breaks in the input. Only line brea
 {
   "maxLineLength": 120,
   "breakStatements": "always",
-  "breakSubqueries": "multiline",
-  "breakCase": "multiline",
-  "breakClauseBodies": "always",
+  "breakCase": "ifMultiple",
+  "clauseBodyPosition": "nextLine",
   "breakJoinConditions": "always",
   "joinOnPosition": "trailing",
-  "breakLimits": "always",
+  "limitValuePosition": "nextLine",
   "breakInsertLists": "always",
-  "alignColumnDefinitions": "always"
+  "alignColumnDefinitions": true
 }
 ```
 
@@ -85,7 +84,7 @@ INSERT INTO Users (
 
 ```json
 {
-  "breakClauseBodies": "never",
+  "clauseBodyPosition": "sameLine",
   "commaPosition": "leading",
   "indentJoins": true
 }
@@ -100,55 +99,68 @@ WHERE u.Status = 1
     AND m.Deleted = 0
 ```
 
-### Line breaks of the input
+### Conditions behind parentheses
 
-Keeps the line breaks of the input where layouts differ, and formats indentation, spaces and the case of keywords.
+Breaks subqueries, `CASE` and parentheses where the input has line breaks, and keeps conditions behind `(`.
 
 ```json
 {
-  "breakSubqueries": "preserve",
-  "breakBeforeSubqueries": "preserve",
-  "breakParentheses": "preserve",
-  "breakCase": "preserve",
-  "breakBeforeCase": "preserve",
-  "breakClauseBodies": "preserve",
-  "breakListItems": "preserve",
-  "breakConditions": "preserve",
-  "breakJoinTables": "preserve",
-  "breakJoinConditions": "preserve",
-  "breakLimits": "preserve",
-  "breakInsertTables": "preserve",
-  "breakInsertColumns": "preserve",
-  "breakInsertLists": "preserve",
-  "breakWithNames": "preserve",
-  "alignColumnDefinitions": "preserve",
-  "breakDirectives": "preserve"
+  "maxLineLength": 120,
+  "breakJoinConditions": "always",
+  "breakSubqueries": "ifWritten",
+  "breakCase": "ifWritten",
+  "breakParentheses": "ifWritten",
+  "clauseBodyPosition": "nextLine",
+  "limitValuePosition": "nextLine",
+  "parenthesisContentPosition": "sameLine",
+  "parenthesisClosePosition": "sameLine",
+  "derivedTableClosePosition": "inner",
+  "joinOnPosition": "trailing",
+  "alignColumnDefinitions": true,
+  "alignParenthesisContent": true
 }
 ```
 
 Input:
 
 ```sql
-select Id, Name
-from
-  Users
-where Status = 1 and Kind in (
-    'A', 'B'
-  )
-order by Name limit 10
+select u.Id, u.Name
+from Users u
+left join (
+select UserId from Orders group by UserId) o on o.UserId = u.Id
+where u.Status = 1 and u.Id in (select UserId from Members)
+and (u.Kind = 'A'
+or u.Rank > 10)
+order by u.Name
+limit 10
 ```
 
 Result:
 
 ```sql
-SELECT Id, Name
+SELECT
+    u.Id,
+    u.Name
 FROM
-    Users
-WHERE Status = 1 AND Kind IN (
-    'A', 'B'
-)
-ORDER BY Name
-LIMIT 10
+    Users u
+LEFT JOIN (
+    SELECT
+        UserId
+    FROM
+        Orders
+    GROUP BY
+        UserId
+    ) o ON
+    o.UserId = u.Id
+WHERE
+    u.Status = 1
+    AND u.Id IN (SELECT UserId FROM Members)
+    AND (u.Kind = 'A'
+         OR u.Rank > 10)
+ORDER BY
+    u.Name
+LIMIT
+    10
 ```
 
 ## endOfLine / encoding / insertFinalNewline
@@ -275,23 +287,20 @@ FROM Users
 WHERE Status = 1
 ```
 
-`"breakStatements": "never"` puts statements that fit in `maxLineLength` on one line.
+`"breakStatements": "ifLong"` puts statements that fit in `maxLineLength` on one line.
 
 ## breakSubqueries
 
-`"breakSubqueries": "always"` (default):
+Input:
 
 ```sql
 SELECT Id
-FROM Users
-WHERE Id IN (
-    SELECT UserId
-    FROM Members
-    WHERE GroupId = 10
-)
+FROM (
+  SELECT * FROM Users WHERE Status = 1) t
+WHERE Id IN (SELECT UserId FROM Members)
 ```
 
-`"breakSubqueries": "multiline"`:
+`"breakSubqueries": "always"` (default):
 
 ```sql
 SELECT Id
@@ -300,12 +309,35 @@ FROM (
     FROM Users
     WHERE Status = 1
 ) t
-WHERE Id IN (SELECT UserId FROM Members WHERE GroupId = 10)
+WHERE Id IN (
+    SELECT UserId
+    FROM Members
+)
 ```
 
-## breakBeforeSubqueries
+`"breakSubqueries": "ifWritten"`:
 
-`"breakBeforeSubqueries": "always"`:
+```sql
+SELECT Id
+FROM (
+    SELECT *
+    FROM Users
+    WHERE Status = 1
+) t
+WHERE Id IN (SELECT UserId FROM Members)
+```
+
+`"breakSubqueries": "ifLong"`:
+
+```sql
+SELECT Id
+FROM (SELECT * FROM Users WHERE Status = 1) t
+WHERE Id IN (SELECT UserId FROM Members)
+```
+
+## subqueryOpenPosition
+
+`"subqueryOpenPosition": "nextLine"`:
 
 ```sql
 SELECT Id
@@ -332,7 +364,7 @@ WHERE Kind IN (
 )
 ```
 
-`"breakParentheses": "never"` (default):
+`"breakParentheses": "ifLong"` (default):
 
 ```sql
 SELECT Id
@@ -340,7 +372,7 @@ FROM Users
 WHERE Kind IN ('A', 'B')
 ```
 
-`"breakParentheses": "preserve"`:
+`"breakParentheses": "ifWritten"`:
 
 ```sql
 SELECT Id
@@ -351,7 +383,60 @@ WHERE Kind IN (
 )
 ```
 
-## breakCase / breakBeforeCase
+## parenthesisContentPosition / parenthesisClosePosition / alignParenthesisContent
+
+These keys are for conditions in parentheses and `(CASE ... END)`. The content of the other parentheses, such as arguments and `IN` lists, is put on the next line.
+
+The results below are with `"breakParentheses": "ifWritten"`.
+
+`"parenthesisContentPosition": "nextLine"` and `"parenthesisClosePosition": "nextLine"` (default):
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    Status = 1
+    AND (
+        Kind = 'A'
+        OR Kind = 'B'
+    )
+```
+
+`"parenthesisContentPosition": "sameLine"`:
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    Status = 1
+    AND (Kind = 'A'
+        OR Kind = 'B'
+    )
+```
+
+`"parenthesisContentPosition": "sameLine"` and `"parenthesisClosePosition": "sameLine"`:
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    Status = 1
+    AND (Kind = 'A'
+        OR Kind = 'B')
+```
+
+`"parenthesisContentPosition": "sameLine"`, `"parenthesisClosePosition": "sameLine"` and `"alignParenthesisContent": true`:
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    Status = 1
+    AND (Kind = 'A'
+         OR Kind = 'B')
+```
+
+## breakCase / casePosition
 
 `"breakCase": "always"` (default):
 
@@ -364,7 +449,7 @@ SET
     END
 ```
 
-`"breakCase": "multiline"`:
+`"breakCase": "ifMultiple"`:
 
 ```sql
 SELECT
@@ -377,7 +462,7 @@ SELECT
 FROM Users
 ```
 
-`"breakBeforeCase": "always"`:
+`"casePosition": "nextLine"`:
 
 ```sql
 UPDATE Users
@@ -389,9 +474,9 @@ SET
         END
 ```
 
-## breakClauseBodies
+## clauseBodyPosition
 
-`"breakClauseBodies": "multiline"` (default):
+`"clauseBodyPosition": "ifMultiline"` (default):
 
 ```sql
 SELECT
@@ -401,7 +486,7 @@ FROM Users
 WHERE Status = 1
 ```
 
-`"breakClauseBodies": "always"`:
+`"clauseBodyPosition": "nextLine"`:
 
 ```sql
 SELECT
@@ -413,7 +498,7 @@ WHERE
     Status = 1
 ```
 
-`"breakClauseBodies": "never"`:
+`"clauseBodyPosition": "sameLine"`:
 
 ```sql
 SELECT Id,
@@ -424,7 +509,7 @@ WHERE Status = 1
 
 ## breakListItems / breakConditions
 
-`"breakListItems": "never"` and `"breakConditions": "never"`:
+`"breakListItems": "ifLong"` and `"breakConditions": "ifLong"`:
 
 ```sql
 SELECT Id, Name
@@ -434,7 +519,7 @@ WHERE Status = 1 AND Deleted = 0
 
 ## breakJoinConditions / joinOnPosition
 
-`"breakJoinConditions": "multiline"` (default):
+`"breakJoinConditions": "ifMultiline"` (default):
 
 ```sql
 SELECT u.Id
@@ -469,7 +554,7 @@ LEFT JOIN Orders o ON
     AND o.Deleted = 0
 ```
 
-`"breakJoinConditions": "never"`:
+`"breakJoinConditions": "ifLong"`:
 
 ```sql
 SELECT u.Id
@@ -479,16 +564,7 @@ LEFT JOIN Orders o ON o.UserId = u.Id
     AND o.Deleted = 0
 ```
 
-## breakJoinTables / indentJoins
-
-`"breakJoinTables": "always"`:
-
-```sql
-SELECT u.Id
-FROM Users u
-INNER JOIN
-    Members m ON m.UserId = u.Id
-```
+## indentJoins
 
 `"indentJoins": true`:
 
@@ -498,9 +574,9 @@ FROM Users u
     INNER JOIN Members m ON m.UserId = u.Id
 ```
 
-## breakLimits
+## limitValuePosition
 
-`"breakLimits": "always"`:
+`"limitValuePosition": "nextLine"`:
 
 ```sql
 SELECT Id
@@ -512,31 +588,33 @@ OFFSET
     0
 ```
 
-## breakInsertTables / breakInsertColumns / breakInsertLists
+## breakInsertLists / insertColumnsPosition / insertValuesPosition
 
-`"breakInsertTables": "never"`, `"breakInsertColumns": "never"` and `"breakInsertLists": "never"` (default):
+`"breakInsertLists": "ifLong"` (default) breaks the columns and the values together when one of the lines exceeds `maxLineLength`. `never` keeps long lines.
+
+`"breakInsertLists": "ifLong"` (default):
 
 ```sql
 INSERT INTO Users (Id, Name)
 VALUES (1, 'A')
 ```
 
-`"breakInsertTables": "always"`:
+`"breakInsertLists": "ifLong"` and `"maxLineLength": 50`:
 
 ```sql
-INSERT INTO
-    Users (Id, Name)
-VALUES
-    (1, 'A')
-```
-
-`"breakInsertColumns": "always"`:
-
-```sql
-INSERT INTO Users
-    (Id, Name)
-VALUES
-    (1, 'A')
+INSERT INTO Users (
+    Id,
+    Name,
+    Kind,
+    Status,
+    CreatedAt
+) VALUES (
+    1,
+    'A',
+    'A',
+    1,
+    current_timestamp
+)
 ```
 
 `"breakInsertLists": "always"`:
@@ -551,9 +629,37 @@ INSERT INTO Users (
 )
 ```
 
-## breakWithNames / indentWithNames / indentWithQueries
+`"breakInsertLists": "always"` with two or more rows:
 
-`"breakWithNames": "never"` (default):
+```sql
+INSERT INTO Users (
+    Id,
+    Name
+)
+VALUES
+    (1, 'A'),
+    (2, 'B')
+```
+
+`"insertColumnsPosition": "nextLine"`:
+
+```sql
+INSERT INTO Users
+    (Id, Name)
+VALUES (1, 'A')
+```
+
+`"insertValuesPosition": "nextLine"`:
+
+```sql
+INSERT INTO Users (Id, Name)
+VALUES
+    (1, 'A')
+```
+
+## withNamePosition / indentWithNames / indentWithQueries
+
+`"withNamePosition": "sameLine"` (default):
 
 ```sql
 WITH a AS (
@@ -569,7 +675,7 @@ FROM a
 INNER JOIN b ON b.UserId = a.Id
 ```
 
-`"breakWithNames": "always"`:
+`"withNamePosition": "nextLine"`:
 
 ```sql
 WITH
@@ -581,7 +687,7 @@ SELECT Id
 FROM a
 ```
 
-`"breakWithNames": "always"` and `"indentWithNames": false`:
+`"withNamePosition": "nextLine"` and `"indentWithNames": false`:
 
 ```sql
 WITH
@@ -641,7 +747,7 @@ INNER JOIN (
 
 ## alignColumnDefinitions
 
-`"alignColumnDefinitions": "never"` (default):
+`"alignColumnDefinitions": false` (default):
 
 ```sql
 CREATE TABLE Users (
@@ -652,7 +758,7 @@ CREATE TABLE Users (
 );
 ```
 
-`"alignColumnDefinitions": "always"`:
+`"alignColumnDefinitions": true`:
 
 ```sql
 CREATE TABLE Users (
@@ -663,11 +769,9 @@ CREATE TABLE Users (
 );
 ```
 
-`"preserve"` keeps aligned definitions and single spaces, and realigns the others.
-
 ## breakDirectives / indentDirectives
 
-`"breakDirectives": "preserve"`:
+`"breakDirectives": "ifWritten"`:
 
 ```sql
 SELECT Id

@@ -2,15 +2,15 @@
   "options": {
     "maxLineLength": 120,
     "breakStatements": "always",
-    "breakSubqueries": "multiline",
-    "breakCase": "multiline",
-    "breakClauseBodies": "always",
+    "breakSubqueries": "always",
+    "breakCase": "ifMultiple",
+    "clauseBodyPosition": "nextLine",
     "breakJoinConditions": "always",
     "joinOnPosition": "trailing",
-    "breakLimits": "always",
+    "limitValuePosition": "nextLine",
     "breakInsertLists": "always",
-    "alignColumnDefinitions": "always",
-    "breakWithNames": "always",
+    "alignColumnDefinitions": true,
+    "withNamePosition": "nextLine",
     "indentWithNames": false,
     "indentWithQueries": false
   }

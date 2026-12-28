@@ -30,18 +30,18 @@ public sealed class DirectivePlacerTests
     }
 
     [Theory]
-    [InlineData(LayoutMode.Always, "SELECT a/*% if (b) { */, c/*% } else { */, d/*% } */", "OwnLine OwnLine OwnLine")]
-    [InlineData(LayoutMode.Always, "SELECT a\n/*% if (b) { */ , c\n/*% } */ FROM t", "OwnLine OwnLine")]
-    [InlineData(LayoutMode.Preserve, "SELECT a/*% if (b) { */, c/*% } else { */, d/*% } */", "None None None")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\n/*% if (b) { */ , c\n/*% } else { */ , d\n/*% } */ FROM t", "None None OwnLine")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\n/*% if (b) { */\n, c/*% } */", "OwnLine None")]
-    [InlineData(LayoutMode.Preserve, "SELECT a /*% if (b) { */\n, c /*% } */\n/*% } */ /*% } */ FROM t", "None None OwnLine OwnLine")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\n/*% if (b) { *//*% } */ FROM t", "None None")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\n/*% if (b) { */\n/*% } */ FROM t", "OwnLine OwnLine")]
-    [InlineData(LayoutMode.Preserve, "SELECT a\n/* b */ /*% } */ FROM t", "None")]
-    [InlineData(LayoutMode.Preserve, "/*% } */ SELECT a\n/*% } */", "OwnLine OwnLine")]
-    [InlineData(LayoutMode.Preserve, "/*% if (a) { */ SELECT b\n/*% } */", "None OwnLine")]
-    public void DirectivesFollowLayoutMode(LayoutMode mode, string source, string expected)
+    [InlineData(BreakMode.Always, "SELECT a/*% if (b) { */, c/*% } else { */, d/*% } */", "OwnLine OwnLine OwnLine")]
+    [InlineData(BreakMode.Always, "SELECT a\n/*% if (b) { */ , c\n/*% } */ FROM t", "OwnLine OwnLine")]
+    [InlineData(BreakMode.IfWritten, "SELECT a/*% if (b) { */, c/*% } else { */, d/*% } */", "None None None")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\n/*% if (b) { */ , c\n/*% } else { */ , d\n/*% } */ FROM t", "None None OwnLine")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\n/*% if (b) { */\n, c/*% } */", "OwnLine None")]
+    [InlineData(BreakMode.IfWritten, "SELECT a /*% if (b) { */\n, c /*% } */\n/*% } */ /*% } */ FROM t", "None None OwnLine OwnLine")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\n/*% if (b) { *//*% } */ FROM t", "None None")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\n/*% if (b) { */\n/*% } */ FROM t", "OwnLine OwnLine")]
+    [InlineData(BreakMode.IfWritten, "SELECT a\n/* b */ /*% } */ FROM t", "None")]
+    [InlineData(BreakMode.IfWritten, "/*% } */ SELECT a\n/*% } */", "OwnLine OwnLine")]
+    [InlineData(BreakMode.IfWritten, "/*% if (a) { */ SELECT b\n/*% } */", "None OwnLine")]
+    public void DirectivesFollowBreakMode(BreakMode mode, string source, string expected)
     {
         Assert.Equal(expected, Place(source, FormatterOptions.Default with { BreakDirectives = mode }));
     }

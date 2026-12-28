@@ -148,7 +148,7 @@ internal sealed class ScriptLayout
         var layout = new StatementLayout(nesting, queries, options, roles, placements, groups, places, gaps);
         layout.Write(isMultiLine);
         isLineStart = layout.IsLineStart;
-        if (isMultiLine && (queries.Definition?.List is { } list) && (options.AlignColumnDefinitions != LayoutMode.Never))
+        if (isMultiLine && (queries.Definition?.List is { } list) && options.AlignColumnDefinitions)
         {
             paddings ??= new int[tokens.Length];
             TableLayout.Write(nesting, new LayoutNodeReader(nesting, placements, places, CreateSpacing()), list, options, roles, gaps, paddings);
@@ -157,7 +157,7 @@ internal sealed class ScriptLayout
         if (hasDirective)
         {
             var range = statement.BodyStart..statement.End;
-            DirectiveLevels.Write(tokens[range], placements.AsSpan(range), options.IndentDirectives, gaps.AsSpan(range));
+            DirectiveIndents.Write(tokens[range], placements.AsSpan(range), options.IndentDirectives, gaps.AsSpan(range));
         }
 
         var lines = new OutputLines(nesting.Source, tokens, gaps);

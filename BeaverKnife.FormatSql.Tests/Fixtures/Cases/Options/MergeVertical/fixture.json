@@ -1,7 +1,7 @@
 {
   "options": {
     "breakStatements": "always",
-    "breakClauseBodies": "always",
+    "clauseBodyPosition": "nextLine",
     "breakJoinConditions": "always",
     "joinOnPosition": "trailing",
     "breakInsertLists": "always"

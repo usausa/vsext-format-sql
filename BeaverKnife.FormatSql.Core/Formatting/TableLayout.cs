@@ -25,8 +25,6 @@ internal ref struct TableLayout
 
     private readonly List<TableCell> cells = [];
 
-    private bool hasWideGap;
-
     private TableLayout(SqlNesting nesting, LayoutNodeReader nodes, FormatterOptions options, ReadOnlySpan<SqlTokenRoles> roles, ReadOnlySpan<TokenGap> gaps, Span<int> paddings)
     {
         this.nesting = nesting;
@@ -55,8 +53,7 @@ internal ref struct TableLayout
     private void ReadRow(int name)
     {
         var start = nodes.FindStart(name);
-        var lineOffset = FindLineOffset(start);
-        var cell = new TableCell(0, start, null, null);
+        var cell = new TableCell(0, start, null);
         while (gaps[start].Kind != TokenGapKind.LineBreak)
         {
             start--;
@@ -78,21 +75,14 @@ internal ref struct TableLayout
                     return;
                 }
 
-                cell = new TableCell(column, start, null, lineOffset is { } offset ? MeasureSource(offset, tokens[start].Range.Offset) : null);
+                cell = new TableCell(column, start, null);
                 isComputed = roles[i].HasFlag(SqlTokenRoles.ComputedColumn);
-                hasWideGap |= HasWideGap(start);
             }
 
             end = tokens[i].IsComment ? end : nesting.GetNext(i);
         }
 
         cells.Add(cell with { Width = isComputed ? null : Measure(start, end) });
-    }
-
-    private readonly int? FindLineOffset(int index)
-    {
-        var first = (tokens[index].LineBreaks == 0) && (tokens[index - 1].Kind == SqlTokenKind.Comma) ? index - 1 : index;
-        return tokens[first].LineBreaks > 0 ? nesting.Source.AsSpan(0, tokens[first].Range.Offset).LastIndexOfAny('\r', '\n') + 1 : null;
     }
 
     private static int GetColumn(SqlTokenRoles role) => (role & (SqlTokenRoles.ColumnType | SqlTokenRoles.ComputedColumn | SqlTokenRoles.Nullability | SqlTokenRoles.ColumnOptions)) switch
@@ -121,33 +111,10 @@ internal ref struct TableLayout
         return width;
     }
 
-    private readonly int? MeasureSource(int lineOffset, int offset)
-    {
-        var text = nesting.Source.AsSpan(lineOffset, offset - lineOffset);
-        var indent = text[..text.IndexOfAnyExcept(' ', '\t')];
-        return text.ContainsAny('\r', '\n') ? null : TextWidth.MeasureCells(0, text, options.TabWidth) - TextWidth.MeasureCells(0, indent, options.TabWidth);
-    }
-
-    private readonly bool HasWideGap(int index)
-    {
-        var start = tokens[index - 1].Range.End;
-        var gap = nesting.Source.AsSpan(start, tokens[index].Range.Offset - start);
-        return ((gap.Length > 1) || gap.Contains('\t')) && !gap.ContainsAny('\r', '\n');
-    }
-
     private readonly void Write()
     {
-        var isPreserved = options.AlignColumnDefinitions == LayoutMode.Preserve;
-        if (isPreserved && !hasWideGap)
-        {
-            return;
-        }
-
         Span<int> columns = stackalloc int[ColumnCount];
-        if (!isPreserved || !ReadSourceColumns(columns))
-        {
-            CreateColumns(columns);
-        }
+        CreateColumns(columns);
 
         var position = 0;
         foreach (var cell in cells)
@@ -160,27 +127,6 @@ internal ref struct TableLayout
 
             position = column + (cell.Width ?? 0);
         }
-    }
-
-    private readonly bool ReadSourceColumns(Span<int> columns)
-    {
-        var position = 0;
-        foreach (var cell in cells)
-        {
-            if (cell.Column > 0)
-            {
-                if ((cell.SourceColumn is not { } column) || (column <= position) || ((columns[cell.Column] != 0) && (columns[cell.Column] != column)))
-                {
-                    return false;
-                }
-
-                columns[cell.Column] = column;
-            }
-
-            position = columns[cell.Column] + (cell.Width ?? 0);
-        }
-
-        return true;
     }
 
     private readonly void CreateColumns(Span<int> columns)

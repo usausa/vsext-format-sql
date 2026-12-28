@@ -9,7 +9,7 @@ using BeaverKnife.FormatSql.Core.Syntax;
 
 public sealed class SqlFormatterTests
 {
-    public static TheoryData<string> LayoutModeKeys => new(ConfigurationKeys.All.Where(static x => OptionProperty.Get(x).PropertyType == typeof(LayoutMode)));
+    public static TheoryData<string> BreakModeKeys => new(ConfigurationKeys.All.Where(static x => OptionProperty.Get(x).PropertyType == typeof(BreakMode)));
 
     [Theory]
     [InlineData("")]
@@ -92,11 +92,11 @@ public sealed class SqlFormatterTests
     }
 
     [Theory]
-    [MemberData(nameof(LayoutModeKeys))]
-    public void LayoutModesFollowResolver(string key)
+    [MemberData(nameof(BreakModeKeys))]
+    public void BreakModesFollowResolver(string key)
     {
         using var temp = new TempDirectory();
-        foreach (var mode in Enum.GetValues<LayoutMode>())
+        foreach (var mode in Enum.GetValues<BreakMode>())
         {
             temp.Write(ConfigurationKeys.FileName, $$"""{ "{{key}}": "{{JsonNamingPolicy.CamelCase.ConvertName(mode.ToString())}}" }""");
             var supported = OptionsResolver.Resolve(temp.Combine("Query.sql")).Options is not null;

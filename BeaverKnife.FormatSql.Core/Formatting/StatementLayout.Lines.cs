@@ -7,16 +7,16 @@ internal ref partial struct StatementLayout
 {
     private static BreakPlaces GetKeptPlaces(FormatterOptions options) =>
         BreakPlaces.Line |
-        BreakPlaces.Below |
         BreakPlaces.Definition |
         GetKeptPlace(options.BreakListItems, BreakPlaces.List) |
         GetKeptPlace(options.BreakConditions, BreakPlaces.Condition) |
         GetKeptPlace(options.BreakJoinConditions, BreakPlaces.Join) |
         GetKeptPlace(options.BreakParentheses, BreakPlaces.Parenthesis) |
         GetKeptPlace(options.BreakSubqueries, BreakPlaces.Subquery) |
-        GetKeptPlace(options.BreakCase, BreakPlaces.Case);
+        GetKeptPlace(options.BreakCase, BreakPlaces.Case) |
+        GetKeptPlace(options.BreakInsertLists, BreakPlaces.Insert);
 
-    private static BreakPlaces GetKeptPlace(LayoutMode mode, BreakPlaces place) => mode == LayoutMode.Preserve ? place : BreakPlaces.None;
+    private static BreakPlaces GetKeptPlace(BreakMode mode, BreakPlaces place) => mode == BreakMode.IfWritten ? place : BreakPlaces.None;
 
     private void WriteContents(int head)
     {
@@ -58,21 +58,21 @@ internal ref partial struct StatementLayout
     {
         if (content.Open is not { } open)
         {
-            WriteClauses(queries.GetClauses(queries.Statement), content.Start, content.End, content.Level);
+            WriteClauses(queries.GetClauses(queries.Statement), content.Start, content.End, content.Indent);
         }
         else if (groups[open].HasFlag(GroupTraits.Case))
         {
-            WriteCase(content.Start, content.End, content.Level);
+            WriteCase(content.Start, content.End, content.Indent);
         }
         else
         {
-            WriteParenthesis(open, content.Start, content.End, content.Level);
+            WriteParenthesis(open, content.Start, content.End, content.Indent);
         }
     }
 
     private void EndLine(int end)
     {
-        if ((lineStart is { } start) && lineLength.IsExceeded(start, end, lineLevel))
+        if ((lineStart is { } start) && lineLength.IsExceeded(start, end, lineIndent))
         {
             SplitLine(start, end);
         }
@@ -87,7 +87,7 @@ internal ref partial struct StatementLayout
         {
             SplitGroups(start, end);
         }
-        else if ((place.Start <= start) || !lineLength.IsExceeded(start, place.FrontEnd, lineLevel) || !SplitGroups(start, place.Start))
+        else if ((place.Start <= start) || !lineLength.IsExceeded(start, place.FrontEnd, lineIndent) || !SplitGroups(start, place.Start))
         {
             Split(place.Kind, place.Index);
         }
@@ -98,6 +98,13 @@ internal ref partial struct StatementLayout
         var hasSplit = false;
         for (var i = start; i < end;)
         {
+            if ((groups[i] & (GroupTraits.Container | GroupTraits.MultiLine)) == GroupTraits.Container)
+            {
+                groups[i] |= GroupTraits.MultiLine;
+                i++;
+                continue;
+            }
+
             if ((groups[i] & (GroupTraits.Breakable | GroupTraits.MultiLine)) != GroupTraits.Breakable)
             {
                 i = groups[i].HasFlag(GroupTraits.MultiLine) ? i + 1 : nesting.GetNext(i);
@@ -107,7 +114,7 @@ internal ref partial struct StatementLayout
             SplitGroup(i);
             hasSplit = true;
             var close = nesting.GetPartner(i)!.Value;
-            if (!lineLength.IsExceeded(nodes.FindStart(close), end, lineLevel))
+            if (!lineLength.IsExceeded(nodes.FindStart(close), end, lineIndent))
             {
                 break;
             }
@@ -122,7 +129,22 @@ internal ref partial struct StatementLayout
     {
         var traits = groups[open];
         groups[open] = traits | GroupTraits.MultiLine | (traits.HasFlag(GroupTraits.BelowWhenMultiLine) ? GroupTraits.Below : GroupTraits.None);
+        if (traits.HasFlag(GroupTraits.Hanging) && (options.ParenthesisContentPosition == LinePosition.SameLine))
+        {
+            SplitHanging(open);
+            return;
+        }
+
         Split(GetPlaceKind(traits), open);
+    }
+
+    private void SplitHanging(int open)
+    {
+        places[open] |= BreakPlaces.Parenthesis;
+        places[nodes.FindBody(open)] |= BreakPlaces.Condition;
+        hasSplits = true;
+        isContentChanged = true;
+        isStatementChanged |= (options.BreakParentheses == BreakMode.IfWritten) && (options.BreakConditions != BreakMode.IfLong);
     }
 
     private static BreakPlaces GetPlaceKind(GroupTraits traits)
@@ -137,7 +159,7 @@ internal ref partial struct StatementLayout
             return BreakPlaces.Subquery;
         }
 
-        return (traits & (GroupTraits.JoinCondition | GroupTraits.InsertList | GroupTraits.InsertRow)) == GroupTraits.None ? BreakPlaces.Parenthesis : BreakPlaces.None;
+        return traits.HasFlag(GroupTraits.InsertList) ? BreakPlaces.Insert : BreakPlaces.Parenthesis;
     }
 
     private void Split(BreakPlaces kind, int index)

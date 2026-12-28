@@ -7,7 +7,12 @@ SELECT
 FROM
     Users
 WHERE
-    Id IN (SELECT UserId FROM Members)
+    Id IN (
+        SELECT
+            UserId
+        FROM
+            Members
+    )
 ORDER BY
     Id;
 DELETE FROM

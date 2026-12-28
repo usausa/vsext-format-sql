@@ -172,7 +172,7 @@ public sealed class TokenSpacingTests
     [InlineData("SELECT '#'\n+ b", "SELECT '#' + b")]
     public void LineBreakIsKeptBehindCommentAndNumberSign(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakStatements = LayoutMode.Never }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakStatements = BreakMode.IfLong }));
     }
 
     [Theory]

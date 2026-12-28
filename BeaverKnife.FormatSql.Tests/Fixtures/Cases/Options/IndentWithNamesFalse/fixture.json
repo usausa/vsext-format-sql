@@ -1,6 +1,6 @@
 {
   "options": {
-    "breakWithNames": "always",
+    "withNamePosition": "nextLine",
     "indentWithNames": false
   }
 }

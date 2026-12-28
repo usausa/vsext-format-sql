@@ -136,7 +136,7 @@ public ref struct ClauseReader
             end = nesting.GetNext(end);
         }
 
-        if (end > body)
+        if (SqlTokens.FindCode(tokens, body) < end)
         {
             Begin(SqlClauseKind.Action, body, body);
             clauses.Add(new SqlClause(SqlClauseKind.Action, body, body, end));

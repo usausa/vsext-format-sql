@@ -103,22 +103,17 @@ public static class SqlFormatter
         }
 
         if (options is
-            { BreakStatements: LayoutMode.Multiline } or
-            { BreakBeforeSubqueries: LayoutMode.Multiline } or
-            { BreakParentheses: LayoutMode.Always or LayoutMode.Multiline } or
-            { BreakBeforeCase: LayoutMode.Multiline } or
-            { BreakListItems: LayoutMode.Multiline } or
-            { BreakConditions: LayoutMode.Multiline } or
-            { BreakJoinTables: LayoutMode.Multiline } or
-            { BreakLimits: LayoutMode.Multiline } or
-            { BreakInsertTables: LayoutMode.Multiline } or
-            { BreakInsertColumns: LayoutMode.Multiline } or
-            { BreakInsertLists: LayoutMode.Multiline } or
-            { BreakWithNames: LayoutMode.Multiline } or
-            { AlignColumnDefinitions: LayoutMode.Multiline } or
-            { BreakDirectives: LayoutMode.Never or LayoutMode.Multiline })
+            { BreakStatements: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfLong) } or
+            { BreakListItems: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfLong) } or
+            { BreakConditions: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfLong) } or
+            { BreakJoinConditions: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfMultiline or BreakMode.IfLong) } or
+            { BreakSubqueries: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfLong) } or
+            { BreakCase: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfMultiple or BreakMode.IfLong) } or
+            { BreakParentheses: not (BreakMode.IfWritten or BreakMode.IfLong) } or
+            { BreakInsertLists: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfLong or BreakMode.Never) } or
+            { BreakDirectives: not (BreakMode.Always or BreakMode.IfWritten) })
         {
-            throw new ArgumentException("Unsupported layout mode.", nameof(options));
+            throw new ArgumentException("Unsupported break mode.", nameof(options));
         }
     }
 }

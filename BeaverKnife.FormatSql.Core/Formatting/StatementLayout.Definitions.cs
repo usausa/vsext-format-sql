@@ -12,25 +12,25 @@ internal ref partial struct StatementLayout
         }
     }
 
-    private void WriteTable(int body, int tail, int level)
+    private void WriteTable(int body, int tail, int indent)
     {
         for (var index = body; index < tail;)
         {
             var node = nodes.Read(index);
             if (IsOwnLine(node))
             {
-                WriteOwnLine(node, level);
+                WriteOwnLine(node, indent);
             }
             else
             {
-                WriteItem(node, level, index == body, false, default);
+                WriteItem(node, indent, index == body, false, default);
             }
 
             index = node.End;
         }
     }
 
-    private void WriteDefinition(int body, int tail, int level)
+    private void WriteDefinition(int body, int tail, int indent)
     {
         var isSplit = places[body].HasFlag(BreakPlaces.Definition);
         for (var index = body; index < tail;)
@@ -39,13 +39,13 @@ internal ref partial struct StatementLayout
             index = node.End;
             if (IsOwnLine(node))
             {
-                WriteOwnLine(node, level);
+                WriteOwnLine(node, indent);
                 continue;
             }
 
             var isPlace = IsDefinitionPlace(node.Main);
             IsLineStart |= isPlace && isSplit;
-            WriteItem(node, level, false, false, isPlace && !isSplit && !nodes.HasLineBreak(node) ? new LinePlace(BreakPlaces.Definition, body, 0) : default);
+            WriteItem(node, indent, false, false, isPlace && !isSplit && !nodes.HasLineBreak(node) ? new LinePlace(BreakPlaces.Definition, body, 0) : default);
         }
     }
 

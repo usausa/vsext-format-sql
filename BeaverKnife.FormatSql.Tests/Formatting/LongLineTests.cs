@@ -5,93 +5,93 @@ using BeaverKnife.FormatSql.Core.Options;
 public sealed class LongLineTests
 {
     [Theory]
-    [InlineData(23, LayoutMode.Never, TokenPosition.Trailing, "SELECT aaaa, bbbb, cccc\nFROM t", "SELECT aaaa, bbbb, cccc\nFROM t")]
-    [InlineData(22, LayoutMode.Never, TokenPosition.Trailing, "SELECT aaaa, bbbb, cccc\nFROM t", "SELECT\n    aaaa,\n    bbbb,\n    cccc\nFROM t")]
-    [InlineData(22, LayoutMode.Never, TokenPosition.Leading, "SELECT aaaa, bbbb, cccc\nFROM t", "SELECT\n    aaaa\n    , bbbb\n    , cccc\nFROM t")]
-    [InlineData(23, LayoutMode.Preserve, TokenPosition.Trailing, "SELECT aaaa, bbbb, cccc\nFROM t", "SELECT aaaa, bbbb, cccc\nFROM t")]
-    [InlineData(22, LayoutMode.Preserve, TokenPosition.Trailing, "SELECT aaaa, bbbb, cccc\nFROM t", "SELECT\n    aaaa,\n    bbbb,\n    cccc\nFROM t")]
-    [InlineData(24, LayoutMode.Preserve, TokenPosition.Leading, "SELECT aaaa#, bbbb, cccc, dddd\nFROM t", "SELECT\n    aaaa#\n    , bbbb\n    , cccc\n    , dddd\nFROM t")]
-    [InlineData(24, LayoutMode.Never, TokenPosition.Trailing, "SELECT a\n+ bbbbbbbb, cccccccccc\nFROM t", "SELECT\n    a\n        + bbbbbbbb,\n    cccccccccc\nFROM t")]
-    [InlineData(20, LayoutMode.Never, TokenPosition.Trailing, "SELECT a\n+ bbbbbbbbbbbbbbbbbb, c\nFROM t", "SELECT\n    a\n        + bbbbbbbbbbbbbbbbbb,\n    c\nFROM t")]
-    [InlineData(30, LayoutMode.Preserve, TokenPosition.Trailing, "SELECT aaaa, bbbb\n+ cccccccccccccccc + fff(dd, ee)\nFROM t", "SELECT\n    aaaa, bbbb\n        + cccccccccccccccc + fff(\n            dd, ee\n        )\nFROM t")]
-    [InlineData(20, LayoutMode.Never, TokenPosition.Trailing, "SELECT aaaaaaaaaaaaaaaaaaaaaaaa\nFROM t\nORDER BY aaaa, bbbb, cccc", "SELECT aaaaaaaaaaaaaaaaaaaaaaaa\nFROM t\nORDER BY\n    aaaa,\n    bbbb,\n    cccc")]
-    [InlineData(20, LayoutMode.Never, TokenPosition.Trailing, "UPDATE t SET aaaa = 1, bbbb = 2 WHERE c = 1", "UPDATE t\nSET\n    aaaa = 1,\n    bbbb = 2\nWHERE c = 1")]
-    [InlineData(20, LayoutMode.Never, TokenPosition.Trailing, "SELECT a\nFROM tttt u, vvvv w, x\nGROUP BY a, b", "SELECT a\nFROM\n    tttt u,\n    vvvv w,\n    x\nGROUP BY a, b")]
-    [InlineData(40, LayoutMode.Never, TokenPosition.Trailing, "SELECT DISTINCT ON (aaaaaaaa, bbbbbbbb) c, d\nFROM t", "SELECT DISTINCT ON (aaaaaaaa, bbbbbbbb)\n    c,\n    d\nFROM t")]
-    [InlineData(30, LayoutMode.Never, TokenPosition.Trailing, "SELECT DISTINCT ON (aaaaaaaa, bbbbbbbb) c, d\nFROM t", "SELECT DISTINCT ON (\n    aaaaaaaa, bbbbbbbb\n) c, d\nFROM t")]
-    [InlineData(30, LayoutMode.Never, TokenPosition.Trailing, "SELECT DISTINCT ON (aaaaaaaaaaaaaaaaaaaaaaaaa) c, d\nFROM t", "SELECT DISTINCT ON (aaaaaaaaaaaaaaaaaaaaaaaaa)\n    c,\n    d\nFROM t")]
-    [InlineData(24, LayoutMode.Never, TokenPosition.Trailing, "SELECT DISTINCT ON (aaaa, bbbb), c, d\nFROM t", "SELECT DISTINCT ON (\n    aaaa, bbbb\n), c, d\nFROM t")]
-    [InlineData(40, LayoutMode.Never, TokenPosition.Trailing, "SELECT DISTINCT ON (a, b) /* cccccccc */ d, e\nFROM t", "SELECT DISTINCT ON (a, b) /* cccccccc */\n    d,\n    e\nFROM t")]
-    [InlineData(39, LayoutMode.Never, TokenPosition.Trailing, "SELECT DISTINCT ON (a, b) /* cccccccc */ d, e\nFROM t", "SELECT DISTINCT ON (\n    a, b\n) /* cccccccc */ d, e\nFROM t")]
-    public void ListsAreSplit(int maxLineLength, LayoutMode mode, TokenPosition position, string source, string expected)
+    [InlineData(23, BreakMode.IfLong, TokenPosition.Trailing, "SELECT aaaa, bbbb, cccc\nFROM t", "SELECT aaaa, bbbb, cccc\nFROM t")]
+    [InlineData(22, BreakMode.IfLong, TokenPosition.Trailing, "SELECT aaaa, bbbb, cccc\nFROM t", "SELECT\n    aaaa,\n    bbbb,\n    cccc\nFROM t")]
+    [InlineData(22, BreakMode.IfLong, TokenPosition.Leading, "SELECT aaaa, bbbb, cccc\nFROM t", "SELECT\n    aaaa\n    , bbbb\n    , cccc\nFROM t")]
+    [InlineData(23, BreakMode.IfWritten, TokenPosition.Trailing, "SELECT aaaa, bbbb, cccc\nFROM t", "SELECT aaaa, bbbb, cccc\nFROM t")]
+    [InlineData(22, BreakMode.IfWritten, TokenPosition.Trailing, "SELECT aaaa, bbbb, cccc\nFROM t", "SELECT\n    aaaa,\n    bbbb,\n    cccc\nFROM t")]
+    [InlineData(24, BreakMode.IfWritten, TokenPosition.Leading, "SELECT aaaa#, bbbb, cccc, dddd\nFROM t", "SELECT\n    aaaa#\n    , bbbb\n    , cccc\n    , dddd\nFROM t")]
+    [InlineData(24, BreakMode.IfLong, TokenPosition.Trailing, "SELECT a\n+ bbbbbbbb, cccccccccc\nFROM t", "SELECT\n    a\n        + bbbbbbbb,\n    cccccccccc\nFROM t")]
+    [InlineData(20, BreakMode.IfLong, TokenPosition.Trailing, "SELECT a\n+ bbbbbbbbbbbbbbbbbb, c\nFROM t", "SELECT\n    a\n        + bbbbbbbbbbbbbbbbbb,\n    c\nFROM t")]
+    [InlineData(30, BreakMode.IfWritten, TokenPosition.Trailing, "SELECT aaaa, bbbb\n+ cccccccccccccccc + fff(dd, ee)\nFROM t", "SELECT\n    aaaa, bbbb\n        + cccccccccccccccc + fff(\n            dd, ee\n        )\nFROM t")]
+    [InlineData(20, BreakMode.IfLong, TokenPosition.Trailing, "SELECT aaaaaaaaaaaaaaaaaaaaaaaa\nFROM t\nORDER BY aaaa, bbbb, cccc", "SELECT aaaaaaaaaaaaaaaaaaaaaaaa\nFROM t\nORDER BY\n    aaaa,\n    bbbb,\n    cccc")]
+    [InlineData(20, BreakMode.IfLong, TokenPosition.Trailing, "UPDATE t SET aaaa = 1, bbbb = 2 WHERE c = 1", "UPDATE t\nSET\n    aaaa = 1,\n    bbbb = 2\nWHERE c = 1")]
+    [InlineData(20, BreakMode.IfLong, TokenPosition.Trailing, "SELECT a\nFROM tttt u, vvvv w, x\nGROUP BY a, b", "SELECT a\nFROM\n    tttt u,\n    vvvv w,\n    x\nGROUP BY a, b")]
+    [InlineData(40, BreakMode.IfLong, TokenPosition.Trailing, "SELECT DISTINCT ON (aaaaaaaa, bbbbbbbb) c, d\nFROM t", "SELECT DISTINCT ON (aaaaaaaa, bbbbbbbb)\n    c,\n    d\nFROM t")]
+    [InlineData(30, BreakMode.IfLong, TokenPosition.Trailing, "SELECT DISTINCT ON (aaaaaaaa, bbbbbbbb) c, d\nFROM t", "SELECT DISTINCT ON (\n    aaaaaaaa, bbbbbbbb\n) c, d\nFROM t")]
+    [InlineData(30, BreakMode.IfLong, TokenPosition.Trailing, "SELECT DISTINCT ON (aaaaaaaaaaaaaaaaaaaaaaaaa) c, d\nFROM t", "SELECT DISTINCT ON (aaaaaaaaaaaaaaaaaaaaaaaaa)\n    c,\n    d\nFROM t")]
+    [InlineData(24, BreakMode.IfLong, TokenPosition.Trailing, "SELECT DISTINCT ON (aaaa, bbbb), c, d\nFROM t", "SELECT DISTINCT ON (\n    aaaa, bbbb\n), c, d\nFROM t")]
+    [InlineData(40, BreakMode.IfLong, TokenPosition.Trailing, "SELECT DISTINCT ON (a, b) /* cccccccc */ d, e\nFROM t", "SELECT DISTINCT ON (a, b) /* cccccccc */\n    d,\n    e\nFROM t")]
+    [InlineData(39, BreakMode.IfLong, TokenPosition.Trailing, "SELECT DISTINCT ON (a, b) /* cccccccc */ d, e\nFROM t", "SELECT DISTINCT ON (\n    a, b\n) /* cccccccc */ d, e\nFROM t")]
+    public void ListsAreSplit(int maxLineLength, BreakMode mode, TokenPosition position, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakListItems = mode, CommaPosition = position }));
     }
 
     [Theory]
-    [InlineData(27, LayoutMode.Never, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2", "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2")]
-    [InlineData(26, LayoutMode.Never, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2", "SELECT a\nFROM t\nWHERE\n    bbbb = 1\n    AND cccc = 2")]
-    [InlineData(26, LayoutMode.Never, TokenPosition.Trailing, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2", "SELECT a\nFROM t\nWHERE\n    bbbb = 1 AND\n    cccc = 2")]
-    [InlineData(27, LayoutMode.Preserve, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2", "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2")]
-    [InlineData(26, LayoutMode.Preserve, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2", "SELECT a\nFROM t\nWHERE\n    bbbb = 1\n    AND cccc = 2")]
-    [InlineData(28, LayoutMode.Never, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2;", "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2;")]
-    [InlineData(27, LayoutMode.Never, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2;", "SELECT a\nFROM t\nWHERE\n    bbbb = 1\n    AND cccc = 2;")]
-    [InlineData(24, LayoutMode.Never, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbbbb\n= 1 OR cccccccc = 2", "SELECT a\nFROM t\nWHERE\n    bbbbbb\n        = 1\n    OR cccccccc = 2")]
-    [InlineData(30, LayoutMode.Preserve, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc\n= dddddddddddd + fff(eeee, gg)", "SELECT a\nFROM t\nWHERE\n    bbbb = 1 AND cccc\n        = dddddddddddd + fff(\n            eeee,\n            gg\n        )")]
-    [InlineData(30, LayoutMode.Preserve, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb\n= dddddddddddd + fff(eeee, gg) AND cccc = 1", "SELECT a\nFROM t\nWHERE\n    bbbb\n        = dddddddddddd + fff(\n            eeee,\n            gg\n        )\n    AND cccc = 1")]
-    [InlineData(24, LayoutMode.Never, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbbbbbb BETWEEN 1 AND 2 OR c = 3", "SELECT a\nFROM t\nWHERE\n    bbbbbbbb BETWEEN 1 AND 2\n    OR c = 3")]
-    [InlineData(28, LayoutMode.Never, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND (cccc = 2 OR dddddddd = 3)", "SELECT a\nFROM t\nWHERE\n    bbbb = 1\n    AND (\n        cccc = 2\n        OR dddddddd = 3\n    )")]
-    [InlineData(20, LayoutMode.Never, TokenPosition.Leading, "SELECT a\nFROM t\nGROUP BY a\nHAVING b = 1 AND cccc = 2", "SELECT a\nFROM t\nGROUP BY a\nHAVING\n    b = 1\n    AND cccc = 2")]
-    public void ConditionsAreSplit(int maxLineLength, LayoutMode mode, TokenPosition position, string source, string expected)
+    [InlineData(27, BreakMode.IfLong, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2", "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2")]
+    [InlineData(26, BreakMode.IfLong, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2", "SELECT a\nFROM t\nWHERE\n    bbbb = 1\n    AND cccc = 2")]
+    [InlineData(26, BreakMode.IfLong, TokenPosition.Trailing, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2", "SELECT a\nFROM t\nWHERE\n    bbbb = 1 AND\n    cccc = 2")]
+    [InlineData(27, BreakMode.IfWritten, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2", "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2")]
+    [InlineData(26, BreakMode.IfWritten, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2", "SELECT a\nFROM t\nWHERE\n    bbbb = 1\n    AND cccc = 2")]
+    [InlineData(28, BreakMode.IfLong, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2;", "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2;")]
+    [InlineData(27, BreakMode.IfLong, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc = 2;", "SELECT a\nFROM t\nWHERE\n    bbbb = 1\n    AND cccc = 2;")]
+    [InlineData(24, BreakMode.IfLong, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbbbb\n= 1 OR cccccccc = 2", "SELECT a\nFROM t\nWHERE\n    bbbbbb\n        = 1\n    OR cccccccc = 2")]
+    [InlineData(30, BreakMode.IfWritten, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND cccc\n= dddddddddddd + fff(eeee, gg)", "SELECT a\nFROM t\nWHERE\n    bbbb = 1 AND cccc\n        = dddddddddddd + fff(\n            eeee,\n            gg\n        )")]
+    [InlineData(30, BreakMode.IfWritten, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb\n= dddddddddddd + fff(eeee, gg) AND cccc = 1", "SELECT a\nFROM t\nWHERE\n    bbbb\n        = dddddddddddd + fff(\n            eeee,\n            gg\n        )\n    AND cccc = 1")]
+    [InlineData(24, BreakMode.IfLong, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbbbbbb BETWEEN 1 AND 2 OR c = 3", "SELECT a\nFROM t\nWHERE\n    bbbbbbbb BETWEEN 1 AND 2\n    OR c = 3")]
+    [InlineData(28, BreakMode.IfLong, TokenPosition.Leading, "SELECT a\nFROM t\nWHERE bbbb = 1 AND (cccc = 2 OR dddddddd = 3)", "SELECT a\nFROM t\nWHERE\n    bbbb = 1\n    AND (\n        cccc = 2\n        OR dddddddd = 3\n    )")]
+    [InlineData(20, BreakMode.IfLong, TokenPosition.Leading, "SELECT a\nFROM t\nGROUP BY a\nHAVING b = 1 AND cccc = 2", "SELECT a\nFROM t\nGROUP BY a\nHAVING\n    b = 1\n    AND cccc = 2")]
+    public void ConditionsAreSplit(int maxLineLength, BreakMode mode, TokenPosition position, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakConditions = mode, LogicalOperatorPosition = position }));
     }
 
     [Theory]
-    [InlineData(30, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN Orders o ON o.Id = 1", "SELECT a\nFROM t\nLEFT JOIN Orders o ON o.Id = 1")]
-    [InlineData(29, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN Orders o ON o.Id = 1", "SELECT a\nFROM t\nLEFT JOIN Orders o\n    ON o.Id = 1")]
-    [InlineData(29, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN Orders o ON o.Id = 1", "SELECT a\nFROM t\nLEFT JOIN Orders o ON\n    o.Id = 1")]
-    [InlineData(29, LayoutMode.Always, LayoutMode.Never, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN Orders o ON o.Id = 1", "SELECT a\nFROM t\nLEFT JOIN Orders o\n    ON o.Id = 1")]
-    [InlineData(29, LayoutMode.Always, LayoutMode.Preserve, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN Orders o ON o.Id = 1", "SELECT a\nFROM t\nLEFT JOIN Orders o\n    ON o.Id = 1")]
-    [InlineData(31, LayoutMode.Never, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22")]
-    [InlineData(30, LayoutMode.Never, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u\n    ON b = 1 AND c = 22")]
-    [InlineData(22, LayoutMode.Never, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u\n    ON b = 1\n    AND c = 22")]
-    [InlineData(30, LayoutMode.Never, LayoutMode.Multiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u ON\n    b = 1 AND c = 22")]
-    [InlineData(18, LayoutMode.Never, LayoutMode.Multiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u ON\n    b = 1\n    AND c = 22")]
-    [InlineData(30, LayoutMode.Preserve, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u\n    ON b = 1\n    AND c = 22")]
-    [InlineData(30, LayoutMode.Preserve, LayoutMode.Never, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u ON b = 1\n    AND c = 22")]
-    [InlineData(30, LayoutMode.Preserve, LayoutMode.Preserve, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u ON b = 1\n    AND c = 22")]
-    [InlineData(30, LayoutMode.Preserve, LayoutMode.Multiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u ON\n    b = 1\n    AND c = 22")]
-    [InlineData(32, LayoutMode.Never, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)")]
-    [InlineData(31, LayoutMode.Never, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN u\n    ON (b = 1 AND c = 2)")]
-    [InlineData(22, LayoutMode.Never, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN u\n    ON (\n        b = 1\n        AND c = 2\n    )")]
-    [InlineData(30, LayoutMode.Never, LayoutMode.Multiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN u ON (\n    b = 1 AND c = 2\n)")]
-    [InlineData(18, LayoutMode.Never, LayoutMode.Multiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN u ON (\n    b = 1\n    AND c = 2\n)")]
-    [InlineData(30, LayoutMode.Preserve, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN u\n    ON (\n        b = 1\n        AND c = 2\n    )")]
-    [InlineData(30, LayoutMode.Preserve, LayoutMode.Multiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN u ON (\n    b = 1\n    AND c = 2\n)")]
-    [InlineData(32, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN Orders o ON (o.Id = 1)", "SELECT a\nFROM t\nLEFT JOIN Orders o ON (o.Id = 1)")]
-    [InlineData(31, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN Orders o ON (o.Id = 1)", "SELECT a\nFROM t\nLEFT JOIN Orders o\n    ON (o.Id = 1)")]
-    [InlineData(31, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN Orders o ON (o.Id = 1)", "SELECT a\nFROM t\nLEFT JOIN Orders o ON (\n    o.Id = 1\n)")]
-    [InlineData(25, LayoutMode.Always, LayoutMode.Never, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN uuuuuuuuuu ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN uuuuuuuuuu ON (\n    b = 1\n    AND c = 2\n)")]
-    [InlineData(24, LayoutMode.Always, LayoutMode.Never, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN uuuuuuuuuu ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN uuuuuuuuuu\n    ON (\n        b = 1\n        AND c = 2\n    )")]
-    [InlineData(24, LayoutMode.Always, LayoutMode.Never, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN uuuuuuuuuu ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN uuuuuuuuuu ON (\n    b = 1\n    AND c = 2\n)")]
-    [InlineData(30, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u USING (bbbb, cccc)", "SELECT a\nFROM t\nLEFT JOIN u USING (bbbb, cccc)")]
-    [InlineData(29, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u USING (bbbb, cccc)", "SELECT a\nFROM t\nLEFT JOIN u\n    USING (bbbb, cccc)")]
-    [InlineData(29, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u USING (bbbb, cccc)", "SELECT a\nFROM t\nLEFT JOIN u USING (\n    bbbb,\n    cccc\n)")]
-    [InlineData(29, LayoutMode.Always, LayoutMode.Preserve, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u USING (bbbb, cccc)", "SELECT a\nFROM t\nLEFT JOIN u USING (\n    bbbb,\n    cccc\n)")]
-    [InlineData(20, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u USING (bbbb, cccc)", "SELECT a\nFROM t\nLEFT JOIN u\n    USING (\n        bbbb,\n        cccc\n    )")]
-    [InlineData(20, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u USING (bbbbbbbbbb)", "SELECT a\nFROM t\nLEFT JOIN u USING (bbbbbbbbbb)")]
-    [InlineData(20, LayoutMode.Never, LayoutMode.Multiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u USING (bbbb, cccc)", "SELECT a\nFROM t\nLEFT JOIN u USING (\n    bbbb,\n    cccc\n)")]
-    [InlineData(38, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nJOIN fffffff(aaaaaaaa, bbbbbbbb) u ON b = 1", "SELECT a\nFROM t\nJOIN fffffff(aaaaaaaa, bbbbbbbb) u\n    ON b = 1")]
-    [InlineData(30, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nJOIN fffffff(aaaaaaaa, bbbbbbbb) u ON b = 1", "SELECT a\nFROM t\nJOIN fffffff(\n    aaaaaaaa,\n    bbbbbbbb\n) u ON b = 1")]
-    [InlineData(20, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nJOIN fffffff(aaaaaaaa, bbbbbbbb) u ON bbbb = cccccc", "SELECT a\nFROM t\nJOIN fffffff(\n    aaaaaaaa,\n    bbbbbbbb\n) u ON bbbb = cccccc")]
-    [InlineData(35, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nJOIN ffff(aaaa, bbbb) u /* cccc */ ON b = 1", "SELECT a\nFROM t\nJOIN ffff(aaaa, bbbb) u /* cccc */\n    ON b = 1")]
-    [InlineData(33, LayoutMode.Always, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nJOIN ffff(aaaa, bbbb) u /* cccc */ ON b = 1", "SELECT a\nFROM t\nJOIN ffff(\n    aaaa,\n    bbbb\n) u /* cccc */ ON b = 1")]
-    [InlineData(33, LayoutMode.Never, LayoutMode.Multiline, TokenPosition.Leading, "SELECT a\nFROM t\nJOIN ffff(aaaa, bbbb) u /* cccc */ ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nJOIN ffff(\n    aaaa,\n    bbbb\n) u /* cccc */\n    ON (b = 1 AND c = 2)")]
-    [InlineData(25, LayoutMode.Never, LayoutMode.Preserve, TokenPosition.Trailing, "SELECT a\nFROM t\nJOIN u ON\n-- c\n(bbbbbbbb\n= 1 AND c = 2)", "SELECT a\nFROM t\nJOIN u ON\n    -- c\n    (\n        bbbbbbbb\n            = 1 AND c = 2\n    )")]
-    [InlineData(25, LayoutMode.Never, LayoutMode.Preserve, TokenPosition.Trailing, "SELECT a\nFROM t\nJOIN u ON -- c\n(bbbbbbbb\n= 1 AND c = 2)", "SELECT a\nFROM t\nJOIN u ON -- c\n    (\n        bbbbbbbb\n            = 1 AND c = 2\n    )")]
-    [InlineData(29, LayoutMode.Never, LayoutMode.Preserve, TokenPosition.Leading, "SELECT a\nFROM t\nJOIN u ON\n-- c\n(bbbbbbbb\n= 1 AND c = 2)", "SELECT a\nFROM t\nJOIN u\n    ON\n        -- c\n        (\n            bbbbbbbb\n                = 1 AND c = 2\n        )")]
-    public void JoinConditionsAreSplit(int maxLineLength, LayoutMode conditions, LayoutMode joinConditions, TokenPosition position, string source, string expected)
+    [InlineData(30, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN Orders o ON o.Id = 1", "SELECT a\nFROM t\nLEFT JOIN Orders o ON o.Id = 1")]
+    [InlineData(29, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN Orders o ON o.Id = 1", "SELECT a\nFROM t\nLEFT JOIN Orders o\n    ON o.Id = 1")]
+    [InlineData(29, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN Orders o ON o.Id = 1", "SELECT a\nFROM t\nLEFT JOIN Orders o ON\n    o.Id = 1")]
+    [InlineData(29, BreakMode.Always, BreakMode.IfLong, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN Orders o ON o.Id = 1", "SELECT a\nFROM t\nLEFT JOIN Orders o\n    ON o.Id = 1")]
+    [InlineData(29, BreakMode.Always, BreakMode.IfWritten, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN Orders o ON o.Id = 1", "SELECT a\nFROM t\nLEFT JOIN Orders o\n    ON o.Id = 1")]
+    [InlineData(31, BreakMode.IfLong, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22")]
+    [InlineData(30, BreakMode.IfLong, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u\n    ON b = 1 AND c = 22")]
+    [InlineData(22, BreakMode.IfLong, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u\n    ON b = 1\n    AND c = 22")]
+    [InlineData(30, BreakMode.IfLong, BreakMode.IfMultiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u ON\n    b = 1 AND c = 22")]
+    [InlineData(18, BreakMode.IfLong, BreakMode.IfMultiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u ON\n    b = 1\n    AND c = 22")]
+    [InlineData(30, BreakMode.IfWritten, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u\n    ON b = 1\n    AND c = 22")]
+    [InlineData(30, BreakMode.IfWritten, BreakMode.IfLong, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u ON b = 1\n    AND c = 22")]
+    [InlineData(30, BreakMode.IfWritten, BreakMode.IfWritten, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u ON b = 1\n    AND c = 22")]
+    [InlineData(30, BreakMode.IfWritten, BreakMode.IfMultiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u ON b = 1 AND c = 22", "SELECT a\nFROM t\nLEFT JOIN u ON\n    b = 1\n    AND c = 22")]
+    [InlineData(32, BreakMode.IfLong, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)")]
+    [InlineData(31, BreakMode.IfLong, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN u\n    ON (b = 1 AND c = 2)")]
+    [InlineData(22, BreakMode.IfLong, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN u\n    ON (\n        b = 1\n        AND c = 2\n    )")]
+    [InlineData(30, BreakMode.IfLong, BreakMode.IfMultiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN u ON\n    (b = 1 AND c = 2)")]
+    [InlineData(18, BreakMode.IfLong, BreakMode.IfMultiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN u ON\n    (\n        b = 1\n        AND c = 2\n    )")]
+    [InlineData(30, BreakMode.IfWritten, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN u\n    ON (b = 1 AND c = 2)")]
+    [InlineData(30, BreakMode.IfWritten, BreakMode.IfMultiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN u ON\n    (b = 1 AND c = 2)")]
+    [InlineData(32, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN Orders o ON (o.Id = 1)", "SELECT a\nFROM t\nLEFT JOIN Orders o ON (o.Id = 1)")]
+    [InlineData(31, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN Orders o ON (o.Id = 1)", "SELECT a\nFROM t\nLEFT JOIN Orders o\n    ON (o.Id = 1)")]
+    [InlineData(31, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN Orders o ON (o.Id = 1)", "SELECT a\nFROM t\nLEFT JOIN Orders o ON\n    (o.Id = 1)")]
+    [InlineData(25, BreakMode.Always, BreakMode.IfLong, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN uuuuuuuuuu ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN uuuuuuuuuu\n    ON (b = 1 AND c = 2)")]
+    [InlineData(24, BreakMode.Always, BreakMode.IfLong, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN uuuuuuuuuu ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN uuuuuuuuuu\n    ON (b = 1 AND c = 2)")]
+    [InlineData(24, BreakMode.Always, BreakMode.IfLong, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN uuuuuuuuuu ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nLEFT JOIN uuuuuuuuuu ON\n    (b = 1 AND c = 2)")]
+    [InlineData(30, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u USING (bbbb, cccc)", "SELECT a\nFROM t\nLEFT JOIN u USING (bbbb, cccc)")]
+    [InlineData(29, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u USING (bbbb, cccc)", "SELECT a\nFROM t\nLEFT JOIN u\n    USING (bbbb, cccc)")]
+    [InlineData(29, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u USING (bbbb, cccc)", "SELECT a\nFROM t\nLEFT JOIN u USING (\n    bbbb,\n    cccc\n)")]
+    [InlineData(29, BreakMode.Always, BreakMode.IfWritten, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u USING (bbbb, cccc)", "SELECT a\nFROM t\nLEFT JOIN u USING (\n    bbbb,\n    cccc\n)")]
+    [InlineData(20, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nLEFT JOIN u USING (bbbb, cccc)", "SELECT a\nFROM t\nLEFT JOIN u\n    USING (\n        bbbb,\n        cccc\n    )")]
+    [InlineData(20, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u USING (bbbbbbbbbb)", "SELECT a\nFROM t\nLEFT JOIN u USING (bbbbbbbbbb)")]
+    [InlineData(20, BreakMode.IfLong, BreakMode.IfMultiline, TokenPosition.Trailing, "SELECT a\nFROM t\nLEFT JOIN u USING (bbbb, cccc)", "SELECT a\nFROM t\nLEFT JOIN u USING (\n    bbbb,\n    cccc\n)")]
+    [InlineData(38, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nJOIN fffffff(aaaaaaaa, bbbbbbbb) u ON b = 1", "SELECT a\nFROM t\nJOIN fffffff(aaaaaaaa, bbbbbbbb) u\n    ON b = 1")]
+    [InlineData(30, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nJOIN fffffff(aaaaaaaa, bbbbbbbb) u ON b = 1", "SELECT a\nFROM t\nJOIN fffffff(\n    aaaaaaaa,\n    bbbbbbbb\n) u ON b = 1")]
+    [InlineData(20, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nJOIN fffffff(aaaaaaaa, bbbbbbbb) u ON bbbb = cccccc", "SELECT a\nFROM t\nJOIN fffffff(\n    aaaaaaaa,\n    bbbbbbbb\n) u ON bbbb = cccccc")]
+    [InlineData(35, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nJOIN ffff(aaaa, bbbb) u /* cccc */ ON b = 1", "SELECT a\nFROM t\nJOIN ffff(aaaa, bbbb) u /* cccc */\n    ON b = 1")]
+    [InlineData(33, BreakMode.Always, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nJOIN ffff(aaaa, bbbb) u /* cccc */ ON b = 1", "SELECT a\nFROM t\nJOIN ffff(\n    aaaa,\n    bbbb\n) u /* cccc */ ON b = 1")]
+    [InlineData(33, BreakMode.IfLong, BreakMode.IfMultiline, TokenPosition.Leading, "SELECT a\nFROM t\nJOIN ffff(aaaa, bbbb) u /* cccc */ ON (b = 1 AND c = 2)", "SELECT a\nFROM t\nJOIN ffff(\n    aaaa,\n    bbbb\n) u /* cccc */\n    ON (b = 1 AND c = 2)")]
+    [InlineData(25, BreakMode.IfLong, BreakMode.IfWritten, TokenPosition.Trailing, "SELECT a\nFROM t\nJOIN u ON\n-- c\n(bbbbbbbb\n= 1 AND c = 2)", "SELECT a\nFROM t\nJOIN u ON\n    -- c\n    (\n        bbbbbbbb\n            = 1 AND c = 2\n    )")]
+    [InlineData(25, BreakMode.IfLong, BreakMode.IfWritten, TokenPosition.Trailing, "SELECT a\nFROM t\nJOIN u ON -- c\n(bbbbbbbb\n= 1 AND c = 2)", "SELECT a\nFROM t\nJOIN u ON -- c\n    (\n        bbbbbbbb\n            = 1 AND c = 2\n    )")]
+    [InlineData(29, BreakMode.IfLong, BreakMode.IfWritten, TokenPosition.Leading, "SELECT a\nFROM t\nJOIN u ON\n-- c\n(bbbbbbbb\n= 1 AND c = 2)", "SELECT a\nFROM t\nJOIN u\n    ON\n        -- c\n        (\n            bbbbbbbb\n                = 1 AND c = 2\n        )")]
+    public void JoinConditionsAreSplit(int maxLineLength, BreakMode conditions, BreakMode joinConditions, TokenPosition position, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakConditions = conditions, BreakJoinConditions = joinConditions, JoinOnPosition = position }));
     }
@@ -124,34 +124,34 @@ public sealed class LongLineTests
     }
 
     [Theory]
-    [InlineData(43, LayoutMode.Never, ClosePosition.Outer, "SELECT a\nFROM t\nWHERE bbbb IN (SELECT c FROM u WHERE d = 1)", "SELECT a\nFROM t\nWHERE bbbb IN (SELECT c FROM u WHERE d = 1)")]
-    [InlineData(42, LayoutMode.Never, ClosePosition.Outer, "SELECT a\nFROM t\nWHERE bbbb IN (SELECT c FROM u WHERE d = 1)", "SELECT a\nFROM t\nWHERE bbbb IN (\n    SELECT c\n    FROM u\n    WHERE d = 1\n)")]
-    [InlineData(42, LayoutMode.Always, ClosePosition.Outer, "SELECT a\nFROM t\nWHERE bbbb IN (SELECT c FROM u WHERE d = 1)", "SELECT a\nFROM t\nWHERE\n    bbbb IN\n        (\n            SELECT c\n            FROM u\n            WHERE d = 1\n        )")]
-    [InlineData(20, LayoutMode.Never, ClosePosition.Outer, "SELECT f(a SELECT b FROM t)", "SELECT f(\n    a SELECT b FROM t\n)")]
-    [InlineData(20, LayoutMode.Never, ClosePosition.Outer, "SELECT f((SELECT a FROM t))", "SELECT f(\n    (\n        SELECT a\n        FROM t\n    )\n)")]
-    [InlineData(38, LayoutMode.Never, ClosePosition.Outer, "SELECT a\nFROM (SELECT bbbb FROM u WHERE d = 1) v", "SELECT a\nFROM (\n    SELECT bbbb\n    FROM u\n    WHERE d = 1\n) v")]
-    [InlineData(38, LayoutMode.Never, ClosePosition.Inner, "SELECT a\nFROM (SELECT bbbb FROM u WHERE d = 1) v", "SELECT a\nFROM (\n    SELECT bbbb\n    FROM u\n    WHERE d = 1\n    ) v")]
-    [InlineData(40, LayoutMode.Never, ClosePosition.Outer, "SELECT a\nFROM t\nWHERE bbbb IN (SELECT c FROM u WHERE d IN (SELECT e FROM v WHERE f = 1))", "SELECT a\nFROM t\nWHERE bbbb IN (\n    SELECT c\n    FROM u\n    WHERE d IN (\n        SELECT e\n        FROM v\n        WHERE f = 1\n    )\n)")]
-    [InlineData(30, LayoutMode.Never, ClosePosition.Outer, "SELECT a\nFROM t\nWHERE EXISTS (SELECT 1 FROM u) AND bbbb IN (SELECT c FROM u WHERE d = 1)", "SELECT a\nFROM t\nWHERE\n    EXISTS (SELECT 1 FROM u)\n    AND bbbb IN (\n        SELECT c\n        FROM u\n        WHERE d = 1\n    )")]
-    public void SubqueriesAreSplit(int maxLineLength, LayoutMode before, ClosePosition position, string source, string expected)
+    [InlineData(43, LinePosition.SameLine, ClosePosition.Outer, "SELECT a\nFROM t\nWHERE bbbb IN (SELECT c FROM u WHERE d = 1)", "SELECT a\nFROM t\nWHERE bbbb IN (SELECT c FROM u WHERE d = 1)")]
+    [InlineData(42, LinePosition.SameLine, ClosePosition.Outer, "SELECT a\nFROM t\nWHERE bbbb IN (SELECT c FROM u WHERE d = 1)", "SELECT a\nFROM t\nWHERE bbbb IN (\n    SELECT c\n    FROM u\n    WHERE d = 1\n)")]
+    [InlineData(42, LinePosition.NextLine, ClosePosition.Outer, "SELECT a\nFROM t\nWHERE bbbb IN (SELECT c FROM u WHERE d = 1)", "SELECT a\nFROM t\nWHERE\n    bbbb IN\n        (\n            SELECT c\n            FROM u\n            WHERE d = 1\n        )")]
+    [InlineData(20, LinePosition.SameLine, ClosePosition.Outer, "SELECT f(a SELECT b FROM t)", "SELECT f(\n    a SELECT b FROM t\n)")]
+    [InlineData(20, LinePosition.SameLine, ClosePosition.Outer, "SELECT f((SELECT a FROM t))", "SELECT f(\n    (\n        SELECT a\n        FROM t\n    )\n)")]
+    [InlineData(38, LinePosition.SameLine, ClosePosition.Outer, "SELECT a\nFROM (SELECT bbbb FROM u WHERE d = 1) v", "SELECT a\nFROM (\n    SELECT bbbb\n    FROM u\n    WHERE d = 1\n) v")]
+    [InlineData(38, LinePosition.SameLine, ClosePosition.Inner, "SELECT a\nFROM (SELECT bbbb FROM u WHERE d = 1) v", "SELECT a\nFROM (\n    SELECT bbbb\n    FROM u\n    WHERE d = 1\n    ) v")]
+    [InlineData(40, LinePosition.SameLine, ClosePosition.Outer, "SELECT a\nFROM t\nWHERE bbbb IN (SELECT c FROM u WHERE d IN (SELECT e FROM v WHERE f = 1))", "SELECT a\nFROM t\nWHERE bbbb IN (\n    SELECT c\n    FROM u\n    WHERE d IN (\n        SELECT e\n        FROM v\n        WHERE f = 1\n    )\n)")]
+    [InlineData(30, LinePosition.SameLine, ClosePosition.Outer, "SELECT a\nFROM t\nWHERE EXISTS (SELECT 1 FROM u) AND bbbb IN (SELECT c FROM u WHERE d = 1)", "SELECT a\nFROM t\nWHERE\n    EXISTS (SELECT 1 FROM u)\n    AND bbbb IN (\n        SELECT c\n        FROM u\n        WHERE d = 1\n    )")]
+    public void SubqueriesAreSplit(int maxLineLength, LinePosition before, ClosePosition position, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakSubqueries = LayoutMode.Never, BreakBeforeSubqueries = before, DerivedTableClosePosition = position }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakSubqueries = BreakMode.IfLong, SubqueryOpenPosition = before, DerivedTableClosePosition = position }));
     }
 
     [Theory]
-    [InlineData(51, LayoutMode.Never, "SELECT CASE WHEN aaaa = 1 THEN b ELSE 0 END AS cccc\nFROM t", "SELECT CASE WHEN aaaa = 1 THEN b ELSE 0 END AS cccc\nFROM t")]
-    [InlineData(50, LayoutMode.Never, "SELECT CASE WHEN aaaa = 1 THEN b ELSE 0 END AS cccc\nFROM t", "SELECT\n    CASE\n        WHEN aaaa = 1 THEN b\n        ELSE 0\n    END AS cccc\nFROM t")]
-    [InlineData(24, LayoutMode.Never, "SELECT SUM(CASE WHEN aaaa = 1 THEN b ELSE 0 END) AS cccc\nFROM t", "SELECT SUM(\n    CASE\n        WHEN aaaa = 1 THEN b\n        ELSE 0\n    END\n) AS cccc\nFROM t")]
-    [InlineData(30, LayoutMode.Always, "SELECT dddd = CASE WHEN aaaa = 1 THEN b ELSE 0 END, e\nFROM t", "SELECT\n    dddd =\n        CASE\n            WHEN aaaa = 1 THEN b\n            ELSE 0\n        END,\n    e\nFROM t")]
-    [InlineData(36, LayoutMode.Never, "SELECT CASE WHEN aaaa = 1 THEN CASE WHEN bbbb = 1 THEN 2 END END\nFROM t", "SELECT\n    CASE\n        WHEN aaaa = 1 THEN CASE\n            WHEN bbbb = 1 THEN 2\n        END\n    END\nFROM t")]
-    [InlineData(28, LayoutMode.Never, "SELECT CASE fff(aaaaaaaa, bbbbbbbb) WHEN 1 THEN 2 END\nFROM t", "SELECT\n    CASE fff(\n        aaaaaaaa,\n        bbbbbbbb\n    )\n        WHEN 1 THEN 2\n    END\nFROM t")]
-    [InlineData(24, LayoutMode.Never, "SELECT CASE WHEN a = 1 THEN fff(aaaa, bbbb) END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN fff(\n            aaaa,\n            bbbb\n        )\n    END\nFROM t")]
-    [InlineData(20, LayoutMode.Never, "SELECT CASE aaaa = 1 AND bbbb = 2 WHEN TRUE THEN 2 END\nFROM t", "SELECT\n    CASE aaaa = 1 AND bbbb = 2\n        WHEN TRUE THEN 2\n    END\nFROM t")]
-    [InlineData(20, LayoutMode.Never, "SELECT CASE fff(aaaaaaaa, bbbbbbbb) END\nFROM t", "SELECT\n    CASE fff(\n        aaaaaaaa,\n        bbbbbbbb\n    )\n    END\nFROM t")]
-    [InlineData(32, LayoutMode.Never, "SELECT CASE fff(aaaaaaaa, bbbbbbbb) END\nFROM t", "SELECT\n    CASE fff(aaaaaaaa, bbbbbbbb)\n    END\nFROM t")]
-    public void CaseIsSplit(int maxLineLength, LayoutMode before, string source, string expected)
+    [InlineData(51, LinePosition.SameLine, "SELECT CASE WHEN aaaa = 1 THEN b ELSE 0 END AS cccc\nFROM t", "SELECT CASE WHEN aaaa = 1 THEN b ELSE 0 END AS cccc\nFROM t")]
+    [InlineData(50, LinePosition.SameLine, "SELECT CASE WHEN aaaa = 1 THEN b ELSE 0 END AS cccc\nFROM t", "SELECT\n    CASE\n        WHEN aaaa = 1 THEN b\n        ELSE 0\n    END AS cccc\nFROM t")]
+    [InlineData(24, LinePosition.SameLine, "SELECT SUM(CASE WHEN aaaa = 1 THEN b ELSE 0 END) AS cccc\nFROM t", "SELECT SUM(\n    CASE\n        WHEN aaaa = 1 THEN b\n        ELSE 0\n    END\n) AS cccc\nFROM t")]
+    [InlineData(30, LinePosition.NextLine, "SELECT dddd = CASE WHEN aaaa = 1 THEN b ELSE 0 END, e\nFROM t", "SELECT\n    dddd =\n        CASE\n            WHEN aaaa = 1 THEN b\n            ELSE 0\n        END,\n    e\nFROM t")]
+    [InlineData(36, LinePosition.SameLine, "SELECT CASE WHEN aaaa = 1 THEN CASE WHEN bbbb = 1 THEN 2 END END\nFROM t", "SELECT\n    CASE\n        WHEN aaaa = 1 THEN CASE\n            WHEN bbbb = 1 THEN 2\n        END\n    END\nFROM t")]
+    [InlineData(28, LinePosition.SameLine, "SELECT CASE fff(aaaaaaaa, bbbbbbbb) WHEN 1 THEN 2 END\nFROM t", "SELECT\n    CASE fff(\n        aaaaaaaa,\n        bbbbbbbb\n    )\n        WHEN 1 THEN 2\n    END\nFROM t")]
+    [InlineData(24, LinePosition.SameLine, "SELECT CASE WHEN a = 1 THEN fff(aaaa, bbbb) END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN fff(\n            aaaa,\n            bbbb\n        )\n    END\nFROM t")]
+    [InlineData(20, LinePosition.SameLine, "SELECT CASE aaaa = 1 AND bbbb = 2 WHEN TRUE THEN 2 END\nFROM t", "SELECT\n    CASE aaaa = 1 AND bbbb = 2\n        WHEN TRUE THEN 2\n    END\nFROM t")]
+    [InlineData(20, LinePosition.SameLine, "SELECT CASE fff(aaaaaaaa, bbbbbbbb) END\nFROM t", "SELECT\n    CASE fff(\n        aaaaaaaa,\n        bbbbbbbb\n    )\n    END\nFROM t")]
+    [InlineData(32, LinePosition.SameLine, "SELECT CASE fff(aaaaaaaa, bbbbbbbb) END\nFROM t", "SELECT\n    CASE fff(aaaaaaaa, bbbbbbbb)\n    END\nFROM t")]
+    public void CaseIsSplit(int maxLineLength, LinePosition before, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakCase = LayoutMode.Never, BreakBeforeCase = before }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakCase = BreakMode.IfLong, CasePosition = before }));
     }
 
     [Theory]
@@ -210,7 +210,7 @@ public sealed class LongLineTests
     [InlineData(39, "/* cccccccc */ /*% if (x) { */ SELECT a FROM t /*% } */", "/* cccccccc */\n/*% if (x) { */\nSELECT a FROM t\n/*% } */")]
     public void CommentsBeforeStatementAreNotMeasured(int maxLineLength, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakListItems = LayoutMode.Never }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakListItems = BreakMode.IfLong }));
     }
 
     [Theory]
@@ -226,19 +226,19 @@ public sealed class LongLineTests
     [InlineData(30, "SELECT\n-- a\naaaaaaaaaa, bbbbbbbbbb, cccccccccc\nFROM t", "SELECT\n    -- a\n    aaaaaaaaaa,\n    bbbbbbbbbb,\n    cccccccccc\nFROM t")]
     public void LinesAreMeasuredToLineBreak(int maxLineLength, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakListItems = LayoutMode.Never }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakListItems = BreakMode.IfLong }));
     }
 
     [Theory]
-    [InlineData(8, 26, LayoutMode.Always, "SELECT a, ffff(bbbb, cccccc)\nFROM t", "SELECT\n\ta,\n\tffff(bbbb, cccccc)\nFROM t")]
-    [InlineData(8, 25, LayoutMode.Always, "SELECT a, ffff(bbbb, cccccc)\nFROM t", "SELECT\n\ta,\n\tffff(\n\t\tbbbb,\n\t\tcccccc\n\t)\nFROM t")]
-    [InlineData(4, 22, LayoutMode.Always, "SELECT a, ffff(bbbb, cccccc)\nFROM t", "SELECT\n\ta,\n\tffff(bbbb, cccccc)\nFROM t")]
-    [InlineData(4, 21, LayoutMode.Always, "SELECT a, ffff(bbbb, cccccc)\nFROM t", "SELECT\n\ta,\n\tffff(\n\t\tbbbb,\n\t\tcccccc\n\t)\nFROM t")]
-    [InlineData(8, 23, LayoutMode.Never, "SELECT a, '\t', bbbb\nFROM t", "SELECT a, '\t', bbbb\nFROM t")]
-    [InlineData(8, 22, LayoutMode.Never, "SELECT a, '\t', bbbb\nFROM t", "SELECT\n\ta,\n\t'\t',\n\tbbbb\nFROM t")]
-    [InlineData(4, 19, LayoutMode.Never, "SELECT a, '\t', bbbb\nFROM t", "SELECT a, '\t', bbbb\nFROM t")]
-    [InlineData(4, 18, LayoutMode.Never, "SELECT a, '\t', bbbb\nFROM t", "SELECT\n\ta,\n\t'\t',\n\tbbbb\nFROM t")]
-    public void TabsAreMeasuredByWidth(int tabWidth, int maxLineLength, LayoutMode mode, string source, string expected)
+    [InlineData(8, 26, BreakMode.Always, "SELECT a, ffff(bbbb, cccccc)\nFROM t", "SELECT\n\ta,\n\tffff(bbbb, cccccc)\nFROM t")]
+    [InlineData(8, 25, BreakMode.Always, "SELECT a, ffff(bbbb, cccccc)\nFROM t", "SELECT\n\ta,\n\tffff(\n\t\tbbbb,\n\t\tcccccc\n\t)\nFROM t")]
+    [InlineData(4, 22, BreakMode.Always, "SELECT a, ffff(bbbb, cccccc)\nFROM t", "SELECT\n\ta,\n\tffff(bbbb, cccccc)\nFROM t")]
+    [InlineData(4, 21, BreakMode.Always, "SELECT a, ffff(bbbb, cccccc)\nFROM t", "SELECT\n\ta,\n\tffff(\n\t\tbbbb,\n\t\tcccccc\n\t)\nFROM t")]
+    [InlineData(8, 23, BreakMode.IfLong, "SELECT a, '\t', bbbb\nFROM t", "SELECT a, '\t', bbbb\nFROM t")]
+    [InlineData(8, 22, BreakMode.IfLong, "SELECT a, '\t', bbbb\nFROM t", "SELECT\n\ta,\n\t'\t',\n\tbbbb\nFROM t")]
+    [InlineData(4, 19, BreakMode.IfLong, "SELECT a, '\t', bbbb\nFROM t", "SELECT a, '\t', bbbb\nFROM t")]
+    [InlineData(4, 18, BreakMode.IfLong, "SELECT a, '\t', bbbb\nFROM t", "SELECT\n\ta,\n\t'\t',\n\tbbbb\nFROM t")]
+    public void TabsAreMeasuredByWidth(int tabWidth, int maxLineLength, BreakMode mode, string source, string expected)
     {
         var options = FormatterOptions.Default with { IndentStyle = IndentStyle.Tab, TabWidth = tabWidth, MaxLineLength = maxLineLength, BreakListItems = mode };
 
@@ -257,20 +257,20 @@ public sealed class LongLineTests
     }
 
     [Theory]
-    [InlineData(76, LayoutMode.Always, false, "SELECT a FROM t WHERE b = /*@ b */1 /*% if (c != null) { */AND c = 1/*% } */", "SELECT a FROM t WHERE b = /*@ b */1 /*% if (c != null) { */AND c = 1/*% } */")]
-    [InlineData(75, LayoutMode.Always, false, "SELECT a FROM t WHERE b = /*@ b */1 /*% if (c != null) { */AND c = 1/*% } */", "SELECT a\nFROM t\nWHERE\n    b = /*@ b */1\n/*% if (c != null) { */\n    AND c = 1\n/*% } */")]
-    [InlineData(75, LayoutMode.Always, true, "SELECT a FROM t WHERE b = /*@ b */1 /*% if (c != null) { */AND c = 1/*% } */", "SELECT a\nFROM t\nWHERE\n    b = /*@ b */1\n    /*% if (c != null) { */\n    AND c = 1\n    /*% } */")]
-    [InlineData(75, LayoutMode.Preserve, false, "SELECT a FROM t WHERE b = /*@ b */1 /*% if (c != null) { */AND c = 1/*% } */", "SELECT a\nFROM t\nWHERE\n    b = /*@ b */1\n    /*% if (c != null) { */AND c = 1/*% } */")]
-    [InlineData(75, LayoutMode.Preserve, true, "SELECT a FROM t WHERE b = /*@ b */1 /*% if (c != null) { */AND c = 1/*% } */", "SELECT a\nFROM t\nWHERE\n    b = /*@ b */1\n    /*% if (c != null) { */AND c = 1/*% } */")]
-    [InlineData(27, LayoutMode.Always, false, "/*% if (c != null) { */SELECT a FROM t WHERE b = 1/*% } */", "/*% if (c != null) { */\nSELECT a FROM t WHERE b = 1\n/*% } */")]
-    [InlineData(26, LayoutMode.Always, false, "/*% if (c != null) { */SELECT a FROM t WHERE b = 1/*% } */", "/*% if (c != null) { */\nSELECT a\nFROM t\nWHERE b = 1\n/*% } */")]
-    [InlineData(35, LayoutMode.Always, false, "SELECT a FROM t WHERE b = /*@ b */1", "SELECT a FROM t WHERE b = /*@ b */1")]
-    [InlineData(34, LayoutMode.Always, false, "SELECT a FROM t WHERE b = /*@ b */1", "SELECT a\nFROM t\nWHERE b = /*@ b */1")]
-    [InlineData(40, LayoutMode.Always, false, "SELECT a, bbbb /*% if (c != null) { */, c /*% } */ FROM t WHERE b = 1", "SELECT\n    a,\n    bbbb\n/*% if (c != null) { */\n    , c\n/*% } */\nFROM t\nWHERE b = 1")]
-    [InlineData(24, LayoutMode.Always, false, "SELECT a /*% } */\n/* b */ /*% if (x) { */ SELECT c FROM t", "SELECT a /*% } */\n/* b */\n/*% if (x) { */\nSELECT c FROM t")]
-    [InlineData(46, LayoutMode.Always, false, "SELECT a /*% } */\n/* b */ /*% if (x) { */ SELECT c FROM t", "SELECT a /*% } */\n/* b */ /*% if (x) { */ SELECT c FROM t")]
-    [InlineData(30, LayoutMode.Always, false, "SELECT a\nFROM t\nWHERE a = 1\n/*% if (c != null) { */\nAND bbbbbbbbbbb IN (1, 2, 3) AND c = 1\n/*% } */", "SELECT a\nFROM t\nWHERE\n    a = 1\n/*% if (c != null) { */\n    AND bbbbbbbbbbb IN (\n        1,\n        2,\n        3\n    )\n    AND c = 1\n/*% } */")]
-    public void DirectivesAreMeasured(int maxLineLength, LayoutMode mode, bool indentDirectives, string source, string expected)
+    [InlineData(76, BreakMode.Always, false, "SELECT a FROM t WHERE b = /*@ b */1 /*% if (c != null) { */AND c = 1/*% } */", "SELECT a FROM t WHERE b = /*@ b */1 /*% if (c != null) { */AND c = 1/*% } */")]
+    [InlineData(75, BreakMode.Always, false, "SELECT a FROM t WHERE b = /*@ b */1 /*% if (c != null) { */AND c = 1/*% } */", "SELECT a\nFROM t\nWHERE\n    b = /*@ b */1\n/*% if (c != null) { */\n    AND c = 1\n/*% } */")]
+    [InlineData(75, BreakMode.Always, true, "SELECT a FROM t WHERE b = /*@ b */1 /*% if (c != null) { */AND c = 1/*% } */", "SELECT a\nFROM t\nWHERE\n    b = /*@ b */1\n    /*% if (c != null) { */\n    AND c = 1\n    /*% } */")]
+    [InlineData(75, BreakMode.IfWritten, false, "SELECT a FROM t WHERE b = /*@ b */1 /*% if (c != null) { */AND c = 1/*% } */", "SELECT a\nFROM t\nWHERE\n    b = /*@ b */1\n    /*% if (c != null) { */AND c = 1/*% } */")]
+    [InlineData(75, BreakMode.IfWritten, true, "SELECT a FROM t WHERE b = /*@ b */1 /*% if (c != null) { */AND c = 1/*% } */", "SELECT a\nFROM t\nWHERE\n    b = /*@ b */1\n    /*% if (c != null) { */AND c = 1/*% } */")]
+    [InlineData(27, BreakMode.Always, false, "/*% if (c != null) { */SELECT a FROM t WHERE b = 1/*% } */", "/*% if (c != null) { */\nSELECT a FROM t WHERE b = 1\n/*% } */")]
+    [InlineData(26, BreakMode.Always, false, "/*% if (c != null) { */SELECT a FROM t WHERE b = 1/*% } */", "/*% if (c != null) { */\nSELECT a\nFROM t\nWHERE b = 1\n/*% } */")]
+    [InlineData(35, BreakMode.Always, false, "SELECT a FROM t WHERE b = /*@ b */1", "SELECT a FROM t WHERE b = /*@ b */1")]
+    [InlineData(34, BreakMode.Always, false, "SELECT a FROM t WHERE b = /*@ b */1", "SELECT a\nFROM t\nWHERE b = /*@ b */1")]
+    [InlineData(40, BreakMode.Always, false, "SELECT a, bbbb /*% if (c != null) { */, c /*% } */ FROM t WHERE b = 1", "SELECT\n    a,\n    bbbb\n/*% if (c != null) { */\n    , c\n/*% } */\nFROM t\nWHERE b = 1")]
+    [InlineData(24, BreakMode.Always, false, "SELECT a /*% } */\n/* b */ /*% if (x) { */ SELECT c FROM t", "SELECT a /*% } */\n/* b */\n/*% if (x) { */\nSELECT c FROM t")]
+    [InlineData(46, BreakMode.Always, false, "SELECT a /*% } */\n/* b */ /*% if (x) { */ SELECT c FROM t", "SELECT a /*% } */\n/* b */ /*% if (x) { */ SELECT c FROM t")]
+    [InlineData(30, BreakMode.Always, false, "SELECT a\nFROM t\nWHERE a = 1\n/*% if (c != null) { */\nAND bbbbbbbbbbb IN (1, 2, 3) AND c = 1\n/*% } */", "SELECT a\nFROM t\nWHERE\n    a = 1\n/*% if (c != null) { */\n    AND bbbbbbbbbbb IN (\n        1,\n        2,\n        3\n    )\n    AND c = 1\n/*% } */")]
+    public void DirectivesAreMeasured(int maxLineLength, BreakMode mode, bool indentDirectives, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakDirectives = mode, IndentDirectives = indentDirectives }));
     }
@@ -290,43 +290,37 @@ public sealed class LongLineTests
         var options = FormatterOptions.Default with
         {
             MaxLineLength = maxLineLength,
-            BreakStatements = LayoutMode.Preserve,
-            BreakListItems = LayoutMode.Preserve,
-            BreakConditions = LayoutMode.Preserve,
-            BreakJoinConditions = LayoutMode.Preserve,
-            BreakParentheses = LayoutMode.Preserve,
-            BreakCase = LayoutMode.Preserve,
-            BreakSubqueries = LayoutMode.Preserve
+            BreakStatements = BreakMode.IfWritten,
+            BreakListItems = BreakMode.IfWritten,
+            BreakConditions = BreakMode.IfWritten,
+            BreakJoinConditions = BreakMode.IfWritten,
+            BreakParentheses = BreakMode.IfWritten,
+            BreakCase = BreakMode.IfWritten,
+            BreakSubqueries = BreakMode.IfWritten
         };
 
         Assert.Equal(expected, FormattingSource.Format(source, options));
     }
 
     [Theory]
-    [InlineData(27, LayoutMode.Preserve, "SELECT a FROM (SELECT b), c", "SELECT a FROM (SELECT b), c")]
-    [InlineData(26, LayoutMode.Preserve, "SELECT a FROM (SELECT b), c", "SELECT a\nFROM\n    (\n        SELECT b\n    ),\n    c")]
-    [InlineData(26, LayoutMode.Never, "SELECT a FROM (SELECT b), c", "SELECT a\nFROM\n    (\n        SELECT b\n    ),\n    c")]
-    [InlineData(26, LayoutMode.Always, "SELECT a FROM (SELECT b), c", "SELECT a\nFROM\n    (\n        SELECT b\n    ),\n    c")]
-    [InlineData(26, LayoutMode.Preserve, "SELECT a FROM c, (SELECT b)", "SELECT a\nFROM\n    c,\n    (\n        SELECT b\n    )")]
-    public void DerivedTablesStayBelow(int maxLineLength, LayoutMode mode, string source, string expected)
+    [InlineData(26, LinePosition.SameLine, "SELECT a FROM (SELECT b), c", "SELECT a\nFROM\n    (\n        SELECT b\n    ),\n    c")]
+    [InlineData(26, LinePosition.NextLine, "SELECT a FROM (SELECT b), c", "SELECT a\nFROM\n    (\n        SELECT b\n    ),\n    c")]
+    public void DerivedTablesStayBelow(int maxLineLength, LinePosition mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakBeforeSubqueries = mode }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, SubqueryOpenPosition = mode }));
     }
 
     [Theory]
-    [InlineData(18, LayoutMode.Preserve, "SELECT a\nFROM (SELECT b), c", "SELECT a\nFROM (SELECT b), c")]
-    [InlineData(17, LayoutMode.Preserve, "SELECT a\nFROM (SELECT b), c", "SELECT a\nFROM\n    (SELECT b), c")]
-    [InlineData(17, LayoutMode.Never, "SELECT a\nFROM (SELECT b), c", "SELECT a\nFROM\n    (SELECT b),\n    c")]
-    [InlineData(17, LayoutMode.Always, "SELECT a\nFROM (SELECT b), c", "SELECT a\nFROM\n    (SELECT b),\n    c")]
-    [InlineData(17, LayoutMode.Preserve, "SELECT a\nFROM c, (SELECT b)", "SELECT a\nFROM\n    c,\n    (SELECT b)")]
-    public void DerivedTablesAreMoved(int maxLineLength, LayoutMode mode, string source, string expected)
+    [InlineData(17, LinePosition.SameLine, "SELECT a\nFROM (SELECT b), c", "SELECT a\nFROM\n    (SELECT b),\n    c")]
+    [InlineData(17, LinePosition.NextLine, "SELECT a\nFROM (SELECT b), c", "SELECT a\nFROM\n    (SELECT b),\n    c")]
+    public void DerivedTablesAreMoved(int maxLineLength, LinePosition mode, string source, string expected)
     {
         var options = FormatterOptions.Default with
         {
             MaxLineLength = maxLineLength,
-            BreakListItems = LayoutMode.Never,
-            BreakSubqueries = LayoutMode.Preserve,
-            BreakBeforeSubqueries = mode
+            BreakListItems = BreakMode.IfLong,
+            BreakSubqueries = BreakMode.IfWritten,
+            SubqueryOpenPosition = mode
         };
 
         Assert.Equal(expected, FormattingSource.Format(source, options));
@@ -335,8 +329,8 @@ public sealed class LongLineTests
     [Theory]
     [InlineData(31, "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON a = 1 AND b = 2", "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON\n    a = 1\n    AND b = 2")]
     [InlineData(30, "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON a = 1 AND b = 2", "SELECT a\nFROM t\nLEFT JOIN f(\n    aaaa,\n    bbbb\n) uuuu ON\n    a = 1\n    AND b = 2")]
-    [InlineData(33, "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON (a = 1 AND b = 2)", "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON (\n    a = 1\n    AND b = 2\n)")]
-    [InlineData(32, "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON (a = 1 AND b = 2)", "SELECT a\nFROM t\nLEFT JOIN f(\n    aaaa,\n    bbbb\n) uuuu ON (\n    a = 1\n    AND b = 2\n)")]
+    [InlineData(33, "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON (a = 1 AND b = 2)", "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON\n    (a = 1 AND b = 2)")]
+    [InlineData(32, "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON (a = 1 AND b = 2)", "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON\n    (a = 1 AND b = 2)")]
     [InlineData(31, "MERGE INTO t\nUSING f(aaaaaa, bbbbbb) uuuu ON a = 1 AND b = 2\nWHEN MATCHED THEN DELETE", "MERGE INTO t\nUSING f(aaaaaa, bbbbbb) uuuu ON\n    a = 1\n    AND b = 2\nWHEN MATCHED THEN\n    DELETE")]
     [InlineData(30, "MERGE INTO t\nUSING f(aaaaaa, bbbbbb) uuuu ON a = 1 AND b = 2\nWHEN MATCHED THEN DELETE", "MERGE INTO t\nUSING f(\n    aaaaaa,\n    bbbbbb\n) uuuu ON\n    a = 1\n    AND b = 2\nWHEN MATCHED THEN\n    DELETE")]
     public void TrailingOnIsMeasured(int maxLineLength, string source, string expected)
@@ -347,11 +341,11 @@ public sealed class LongLineTests
     [Theory]
     [InlineData(31, "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON a = 1 AND b = 2", "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON\n    a = 1\n    AND b = 2")]
     [InlineData(30, "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON a = 1 AND b = 2", "SELECT a\nFROM t\nLEFT JOIN f(\n    aaaa,\n    bbbb\n) uuuu ON a = 1 AND b = 2")]
-    [InlineData(33, "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON (a = 1 AND b = 2)", "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON (\n    a = 1\n    AND b = 2\n)")]
-    [InlineData(32, "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON (a = 1 AND b = 2)", "SELECT a\nFROM t\nLEFT JOIN f(\n    aaaa,\n    bbbb\n) uuuu ON (a = 1 AND b = 2)")]
+    [InlineData(33, "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON (a = 1 AND b = 2)", "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON\n    (a = 1 AND b = 2)")]
+    [InlineData(32, "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON (a = 1 AND b = 2)", "SELECT a\nFROM t\nLEFT JOIN f(aaaa, bbbb) uuuu ON\n    (a = 1 AND b = 2)")]
     public void TrailingOnIsSplitWithTable(int maxLineLength, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, JoinOnPosition = TokenPosition.Trailing, BreakConditions = LayoutMode.Preserve }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, JoinOnPosition = TokenPosition.Trailing, BreakConditions = BreakMode.IfWritten }));
     }
 
     [Theory]
@@ -367,9 +361,9 @@ public sealed class LongLineTests
         var options = FormatterOptions.Default with
         {
             MaxLineLength = maxLineLength,
-            BreakClauseBodies = LayoutMode.Never,
-            BreakListItems = LayoutMode.Never,
-            BreakConditions = LayoutMode.Never,
+            ClauseBodyPosition = BodyPosition.SameLine,
+            BreakListItems = BreakMode.IfLong,
+            BreakConditions = BreakMode.IfLong,
             CommaPosition = position,
             LogicalOperatorPosition = position
         };
@@ -378,12 +372,10 @@ public sealed class LongLineTests
     }
 
     [Theory]
-    [InlineData(30, LayoutMode.Preserve, LayoutMode.Never, LayoutMode.Preserve, LayoutMode.Always, "SELECT DISTINCT ON (a, b) ffffffff(c) d, e\nFROM t", "SELECT DISTINCT ON (\n    a, b\n) ffffffff(c) d, e\nFROM t")]
-    [InlineData(30, LayoutMode.Preserve, LayoutMode.Never, LayoutMode.Preserve, LayoutMode.Never, "SELECT DISTINCT ON (a, b) ffffffff(c) d, e\nFROM t\nORDER BY CASE WHEN aaaaaaaa = 1 THEN bbbbbbbbb END, c", "SELECT DISTINCT ON (\n    a, b\n) ffffffff(c) d, e\nFROM t\nORDER BY CASE\n    WHEN aaaaaaaa = 1 THEN bbbbbbbbb\nEND,\n    c")]
-    [InlineData(30, LayoutMode.Multiline, LayoutMode.Always, LayoutMode.Never, LayoutMode.Preserve, "SELECT DISTINCT ON (a, b) CASE WHEN c = 1 THEN dddd END\nFROM t", "SELECT DISTINCT ON (a, b)\n    CASE\n        WHEN c = 1 THEN dddd\n    END\nFROM t")]
-    public void LayoutIsDecidedAgain(int maxLineLength, LayoutMode bodies, LayoutMode items, LayoutMode parentheses, LayoutMode cases, string source, string expected)
+    [InlineData(30, BodyPosition.IfMultiline, BreakMode.Always, BreakMode.IfLong, BreakMode.IfWritten, "SELECT DISTINCT ON (a, b) CASE WHEN c = 1 THEN dddd END\nFROM t", "SELECT DISTINCT ON (a, b)\n    CASE\n        WHEN c = 1 THEN dddd\n    END\nFROM t")]
+    public void LayoutIsDecidedAgain(int maxLineLength, BodyPosition bodies, BreakMode items, BreakMode parentheses, BreakMode cases, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakClauseBodies = bodies, BreakListItems = items, BreakParentheses = parentheses, BreakCase = cases }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, ClauseBodyPosition = bodies, BreakListItems = items, BreakParentheses = parentheses, BreakCase = cases }));
     }
 
     [Theory]
@@ -394,9 +386,9 @@ public sealed class LongLineTests
         var options = FormatterOptions.Default with
         {
             MaxLineLength = maxLineLength,
-            BreakListItems = LayoutMode.Preserve,
-            BreakParentheses = LayoutMode.Preserve,
-            BreakBeforeSubqueries = LayoutMode.Always,
+            BreakListItems = BreakMode.IfWritten,
+            BreakParentheses = BreakMode.IfWritten,
+            SubqueryOpenPosition = LinePosition.NextLine,
             DerivedTableClosePosition = ClosePosition.Inner
         };
 
@@ -415,6 +407,6 @@ public sealed class LongLineTests
     [InlineData(24, "SELECT aaaa# FROM t WHERE b = 1", "SELECT aaaa#\nFROM t\nWHERE b = 1")]
     public void NumberSignsAreSplit(int maxLineLength, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakListItems = LayoutMode.Never, BreakConditions = LayoutMode.Never }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakListItems = BreakMode.IfLong, BreakConditions = BreakMode.IfLong }));
     }
 }

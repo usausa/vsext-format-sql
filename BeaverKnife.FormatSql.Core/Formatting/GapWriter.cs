@@ -18,13 +18,11 @@ internal sealed class GapWriter
 
     private readonly string lineBreak;
 
-    private readonly string indentUnit;
-
     private readonly int maxLineBreaks;
 
-    private readonly List<string> indents = [string.Empty];
+    private readonly Dictionary<int, string> indents = [];
 
-    private readonly List<string> breaks = [];
+    private readonly Dictionary<int, string> breaks = [];
 
     private readonly StringBuilder builder = new();
 
@@ -37,7 +35,6 @@ internal sealed class GapWriter
         this.source = source;
         this.options = options;
         this.lineBreak = lineBreak;
-        indentUnit = options.IndentStyle == IndentStyle.Tab ? "\t" : new string(' ', options.IndentSize);
         maxLineBreaks = options.MaxBlankLines is { } maxBlankLines and < Int32.MaxValue ? maxBlankLines + 1 : Int32.MaxValue;
     }
 
@@ -89,7 +86,7 @@ internal sealed class GapWriter
                 AddEdit(start, whitespace, padding == 0 ? Space : new string(' ', padding + 1));
                 break;
             case TokenGapKind.LineBreak:
-                AddEdit(start, whitespace, start == 0 ? GetIndent(gap.Level) : CreateBreaks(whitespace, gap.Level));
+                AddEdit(start, whitespace, start == 0 ? GetIndent(gap.Indent) : CreateBreaks(whitespace, gap.Indent));
                 break;
             case TokenGapKind.Limited when whitespace.ContainsAny('\r', '\n'):
                 AddEdit(start, whitespace, LimitBreaks(whitespace, start == 0 ? 0 : maxLineBreaks));
@@ -105,31 +102,32 @@ internal sealed class GapWriter
         }
     }
 
-    private string GetIndent(int level)
+    private string GetIndent(int indent)
     {
-        while (indents.Count <= level)
+        if (!indents.TryGetValue(indent, out var text))
         {
-            indents.Add(indents[^1] + indentUnit);
+            text = options.IndentStyle == IndentStyle.Tab ? new string('\t', indent / options.TabWidth) + new string(' ', indent % options.TabWidth) : new string(' ', indent);
+            indents.Add(indent, text);
         }
 
-        return indents[level];
+        return text;
     }
 
-    private string CreateBreaks(ReadOnlySpan<char> whitespace, int level)
+    private string CreateBreaks(ReadOnlySpan<char> whitespace, int indent)
     {
-        while (breaks.Count <= level)
+        if (!breaks.TryGetValue(indent, out var single))
         {
-            breaks.Add(lineBreak + GetIndent(breaks.Count));
+            single = lineBreak + GetIndent(indent);
+            breaks.Add(indent, single);
         }
 
-        var single = breaks[level];
         if (whitespace.SequenceEqual(single) || !whitespace.ContainsAny('\r', '\n'))
         {
             return single;
         }
 
         AppendBreaks(whitespace, maxLineBreaks);
-        builder.Append(GetIndent(level));
+        builder.Append(GetIndent(indent));
         return builder.Equals(single.AsSpan()) ? single : builder.ToString();
     }
 

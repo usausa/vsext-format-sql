@@ -5,55 +5,48 @@ using BeaverKnife.FormatSql.Core.Options;
 public sealed class WithLayoutTests
 {
     [Theory]
-    [InlineData(LayoutMode.Never, "WITH\nv AS (SELECT 1),\nw AS (SELECT 2)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Never, "WITH v AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Never, "WITH RECURSIVE\nv (a) AS NOT MATERIALIZED\n(SELECT 1) SELECT a FROM v", "WITH RECURSIVE v (a) AS NOT MATERIALIZED (\n    SELECT 1\n)\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Always, "WITH v AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH\n    v AS (\n        SELECT 1\n    ),\n    w AS (\n        SELECT 2\n    )\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Always, "WITH RECURSIVE v AS (SELECT 1)\nSELECT a FROM v", "WITH RECURSIVE\n    v AS (\n        SELECT 1\n    )\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Preserve, "WITH v AS (SELECT 1),\nw AS (SELECT 2)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Preserve, "WITH\nv AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH\n    v AS (\n        SELECT 1\n    ),\n    w AS (\n        SELECT 2\n    )\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Preserve, "WITH v\nAS\n(\nSELECT 1) SELECT a FROM v", "WITH v AS (\n    SELECT 1\n)\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Preserve, "WITH\nRECURSIVE v AS (SELECT 1) SELECT a FROM v", "WITH RECURSIVE v AS (\n    SELECT 1\n)\nSELECT a\nFROM v")]
-    public void NamesAreBroken(LayoutMode mode, string source, string expected)
+    [InlineData(LinePosition.SameLine, "WITH\nv AS (SELECT 1),\nw AS (SELECT 2)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
+    [InlineData(LinePosition.SameLine, "WITH v AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
+    [InlineData(LinePosition.SameLine, "WITH RECURSIVE\nv (a) AS NOT MATERIALIZED\n(SELECT 1) SELECT a FROM v", "WITH RECURSIVE v (a) AS NOT MATERIALIZED (\n    SELECT 1\n)\nSELECT a\nFROM v")]
+    [InlineData(LinePosition.NextLine, "WITH v AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH\n    v AS (\n        SELECT 1\n    ),\n    w AS (\n        SELECT 2\n    )\nSELECT a\nFROM v")]
+    [InlineData(LinePosition.NextLine, "WITH RECURSIVE v AS (SELECT 1)\nSELECT a FROM v", "WITH RECURSIVE\n    v AS (\n        SELECT 1\n    )\nSELECT a\nFROM v")]
+    public void NamesAreBroken(LinePosition mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakWithNames = mode }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { WithNamePosition = mode }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Never, "WITH v AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Always, "WITH v AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH\nv AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Preserve, "WITH\nv AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH\nv AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
-    public void NamesAreNotIndented(LayoutMode mode, string source, string expected)
+    [InlineData(LinePosition.SameLine, "WITH v AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
+    [InlineData(LinePosition.NextLine, "WITH v AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH\nv AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
+    public void NamesAreNotIndented(LinePosition mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakWithNames = mode, IndentWithNames = false }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { WithNamePosition = mode, IndentWithNames = false }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Never, "WITH v AS (SELECT a, b FROM t), w AS (SELECT 2)\nSELECT a FROM (SELECT b FROM v) x", "WITH v AS (\nSELECT\n    a,\n    b\nFROM t\n),\nw AS (\nSELECT 2\n)\nSELECT a\nFROM (\n    SELECT b\n    FROM v\n) x")]
-    [InlineData(LayoutMode.Always, "WITH v AS (SELECT a, b FROM t WHERE a IN (SELECT c FROM u))\nSELECT a FROM v", "WITH\n    v AS (\n    SELECT\n        a,\n        b\n    FROM t\n    WHERE a IN (\n        SELECT c\n        FROM u\n    )\n    )\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Never, "WITH v AS (WITH w AS (SELECT 1) SELECT a FROM w)\nSELECT a FROM v", "WITH v AS (\nWITH w AS (\nSELECT 1\n)\nSELECT a\nFROM w\n)\nSELECT a\nFROM v")]
-    public void QueriesAreNotIndented(LayoutMode mode, string source, string expected)
+    [InlineData(LinePosition.SameLine, "WITH v AS (SELECT a, b FROM t), w AS (SELECT 2)\nSELECT a FROM (SELECT b FROM v) x", "WITH v AS (\nSELECT\n    a,\n    b\nFROM t\n),\nw AS (\nSELECT 2\n)\nSELECT a\nFROM (\n    SELECT b\n    FROM v\n) x")]
+    [InlineData(LinePosition.NextLine, "WITH v AS (SELECT a, b FROM t WHERE a IN (SELECT c FROM u))\nSELECT a FROM v", "WITH\n    v AS (\n    SELECT\n        a,\n        b\n    FROM t\n    WHERE a IN (\n        SELECT c\n        FROM u\n    )\n    )\nSELECT a\nFROM v")]
+    [InlineData(LinePosition.SameLine, "WITH v AS (WITH w AS (SELECT 1) SELECT a FROM w)\nSELECT a FROM v", "WITH v AS (\nWITH w AS (\nSELECT 1\n)\nSELECT a\nFROM w\n)\nSELECT a\nFROM v")]
+    public void QueriesAreNotIndented(LinePosition mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakWithNames = mode, IndentWithQueries = false }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { WithNamePosition = mode, IndentWithQueries = false }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Always, TokenPosition.Leading, "WITH v AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n)\n, w AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Never, TokenPosition.Trailing, "WITH v AS (SELECT 1),\nw AS (SELECT 2)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Preserve, TokenPosition.Trailing, "WITH v AS (SELECT 1),\nw AS (SELECT 2), x AS (SELECT 3)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n),\nx AS (\n    SELECT 3\n)\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Preserve, TokenPosition.Trailing, "WITH v AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n), w AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
-    public void NamesAreListed(LayoutMode items, TokenPosition comma, string source, string expected)
+    [InlineData(BreakMode.Always, TokenPosition.Leading, "WITH v AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n)\n, w AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
+    [InlineData(BreakMode.IfLong, TokenPosition.Trailing, "WITH v AS (SELECT 1),\nw AS (SELECT 2)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
+    [InlineData(BreakMode.IfWritten, TokenPosition.Trailing, "WITH v AS (SELECT 1),\nw AS (SELECT 2), x AS (SELECT 3)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n),\nx AS (\n    SELECT 3\n)\nSELECT a\nFROM v")]
+    [InlineData(BreakMode.IfWritten, TokenPosition.Trailing, "WITH v AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH v AS (\n    SELECT 1\n), w AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
+    public void NamesAreListed(BreakMode items, TokenPosition comma, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakListItems = items, CommaPosition = comma }));
     }
 
     [Theory]
-    [InlineData(LayoutMode.Never, "WITH v AS (SELECT 1), w AS (\nSELECT 2)\nSELECT a FROM v", "WITH v AS (SELECT 1),\nw AS (SELECT 2)\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Always, "WITH v AS (SELECT 1) SELECT a FROM v", "WITH v AS (SELECT 1) SELECT a FROM v")]
-    [InlineData(LayoutMode.Multiline, "WITH v AS (SELECT 1)\nSELECT a FROM v WHERE a IN (SELECT 1)", "WITH v AS (\n    SELECT 1\n)\nSELECT a\nFROM v\nWHERE a IN (SELECT 1)")]
-    [InlineData(LayoutMode.Preserve, "WITH v AS (SELECT 1), w AS (SELECT 2\n)\nSELECT a FROM v", "WITH v AS (SELECT 1),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Multiline, "WITH v AS MATERIALIZED (SELECT 1)\nSELECT a FROM v WHERE a IN (SELECT 1)", "WITH v AS MATERIALIZED (\n    SELECT 1\n)\nSELECT a\nFROM v\nWHERE a IN (SELECT 1)")]
-    public void QueriesAreBroken(LayoutMode mode, string source, string expected)
+    [InlineData(BreakMode.IfLong, "WITH v AS (SELECT 1), w AS (\nSELECT 2)\nSELECT a FROM v", "WITH v AS (SELECT 1),\nw AS (SELECT 2)\nSELECT a\nFROM v")]
+    [InlineData(BreakMode.Always, "WITH v AS (SELECT 1) SELECT a FROM v", "WITH v AS (SELECT 1) SELECT a FROM v")]
+    [InlineData(BreakMode.IfWritten, "WITH v AS (SELECT 1), w AS (SELECT 2\n)\nSELECT a FROM v", "WITH v AS (SELECT 1),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
+    public void QueriesAreBroken(BreakMode mode, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakSubqueries = mode }));
     }
@@ -95,13 +88,11 @@ public sealed class WithLayoutTests
     }
 
     [Theory]
-    [InlineData(LayoutMode.Always, "WITH -- b\nv AS (SELECT 1),\n-- c\nw AS (SELECT 2)\nSELECT a FROM v", "WITH -- b\n    v AS (\n        SELECT 1\n    ),\n    -- c\n    w AS (\n        SELECT 2\n    )\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Always, "WITH\n-- b\nv AS (SELECT 1)\n-- c\nSELECT a FROM v", "WITH\n    -- b\n    v AS (\n        SELECT 1\n    )\n-- c\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Preserve, "WITH -- b\nv AS (SELECT 1)\nSELECT a FROM v", "WITH -- b\n    v AS (\n        SELECT 1\n    )\nSELECT a\nFROM v")]
-    [InlineData(LayoutMode.Preserve, "WITH /* b */\nv AS (SELECT 1)\nSELECT a FROM v", "WITH /* b */\n    v AS (\n        SELECT 1\n    )\nSELECT a\nFROM v")]
-    public void CommentsAreIndentedInWith(LayoutMode mode, string source, string expected)
+    [InlineData(LinePosition.NextLine, "WITH -- b\nv AS (SELECT 1),\n-- c\nw AS (SELECT 2)\nSELECT a FROM v", "WITH -- b\n    v AS (\n        SELECT 1\n    ),\n    -- c\n    w AS (\n        SELECT 2\n    )\nSELECT a\nFROM v")]
+    [InlineData(LinePosition.NextLine, "WITH\n-- b\nv AS (SELECT 1)\n-- c\nSELECT a FROM v", "WITH\n    -- b\n    v AS (\n        SELECT 1\n    )\n-- c\nSELECT a\nFROM v")]
+    public void CommentsAreIndentedInWith(LinePosition mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakWithNames = mode }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { WithNamePosition = mode }));
     }
 
     [Theory]
@@ -112,7 +103,7 @@ public sealed class WithLayoutTests
     [InlineData(20, "WITH v (aaaaaaaa, bbbbbbbb) AS (SELECT 1)\nSELECT a FROM v", "WITH v (\n    aaaaaaaa,\n    bbbbbbbb\n) AS (SELECT 1)\nSELECT a\nFROM v")]
     public void LongNamesAreSplit(int maxLineLength, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakListItems = LayoutMode.Never, BreakSubqueries = LayoutMode.Never }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakListItems = BreakMode.IfLong, BreakSubqueries = BreakMode.IfLong }));
     }
 
     [Theory]
