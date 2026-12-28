@@ -32,6 +32,14 @@ public sealed class ParenthesisInserterTests
     [InlineData("a = 1 AND b = 2 LIMIT 3", "(a = 1) AND (b = 2) LIMIT 3")]
     [InlineData("a = 1 AND b = 2 FOR UPDATE", "(a = 1) AND (b = 2) FOR UPDATE")]
     [InlineData("a = 1 AND f(b = 1, c = 2) = 1", "(a = 1) AND (f(b = 1, c = 2) = 1)")]
+    [InlineData("a ILIKE 'x' AND b GLOB 'y'", "(a ILIKE 'x') AND (b GLOB 'y')")]
+    [InlineData("a REGEXP 'x' AND b RLIKE 'y'", "(a REGEXP 'x') AND (b RLIKE 'y')")]
+    [InlineData("a SIMILAR TO 'x' AND b MATCH 'y'", "(a SIMILAR TO 'x') AND (b MATCH 'y')")]
+    [InlineData("(a, b) OVERLAPS (c, d) AND 1 MEMBER OF (e)", "((a, b) OVERLAPS (c, d)) AND (1 MEMBER OF (e))")]
+    [InlineData("a DIV 2 = 1 AND b MOD 2 = 0", "(a DIV 2 = 1) AND (b MOD 2 = 0)")]
+    [InlineData("SUM(a) OVER (ORDER BY b) > 1 AND c = 2", "(SUM(a) OVER (ORDER BY b) > 1) AND (c = 2)")]
+    [InlineData("a = 'x' 'y' AND \"b\" (1) = 2", "(a = 'x' 'y') AND (\"b\" (1) = 2)")]
+    [InlineData("a + 1 = 2 = 3 AND b = 1", "(a + 1 = 2 = 3) AND (b = 1)")]
     public void AlwaysAddsParentheses(string source, string expected)
     {
         AssertFormatted(ConditionParentheses.Always, "SELECT a FROM t WHERE " + source, "SELECT a FROM t WHERE " + expected);
@@ -51,6 +59,11 @@ public sealed class ParenthesisInserterTests
     [InlineData("= 1 OR c")]
     [InlineData("c OR a =")]
     [InlineData("a BETWEEN 1 OR c")]
+    [InlineData("a = ALL OR c")]
+    [InlineData("a = ANY OR c")]
+    [InlineData("a = SOME OR c")]
+    [InlineData("a = b COLLATE OR c")]
+    [InlineData("a = SELECT OR c")]
     public void OtherConditionsAreKept(string source)
     {
         AssertFormatted(ConditionParentheses.Always, "SELECT a FROM t WHERE " + source, "SELECT a FROM t WHERE " + source);
@@ -81,6 +94,7 @@ public sealed class ParenthesisInserterTests
     [InlineData("SELECT a FROM t WHERE a = 1 AND b = 2 UNION ALL SELECT a FROM u WHERE c = 3 AND d = 4", "SELECT a FROM t WHERE (a = 1) AND (b = 2) UNION ALL SELECT a FROM u WHERE (c = 3) AND (d = 4)")]
     [InlineData("CREATE TABLE t (a int CHECK (a > 0 AND a < 3))", "CREATE TABLE t (a int CHECK (a > 0 AND a < 3))")]
     [InlineData("IF @a = 1 AND @b = 2 SELECT 1", "IF @a = 1 AND @b = 2 SELECT 1")]
+    [InlineData("IF @a = 1 AND @b = 2 SELECT 1;\nSELECT a FROM t WHERE a = 1 AND b = 2;\nIF @a = 1 AND @b = 2 SELECT 1", "IF @a = 1 AND @b = 2 SELECT 1;\nSELECT a FROM t WHERE (a = 1) AND (b = 2);\nIF @a = 1 AND @b = 2 SELECT 1")]
     public void StatementsHaveConditions(string source, string expected)
     {
         AssertFormatted(ConditionParentheses.Always, source, expected);
@@ -89,6 +103,7 @@ public sealed class ParenthesisInserterTests
     [Theory]
     [InlineData("SELECT a FROM t WHERE\n/*% if (x) { */\na = 1 AND\n/*% } */\nb = 2", "SELECT a FROM t WHERE\n/*% if (x) { */\n    (a = 1) AND\n/*% } */\n    (b = 2)")]
     [InlineData("SELECT a FROM t WHERE a = 1 -- x\nAND b = 2 -- y", "SELECT a FROM t WHERE\n    (a = 1) -- x\n    AND (b = 2) -- y")]
+    [InlineData("SELECT a FROM t WHERE\n    a = 1 OR\n-- @formatter:off\nb  =  2\n-- @formatter:on\n    OR c = 3", "SELECT a FROM t WHERE\n    a = 1 OR\n-- @formatter:off\nb  =  2\n-- @formatter:on\n    OR c = 3")]
     public void CommentsStayOutside(string source, string expected)
     {
         var output = FormattingSource.Format(source, Compact with { AddConditionParentheses = ConditionParentheses.Always });

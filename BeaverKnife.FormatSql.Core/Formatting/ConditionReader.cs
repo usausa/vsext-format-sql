@@ -49,7 +49,7 @@ internal readonly ref struct ConditionReader
     public TextRange? FindUnclosed(int start, int end)
     {
         var first = SqlTokens.FindCode(tokens[..end], start);
-        if ((first == end) || (tokens[first].Keyword == SqlKeyword.Not) || HasOuterParentheses(first, end))
+        if ((first == end) || (tokens[first].Keyword == SqlKeyword.Not))
         {
             return null;
         }
@@ -68,9 +68,6 @@ internal readonly ref struct ConditionReader
         var offset = tokens[first].Range.Offset;
         return new TextRange(offset, tokens[last].Range.End - offset);
     }
-
-    private bool HasOuterParentheses(int first, int end) =>
-        (tokens[first].Kind == SqlTokenKind.OpenParenthesis) && (SqlTokens.FindCode(tokens[..end], nesting.GetNext(first)) == end);
 
     private bool HasUnknownText(int start, int end)
     {
@@ -119,7 +116,7 @@ internal readonly ref struct ConditionReader
             previous = nesting.GetNext(i) - 1;
         }
 
-        return !needsAnd && !NeedsValue(previous) && ((count == 1) || ((count > 1) && !hasPipes));
+        return !needsAnd && !NeedsValue(previous) && (count > 0) && ((count == 1) || !hasPipes);
     }
 
     private bool NeedsValue(int index) => tokens[index].ExpectsOperand || IsKeyword(index, JoinedKeywords) || (tokens[index].Keyword is SqlKeyword.All or SqlKeyword.Any or SqlKeyword.Some);
