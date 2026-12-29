@@ -1,6 +1,0 @@
-{
-  "options": {
-    "maxLineLength": 60,
-    "breakInsertStatements": "ifVertical"
-  }
-}

@@ -68,7 +68,7 @@ internal readonly ref struct GroupReader
             while (!clauses.IsEmpty && (clauses[0].Start <= node.Main))
             {
                 isInsert = (clauses[0].Kind == SqlClauseKind.Insert) || (isInsert && (clauses[0].Kind is SqlClauseKind.List or SqlClauseKind.Inline or SqlClauseKind.Values));
-                position = position with { Clause = clauses[0], RowTraits = isInsert ? GetRowTraits(clauses[0]) : GroupTraits.None };
+                position = position with { Clause = clauses[0], RowTraits = isInsert ? GetRowTraits(clauses) : GroupTraits.None };
                 clauses = clauses[1..];
                 operators = default;
             }
@@ -90,14 +90,21 @@ internal readonly ref struct GroupReader
         return new GroupContent(hasBreak, isMultiLine, isBreakable);
     }
 
-    private GroupTraits GetRowTraits(SqlClause clause)
+    private GroupTraits GetRowTraits(ReadOnlySpan<SqlClause> clauses)
     {
-        if (clause.Kind != SqlClauseKind.Values)
+        var index = 0;
+        while ((index < clauses.Length) && (clauses[index].Kind is SqlClauseKind.Insert or SqlClauseKind.List or SqlClauseKind.Inline))
         {
-            return GroupTraits.None;
+            index++;
         }
 
-        return SqlTokens.HasManyItems(nesting, tokens[..clause.End], clause.BodyStart) ? GroupTraits.InsertRow : GroupTraits.InsertList;
+        var hasManyRows = (index < clauses.Length) && (clauses[index].Kind == SqlClauseKind.Values) && SqlTokens.HasManyItems(nesting, tokens[..clauses[index].End], clauses[index].BodyStart);
+        return clauses[0].Kind switch
+        {
+            SqlClauseKind.Insert => hasManyRows ? GroupTraits.InsertList | GroupTraits.MultiRowColumns : GroupTraits.InsertList,
+            SqlClauseKind.Values => hasManyRows ? GroupTraits.InsertRow : GroupTraits.InsertList,
+            _ => GroupTraits.None
+        };
     }
 
     private GroupContent ReadGroup(LayoutNode node, int close, GroupPosition position)
@@ -147,7 +154,7 @@ internal readonly ref struct GroupReader
         }
 
         return IsRowOrColumns(open, position)
-            ? traits.HasFlag(GroupTraits.InsertList) && (options.BreakInsertLists != BreakMode.Never)
+            ? traits.HasFlag(GroupTraits.InsertList) && (GetMode(traits) != BreakMode.Never)
             : content.IsBreakable && !roles[open].HasFlag(SqlTokenRoles.TypeSize);
     }
 
@@ -309,20 +316,13 @@ internal readonly ref struct GroupReader
             (tokens[next].Keyword == SqlKeyword.Then);
     }
 
-    private GroupTraits GetListTraits(int open, int close, GroupPosition position)
-    {
-        if (SqlTokens.FindCode(tokens, open + 1) == close)
-        {
-            return GroupTraits.None;
-        }
-
-        return position.Clause.Kind == SqlClauseKind.Insert ? GroupTraits.InsertList : position.RowTraits;
-    }
+    private GroupTraits GetListTraits(int open, int close, GroupPosition position) =>
+        SqlTokens.FindCode(tokens, open + 1) == close ? GroupTraits.None : position.RowTraits;
 
     private bool IsRowOrColumns(int open, GroupPosition position) => position.Clause.Kind switch
     {
         SqlClauseKind.Insert => roles[open].HasFlag(SqlTokenRoles.ColumnList),
-        SqlClauseKind.Values => position.IsFirst || (tokens[position.Previous].Kind == SqlTokenKind.Comma) || (tokens[position.Previous].Keyword == SqlKeyword.Row),
+        SqlClauseKind.Values => position.IsFirst || (tokens[position.Previous].Kind is SqlTokenKind.Comma or SqlTokenKind.OpenParenthesis) || (tokens[position.Previous].Keyword == SqlKeyword.Row),
         _ => false
     };
 
@@ -341,6 +341,11 @@ internal readonly ref struct GroupReader
         if ((traits & (GroupTraits.InsertRow | GroupTraits.TableColumns)) != GroupTraits.None)
         {
             return BreakMode.Never;
+        }
+
+        if (traits.HasFlag(GroupTraits.MultiRowColumns))
+        {
+            return options.BreakInsertMultiRowColumns;
         }
 
         return traits.HasFlag(GroupTraits.InsertList) ? options.BreakInsertLists : options.BreakParentheses;

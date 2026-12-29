@@ -1,0 +1,7 @@
+{
+  "options": {
+    "maxLineLength": 40,
+    "breakInsertLists": "always",
+    "breakInsertMultiRowColumns": "never"
+  }
+}

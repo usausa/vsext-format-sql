@@ -18,5 +18,6 @@ internal enum GroupTraits
     InsertRow = 2048,
     TableColumns = 4096,
     Hanging = 8192,
-    Container = 16384
+    Container = 16384,
+    MultiRowColumns = 32768
 }

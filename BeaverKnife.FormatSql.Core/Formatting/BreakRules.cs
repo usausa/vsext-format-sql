@@ -23,8 +23,6 @@ internal readonly ref struct BreakRules
 
     private readonly LayoutNodeReader nodes;
 
-    private readonly int indentWidth;
-
     public BreakRules(SqlNesting nesting, FormatterOptions options, ReadOnlySpan<SqlTokenRoles> roles, ReadOnlySpan<CommentPlacement> placements, ReadOnlySpan<GroupTraits> groups, ReadOnlySpan<BreakPlaces> places)
     {
         this.nesting = nesting;
@@ -36,7 +34,6 @@ internal readonly ref struct BreakRules
         this.places = places;
         spacing = new TokenSpacing(nesting.Source, tokens, roles);
         nodes = new LayoutNodeReader(nesting, placements, places, spacing);
-        indentWidth = options.IndentStyle == IndentStyle.Tab ? options.TabWidth : options.IndentSize;
     }
 
     public bool IsMultiLine(SqlQuery statement, ReadOnlySpan<SqlClause> clauses)
@@ -48,7 +45,7 @@ internal readonly ref struct BreakRules
             return true;
         }
 
-        if (IsKeptInsert(clauses, SqlTokens.SkipComments(tokens, start), end, 0))
+        if (IsKeptInsert(clauses))
         {
             return false;
         }
@@ -57,51 +54,10 @@ internal readonly ref struct BreakRules
         return lineLength.IsExceeded(SqlTokens.SkipComments(tokens, start), spacing.EndsLine(end - 1) ? end : SkipSemicolon(end), 0, lineLength.GetLimit(IsInsertValues(clauses)));
     }
 
-    public bool IsKeptInsert(ReadOnlySpan<SqlClause> clauses, int start, int end, int indent) =>
+    public bool IsKeptInsert(ReadOnlySpan<SqlClause> clauses) =>
         (options.BreakStatements == BreakMode.IfWritten) &&
-        (options.BreakInsertStatements != BreakMode.IfLong) &&
-        IsInsertValues(clauses) &&
-        ((options.BreakInsertStatements == BreakMode.IfWritten) || !HasVerticalList(clauses, start, end, indent));
-
-    private bool HasVerticalList(ReadOnlySpan<SqlClause> clauses, int start, int end, int indent)
-    {
-        foreach (var clause in clauses)
-        {
-            if (clause.Kind is not (SqlClauseKind.Insert or SqlClauseKind.Values))
-            {
-                continue;
-            }
-
-            var head = Math.Max(nodes.FindStart(clause.Start), start);
-            var tail = nodes.FindTail(head, Math.Min(nodes.FindStart(clause.End), end));
-            var position = clause.Kind == SqlClauseKind.Insert ? options.InsertColumnsPosition : options.InsertValuesPosition;
-            for (var i = head; i < tail; i = nesting.GetNext(i))
-            {
-                if (groups[i].HasFlag(GroupTraits.InsertList) && IsVertical(i, position == LinePosition.NextLine ? null : head, tail, indent))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private bool IsVertical(int open, int? head, int tail, int indent)
-    {
-        if (groups[open].HasFlag(GroupTraits.MultiLine))
-        {
-            return true;
-        }
-
-        if (!groups[open].HasFlag(GroupTraits.Breakable))
-        {
-            return false;
-        }
-
-        var lineLength = new LineLength(nesting.Source, options, tokens, spacing);
-        return lineLength.IsExceeded(head ?? nodes.FindStart(open), SkipSemicolon(tail), head is null ? indent + indentWidth : indent, lineLength.GetLimit(true));
-    }
+        (options.BreakInsertStatements == BreakMode.IfWritten) &&
+        IsInsertValues(clauses);
 
     private static bool IsInsertValues(ReadOnlySpan<SqlClause> clauses)
     {

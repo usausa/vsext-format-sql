@@ -262,7 +262,7 @@ internal ref partial struct StatementLayout
         IsLineStart = true;
         WriteStart(start, indent);
         IsLineStart = spacing.EndsLine(tail - 1);
-        if (rules.IsKeptInsert(clauses, start, tail, indent))
+        if (rules.IsKeptInsert(clauses))
         {
             lineStart = null;
             return;

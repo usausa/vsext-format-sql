@@ -87,7 +87,6 @@ public static class OptionsResolver
     private static readonly (string Name, BreakMode Value)[] InsertStatementModes =
     [
         ("ifWritten", BreakMode.IfWritten),
-        ("ifVertical", BreakMode.IfVertical),
         ("ifLong", BreakMode.IfLong)
     ];
 
@@ -155,6 +154,7 @@ public static class OptionsResolver
         [ConfigurationKeys.BreakParentheses] = [JsonTokenType.String],
         [ConfigurationKeys.BreakInsertStatements] = [JsonTokenType.String],
         [ConfigurationKeys.BreakInsertLists] = [JsonTokenType.String],
+        [ConfigurationKeys.BreakInsertMultiRowColumns] = [JsonTokenType.String],
         [ConfigurationKeys.BreakDirectives] = [JsonTokenType.String],
         [ConfigurationKeys.ClauseBodyPosition] = [JsonTokenType.String],
         [ConfigurationKeys.LimitValuePosition] = [JsonTokenType.String],
@@ -233,6 +233,7 @@ public static class OptionsResolver
             (ConfigurationKeys.BreakParentheses, GetName(ParenthesisModes, options.BreakParentheses)),
             (ConfigurationKeys.BreakInsertStatements, GetName(InsertStatementModes, options.BreakInsertStatements)),
             (ConfigurationKeys.BreakInsertLists, GetName(InsertModes, options.BreakInsertLists)),
+            (ConfigurationKeys.BreakInsertMultiRowColumns, GetName(InsertModes, options.BreakInsertMultiRowColumns)),
             (ConfigurationKeys.BreakDirectives, GetName(DirectiveModes, options.BreakDirectives)),
             (ConfigurationKeys.ClauseBodyPosition, GetName(BodyPositions, options.ClauseBodyPosition)),
             (ConfigurationKeys.LimitValuePosition, GetName(LinePositions, options.LimitValuePosition)),
@@ -382,6 +383,7 @@ public static class OptionsResolver
             BreakParentheses = ParseName(values[ConfigurationKeys.BreakParentheses], ParenthesisModes, defaults.BreakParentheses, diagnostics),
             BreakInsertStatements = ParseName(values[ConfigurationKeys.BreakInsertStatements], InsertStatementModes, defaults.BreakInsertStatements, diagnostics),
             BreakInsertLists = ParseName(values[ConfigurationKeys.BreakInsertLists], InsertModes, defaults.BreakInsertLists, diagnostics),
+            BreakInsertMultiRowColumns = ParseName(values[ConfigurationKeys.BreakInsertMultiRowColumns], InsertModes, defaults.BreakInsertMultiRowColumns, diagnostics),
             BreakDirectives = ParseName(values[ConfigurationKeys.BreakDirectives], DirectiveModes, defaults.BreakDirectives, diagnostics),
             ClauseBodyPosition = ParseName(values[ConfigurationKeys.ClauseBodyPosition], BodyPositions, defaults.ClauseBodyPosition, diagnostics),
             LimitValuePosition = ParseName(values[ConfigurationKeys.LimitValuePosition], LinePositions, defaults.LimitValuePosition, diagnostics),

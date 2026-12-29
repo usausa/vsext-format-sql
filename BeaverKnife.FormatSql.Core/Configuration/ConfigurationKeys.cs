@@ -56,6 +56,8 @@ public static class ConfigurationKeys
 
     public const string BreakInsertLists = "breakInsertLists";
 
+    public const string BreakInsertMultiRowColumns = "breakInsertMultiRowColumns";
+
     public const string BreakDirectives = "breakDirectives";
 
     public const string ClauseBodyPosition = "clauseBodyPosition";
@@ -127,6 +129,7 @@ public static class ConfigurationKeys
         BreakParentheses,
         BreakInsertStatements,
         BreakInsertLists,
+        BreakInsertMultiRowColumns,
         BreakDirectives,
         ClauseBodyPosition,
         LimitValuePosition,

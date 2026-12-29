@@ -56,6 +56,8 @@ public sealed record FormatterOptions
 
     public BreakMode BreakInsertLists { get; init; } = BreakMode.IfLong;
 
+    public BreakMode BreakInsertMultiRowColumns { get; init; } = BreakMode.IfLong;
+
     public BreakMode BreakDirectives { get; init; } = BreakMode.Always;
 
     public BodyPosition ClauseBodyPosition { get; init; } = BodyPosition.IfMultiline;

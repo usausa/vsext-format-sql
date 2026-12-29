@@ -616,24 +616,6 @@ OFFSET
 INSERT INTO Users (Id, Name) VALUES (1, 'A')
 ```
 
-`"breakInsertStatements": "ifVertical"` and `"maxLineLength": 40` keep the line when the columns and the values fit on two lines:
-
-```sql
-INSERT INTO Users (Id, Name) VALUES (1, 'A')
-```
-
-`"breakInsertStatements": "ifVertical"` and `"maxLineLength": 25`:
-
-```sql
-INSERT INTO Users (
-    Id,
-    Name
-) VALUES (
-    1,
-    'A'
-)
-```
-
 `"breakInsertStatements": "ifLong"` and `"maxLineLength": 40`:
 
 ```sql
@@ -694,18 +676,6 @@ INSERT INTO Users (
 )
 ```
 
-`"breakInsertLists": "always"` with two or more rows:
-
-```sql
-INSERT INTO Users (
-    Id,
-    Name
-)
-VALUES
-    (1, 'A'),
-    (2, 'B')
-```
-
 `"insertColumnsPosition": "nextLine"`:
 
 ```sql
@@ -720,6 +690,31 @@ VALUES (1, 'A')
 INSERT INTO Users (Id, Name)
 VALUES
     (1, 'A')
+```
+
+## breakInsertMultiRowColumns
+
+Two or more rows are put one on each line. `breakInsertMultiRowColumns` is for their columns.
+
+`"breakInsertMultiRowColumns": "never"`:
+
+```sql
+INSERT INTO Users (Id, Name)
+VALUES
+    (1, 'A'),
+    (2, 'B')
+```
+
+`"breakInsertMultiRowColumns": "always"`:
+
+```sql
+INSERT INTO Users (
+    Id,
+    Name
+)
+VALUES
+    (1, 'A'),
+    (2, 'B')
 ```
 
 ## withNamePosition / indentWithNames / indentWithQueries

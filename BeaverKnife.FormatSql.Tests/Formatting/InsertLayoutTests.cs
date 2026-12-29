@@ -104,7 +104,7 @@ public sealed class InsertLayoutTests
     [InlineData(BreakMode.Always, "INSERT INTO t\nVALUES f(1, 2)", "INSERT INTO t\nVALUES f(1, 2)")]
     public void ListsAreBroken(BreakMode mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertLists = mode }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertLists = mode, BreakInsertMultiRowColumns = mode }));
     }
 
     [Theory]
@@ -169,7 +169,7 @@ public sealed class InsertLayoutTests
     [InlineData(BreakMode.IfWritten, "INSERT INTO t\nSELECT f(1, (SELECT 2))", "INSERT INTO t\nSELECT f(\n    1, (\n        SELECT 2\n    )\n)")]
     public void ListsAreVertical(BreakMode items, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertLists = BreakMode.Always, BreakListItems = items }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertLists = BreakMode.Always, BreakInsertMultiRowColumns = BreakMode.Always, BreakListItems = items }));
     }
 
     [Theory]
@@ -336,44 +336,60 @@ public sealed class InsertLayoutTests
     }
 
     [Theory]
-    [InlineData(34, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
-    [InlineData(33, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (\n    aaaaaaaa,\n    bbbbbbbb\n) VALUES (\n    1,\n    2\n)")]
-    [InlineData(34, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2);", "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2);")]
-    [InlineData(31, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (a, b) VALUES (1111111111, 2222222222)", "INSERT INTO t (a, b) VALUES (1111111111, 2222222222)")]
-    [InlineData(31, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (a, b) VALUES (1111111111, 2222222222);", "INSERT INTO t (\n    a,\n    b\n) VALUES (\n    1111111111,\n    2222222222\n);")]
-    [InlineData(30, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (a, b) VALUES (1111111111, 2222222222)", "INSERT INTO t (\n    a,\n    b\n) VALUES (\n    1111111111,\n    2222222222\n)")]
-    [InlineData(24, BreakMode.IfLong, LinePosition.NextLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
-    [InlineData(23, BreakMode.IfLong, LinePosition.NextLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t\n    (\n        aaaaaaaa,\n        bbbbbbbb\n    )\nVALUES\n    (\n        1,\n        2\n    )")]
-    [InlineData(28, BreakMode.IfLong, LinePosition.NextLine, "INSERT INTO t (a, b) VALUES (1111111111, 2222222222)", "INSERT INTO t (a, b) VALUES (1111111111, 2222222222)")]
-    [InlineData(27, BreakMode.IfLong, LinePosition.NextLine, "INSERT INTO t (a, b) VALUES (1111111111, 2222222222)", "INSERT INTO t\n    (\n        a,\n        b\n    )\nVALUES\n    (\n        1111111111,\n        2222222222\n    )")]
-    [InlineData(47, BreakMode.Always, LinePosition.SameLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (\n    aaaaaaaa,\n    bbbbbbbb\n) VALUES (\n    1,\n    2\n)")]
-    [InlineData(48, BreakMode.Always, LinePosition.SameLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
-    [InlineData(20, BreakMode.Never, LinePosition.SameLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
-    [InlineData(20, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (a) VALUES (1), (2222222222, 3333333333)", "INSERT INTO t (a) VALUES (1), (2222222222, 3333333333)")]
-    [InlineData(20, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (aaaaaaaa) VALUES (1), (2)", "INSERT INTO t (\n    aaaaaaaa\n)\nVALUES\n    (1),\n    (2)")]
-    [InlineData(20, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (a) VALUES (1) RETURNING aaaaaaaa, bbbbbbbb", "INSERT INTO t (a) VALUES (1) RETURNING aaaaaaaa, bbbbbbbb")]
-    [InlineData(24, BreakMode.IfLong, LinePosition.SameLine, "MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (aaaaaaaa, b) VALUES (1, 2)", "MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (aaaaaaaa, b) VALUES (1, 2)")]
-    [InlineData(23, BreakMode.IfLong, LinePosition.SameLine, "MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (aaaaaaaa, b) VALUES (1, 2)", "MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (\n        aaaaaaaa,\n        b\n    ) VALUES (\n        1,\n        2\n    )")]
-    [InlineData(37, BreakMode.Always, LinePosition.SameLine, "MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (aaaaaaaa, b) VALUES (1, 2)", "MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (\n        aaaaaaaa,\n        b\n    ) VALUES (\n        1,\n        2\n    )")]
-    public void SingleLineInsertsAreVerticalOrKept(int maxInsertLineLength, BreakMode lists, LinePosition position, string source, string expected)
+    [InlineData(BreakMode.Always, 120, "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3, 4)", "INSERT INTO t (\n    a,\n    b\n)\nVALUES\n    (1, 2),\n    (3, 4)")]
+    [InlineData(BreakMode.IfWritten, 120, "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3, 4)", "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3, 4)")]
+    [InlineData(BreakMode.IfWritten, 120, "INSERT INTO t (\n    a,\n    b\n)\nVALUES\n    (1, 2),\n    (3, 4)", "INSERT INTO t (\n    a,\n    b\n)\nVALUES\n    (1, 2),\n    (3, 4)")]
+    [InlineData(BreakMode.IfWritten, 19, "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3, 4)", "INSERT INTO t (\n    a,\n    b\n)\nVALUES\n    (1, 2),\n    (3, 4)")]
+    [InlineData(BreakMode.IfLong, 120, "INSERT INTO t (\n    a,\n    b\n)\nVALUES\n    (1, 2),\n    (3, 4)", "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3, 4)")]
+    [InlineData(BreakMode.IfLong, 20, "INSERT INTO t (\n    a,\n    b\n)\nVALUES\n    (1, 2),\n    (3, 4)", "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3, 4)")]
+    [InlineData(BreakMode.IfLong, 19, "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3, 4)", "INSERT INTO t (\n    a,\n    b\n)\nVALUES\n    (1, 2),\n    (3, 4)")]
+    [InlineData(BreakMode.Never, 19, "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3, 4)", "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3, 4)")]
+    [InlineData(BreakMode.Never, 120, "INSERT INTO t (\n    a,\n    b\n)\nVALUES\n    (1, 2),\n    (3, 4)", "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3, 4)")]
+    [InlineData(BreakMode.Never, 120, "INSERT INTO t (a, -- x\nb)\nVALUES (1, 2), (3, 4)", "INSERT INTO t (\n    a, -- x\n    b\n)\nVALUES\n    (1, 2),\n    (3, 4)")]
+    public void MultiRowColumnsHaveOwnMode(BreakMode mode, int maxInsertLineLength, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertStatements = BreakMode.IfVertical, BreakInsertLists = lists, InsertColumnsPosition = position, InsertValuesPosition = position, MaxInsertLineLength = maxInsertLineLength }));
+        foreach (var lists in new[] { BreakMode.Always, BreakMode.IfWritten, BreakMode.IfLong, BreakMode.Never })
+        {
+            Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertLists = lists, BreakInsertMultiRowColumns = mode, MaxInsertLineLength = maxInsertLineLength }));
+        }
     }
 
     [Theory]
-    [InlineData(24, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
-    [InlineData(23, "INSERT INTO t\n    (\n        aaaaaaaa,\n        bbbbbbbb\n    )\nVALUES (\n    1,\n    2\n)")]
-    public void SingleLineInsertsAreMeasuredByOwnPositions(int maxInsertLineLength, string expected)
+    [InlineData("INSERT INTO t (a, b)\nVALUES (1, 2)", "INSERT INTO t (\n    a,\n    b\n) VALUES (\n    1,\n    2\n)")]
+    [InlineData("INSERT INTO t (a, b)\nSELECT a, b FROM u", "INSERT INTO t (\n    a,\n    b\n)\nSELECT\n    a,\n    b\nFROM u")]
+    [InlineData("INSERT INTO t (a, b)\nVALUES (1, 2), (3, 4);\nINSERT INTO t (a, b)\nVALUES (1, 2)", "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3, 4);\nINSERT INTO t (\n    a,\n    b\n) VALUES (\n    1,\n    2\n)")]
+    [InlineData("INSERT INTO t (a, b) VALUES (1, 2), (3, 4)", "INSERT INTO t (a, b) VALUES (1, 2), (3, 4)")]
+    [InlineData("INSERT INTO t (a, b)\nOVERRIDING SYSTEM VALUE\nVALUES (1, 2), (3, 4)", "INSERT INTO t (a, b) OVERRIDING SYSTEM VALUE\nVALUES\n    (1, 2),\n    (3, 4)")]
+    [InlineData("INSERT INTO t (a, b)\nOUTPUT inserted.a\nVALUES (1, 2), (3, 4)", "INSERT INTO t (a, b)\nOUTPUT inserted.a\nVALUES\n    (1, 2),\n    (3, 4)")]
+    [InlineData("INSERT INTO t (a, b)\nOUTPUT inserted.a INTO @x\nVALUES (1, 2), (3, 4)", "INSERT INTO t (a, b)\nOUTPUT inserted.a\nINTO @x\nVALUES\n    (1, 2),\n    (3, 4)")]
+    public void OnlyMultiRowColumnsStayOnOneLine(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format("INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", FormatterOptions.Default with { BreakInsertStatements = BreakMode.IfVertical, InsertColumnsPosition = LinePosition.NextLine, MaxInsertLineLength = maxInsertLineLength }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertLists = BreakMode.Always, BreakInsertMultiRowColumns = BreakMode.Never }));
+    }
+
+    [Fact]
+    public void LongRowsStayOnOneLine()
+    {
+        const string source = "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3333333333, 4444444444)";
+        Assert.Equal(source, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = 20 }));
     }
 
     [Theory]
-    [InlineData(28, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
-    [InlineData(27, "INSERT INTO t\n\t(\n\t\taaaaaaaa,\n\t\tbbbbbbbb\n\t)\nVALUES (\n\t1,\n\t2\n)")]
-    public void SingleLineInsertsAreMeasuredWithTabWidth(int maxInsertLineLength, string expected)
+    [InlineData(BreakMode.Always, 120, "INSERT INTO t (\n    a,\n    b\n)\nVALUES\n/*% if (x) { */\n    (\n        1,\n        2\n    )\n/*% } else { */\n    (\n        3,\n        4\n    )\n/*% } */")]
+    [InlineData(BreakMode.IfLong, 120, "INSERT INTO t (a, b)\nVALUES\n/*% if (x) { */\n    (1, 2)\n/*% } else { */\n    (3, 4)\n/*% } */")]
+    [InlineData(BreakMode.IfLong, 19, "INSERT INTO t (\n    a,\n    b\n)\nVALUES\n/*% if (x) { */\n    (\n        1,\n        2\n    )\n/*% } else { */\n    (\n        3,\n        4\n    )\n/*% } */")]
+    public void AlternativeRowsHaveSameLayout(BreakMode mode, int maxInsertLineLength, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format("INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", FormatterOptions.Default with { BreakInsertStatements = BreakMode.IfVertical, InsertColumnsPosition = LinePosition.NextLine, MaxInsertLineLength = maxInsertLineLength, IndentStyle = IndentStyle.Tab, TabWidth = 8 }));
+        const string source = "INSERT INTO t (a, b)\nVALUES\n/*% if (x) { */\n(1, 2)\n/*% } else { */\n(3, 4)\n/*% } */";
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertLists = mode, MaxInsertLineLength = maxInsertLineLength }));
+    }
+
+    [Theory]
+    [InlineData(38, "MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (aaaaaaaa, b) VALUES (1, 2)")]
+    [InlineData(37, "MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (\n        aaaaaaaa,\n        b\n    ) VALUES (\n        1,\n        2\n    )")]
+    public void SingleLineMergeInsertsUseInsertLimit(int maxInsertLineLength, string expected)
+    {
+        Assert.Equal(expected, FormattingSource.Format("MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (aaaaaaaa, b) VALUES (1, 2)", FormatterOptions.Default with { BreakInsertStatements = BreakMode.IfLong, BreakInsertLists = BreakMode.Always, MaxInsertLineLength = maxInsertLineLength }));
     }
 
     [Fact]

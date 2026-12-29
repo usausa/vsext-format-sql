@@ -14,7 +14,8 @@ internal ref partial struct StatementLayout
         GetKeptPlace(options.BreakParentheses, BreakPlaces.Parenthesis) |
         GetKeptPlace(options.BreakSubqueries, BreakPlaces.Subquery) |
         GetKeptPlace(options.BreakCase, BreakPlaces.Case) |
-        GetKeptPlace(options.BreakInsertLists, BreakPlaces.Insert);
+        GetKeptPlace(options.BreakInsertLists, BreakPlaces.Insert) |
+        GetKeptPlace(options.BreakInsertMultiRowColumns, BreakPlaces.Insert);
 
     private static BreakPlaces GetKeptPlace(BreakMode mode, BreakPlaces place) => mode == BreakMode.IfWritten ? place : BreakPlaces.None;
 

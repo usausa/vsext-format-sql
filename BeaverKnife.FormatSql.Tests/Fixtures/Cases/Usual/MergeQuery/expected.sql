@@ -11,4 +11,7 @@ WHEN MATCHED THEN
         Name = s.Name
 WHEN NOT MATCHED THEN
     INSERT
-    VALUES (s.Id, s.Name);
+    VALUES (
+        s.Id,
+        s.Name
+    );

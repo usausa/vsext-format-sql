@@ -9,6 +9,7 @@
     "joinOnPosition": "trailing",
     "limitValuePosition": "nextLine",
     "breakInsertLists": "always",
+    "breakInsertMultiRowColumns": "always",
     "alignColumnDefinitions": true,
     "derivedTableClosePosition": "inner"
   }

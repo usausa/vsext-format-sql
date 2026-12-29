@@ -10,5 +10,12 @@ WHEN MATCHED THEN
         Name = s.Name,
         Rank = s.Rank
 WHEN NOT MATCHED THEN
-    INSERT (Id, Name, Kind)
-    VALUES (s.Id, s.Name, s.Kind);
+    INSERT (
+        Id,
+        Name,
+        Kind
+    ) VALUES (
+        s.Id,
+        s.Name,
+        s.Kind
+    );
