@@ -41,7 +41,29 @@ internal readonly ref struct BreakRules
         var start = nodes.FindHead(statement.Start, statement.End);
         var end = nodes.FindTail(start, statement.End);
         return IsStatementSplit(start, end, clauses[^1].Kind) ||
-            new LineLength(nesting.Source, options, tokens, spacing).IsExceeded(SqlTokens.SkipComments(tokens, start), spacing.EndsLine(end - 1) ? end : SkipSemicolon(end), 0);
+            (!IsKeptInsert(clauses) && new LineLength(nesting.Source, options, tokens, spacing).IsExceeded(SqlTokens.SkipComments(tokens, start), spacing.EndsLine(end - 1) ? end : SkipSemicolon(end), 0));
+    }
+
+    public bool IsKeptInsert(ReadOnlySpan<SqlClause> clauses)
+    {
+        if ((options.BreakStatements != BreakMode.IfWritten) || (options.BreakInsertStatements != BreakMode.IfWritten))
+        {
+            return false;
+        }
+
+        var index = clauses[0].Kind == SqlClauseKind.None ? 1 : 0;
+        if ((index == clauses.Length) || (clauses[index].Kind != SqlClauseKind.Insert))
+        {
+            return false;
+        }
+
+        index++;
+        while ((index < clauses.Length) && (clauses[index].Kind is SqlClauseKind.List or SqlClauseKind.Inline))
+        {
+            index++;
+        }
+
+        return (index < clauses.Length) && (clauses[index].Kind == SqlClauseKind.Values);
     }
 
     public bool IsStatementSplit(int start, int end, SqlClauseKind kind)

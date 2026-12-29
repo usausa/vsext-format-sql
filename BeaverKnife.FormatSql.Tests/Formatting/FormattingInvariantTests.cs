@@ -43,11 +43,11 @@ public sealed class FormattingInvariantTests
         ["withNames"] = static x => SetLayout(x, BreakMode.Always) with { IndentWithNames = false, IndentWithQueries = false },
         ["withQueries"] = static x => SetLayout(x, BreakMode.IfWritten) with { IndentWithQueries = false },
         ["usual"] = SetUsual,
-        ["shortUsual"] = static x => SetUsual(x) with { MaxLineLength = 32 },
+        ["shortUsual"] = static x => SetUsual(x) with { MaxLineLength = 32, BreakInsertStatements = BreakMode.IfLong },
         ["usualTab"] = static x => SetUsual(x) with { IndentStyle = IndentStyle.Tab, TabWidth = 8, LogicalOperatorPosition = TokenPosition.Trailing },
         ["contentSameLine"] = static x => x with { MaxLineLength = 40, ParenthesisContentPosition = LinePosition.SameLine },
         ["closeSameLine"] = static x => x with { MaxLineLength = 40, ParenthesisClosePosition = LinePosition.SameLine },
-        ["insertsNever"] = static x => x with { MaxLineLength = 40, BreakInsertLists = BreakMode.Never },
+        ["insertsNever"] = static x => x with { MaxLineLength = 40, BreakInsertStatements = BreakMode.IfLong, BreakInsertLists = BreakMode.Never },
         ["parenthesesIfOr"] = static x => SetUsual(x) with { AddConditionParentheses = ConditionParentheses.IfOr },
         ["parentheses"] = static x => x with { MaxLineLength = 40, AddConditionParentheses = ConditionParentheses.Always }
     };
@@ -224,6 +224,7 @@ public sealed class FormattingInvariantTests
             BreakSubqueries = mode,
             BreakCase = mode,
             BreakParentheses = mode == BreakMode.IfWritten ? BreakMode.IfWritten : BreakMode.IfLong,
+            BreakInsertStatements = mode == BreakMode.IfWritten ? BreakMode.IfWritten : BreakMode.IfLong,
             BreakInsertLists = mode,
             BreakDirectives = mode == BreakMode.IfWritten ? BreakMode.IfWritten : BreakMode.Always,
             ClauseBodyPosition = mode == BreakMode.Always ? BodyPosition.NextLine : BodyPosition.SameLine,

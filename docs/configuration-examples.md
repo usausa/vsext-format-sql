@@ -24,7 +24,7 @@ ORDER BY u.Name
 LIMIT 10 OFFSET 0
 ```
 
-Statements written on one line stay on one line when they fit in `maxLineLength`.
+Statements written on one line stay on one line when they fit in `maxLineLength`. `INSERT ... VALUES` stays on one line even when it does not fit.
 
 ```sql
 SELECT Id, Name FROM Users WHERE Id = 1
@@ -586,6 +586,33 @@ LIMIT
     10
 OFFSET
     0
+```
+
+## breakInsertStatements
+
+`"breakInsertStatements": "ifWritten"` (default) and `"maxLineLength": 40`:
+
+```sql
+INSERT INTO Users (Id, Name) VALUES (1, 'A')
+```
+
+`"breakInsertStatements": "ifLong"` and `"maxLineLength": 40`:
+
+```sql
+INSERT INTO Users (Id, Name)
+VALUES (1, 'A')
+```
+
+`"breakInsertStatements": "ifLong"`, `"breakInsertLists": "always"` and `"maxLineLength": 40`:
+
+```sql
+INSERT INTO Users (
+    Id,
+    Name
+) VALUES (
+    1,
+    'A'
+)
 ```
 
 ## breakInsertLists / insertColumnsPosition / insertValuesPosition

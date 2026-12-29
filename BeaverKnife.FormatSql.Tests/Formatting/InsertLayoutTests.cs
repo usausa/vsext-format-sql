@@ -108,6 +108,36 @@ public sealed class InsertLayoutTests
     }
 
     [Theory]
+    [InlineData("INSERT INTO t (aaaaaaaaaa, bbbbbbbbbb) VALUES (1, 2)", "INSERT INTO t (aaaaaaaaaa, bbbbbbbbbb) VALUES (1, 2)")]
+    [InlineData("INSERT INTO t (aaaaaaaaaa, bbbbbbbbbb) VALUES (1, 2);", "INSERT INTO t (aaaaaaaaaa, bbbbbbbbbb) VALUES (1, 2);")]
+    [InlineData("/* c */ INSERT INTO t (aaaaaaaaaa, bbbbbbbbbb) VALUES (1, 2)", "/* c */ INSERT INTO t (aaaaaaaaaa, bbbbbbbbbb) VALUES (1, 2)")]
+    [InlineData("INSERT INTO t (aaaaaaaaaa) VALUES (1111), (2222), (3333)", "INSERT INTO t (aaaaaaaaaa) VALUES (1111), (2222), (3333)")]
+    [InlineData("INSERT INTO t (a) OUTPUT inserted.aaaaaaaaaa VALUES (1)", "INSERT INTO t (a) OUTPUT inserted.aaaaaaaaaa VALUES (1)")]
+    [InlineData("INSERT INTO t (a) VALUES ((SELECT b FROM u WHERE c = 1))", "INSERT INTO t (a) VALUES ((SELECT b FROM u WHERE c = 1))")]
+    [InlineData("INSERT INTO t (aaaa) VALUES (1) ON CONFLICT (aaaa) DO NOTHING", "INSERT INTO t (aaaa) VALUES (1) ON CONFLICT (aaaa) DO NOTHING")]
+    [InlineData("INSERT INTO t (aaaaaaaaaa,\nbbbbbbbbbb) VALUES (1, 2)", "INSERT INTO t (\n    aaaaaaaaaa,\n    bbbbbbbbbb\n) VALUES (\n    1,\n    2\n)")]
+    [InlineData("INSERT INTO t (aaaaaaaaaa) SELECT bbbbbbbbbb FROM u", "INSERT INTO t (aaaaaaaaaa)\nSELECT bbbbbbbbbb\nFROM u")]
+    [InlineData("INSERT INTO t (aaaaaaaaaa) SELECT b UNION VALUES (1)", "INSERT INTO t (aaaaaaaaaa)\nSELECT b\nUNION\nVALUES (1)")]
+    [InlineData("MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN INSERT (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
+    [InlineData("MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN /* c */ INSERT (aaaaaaaa) VALUES (1)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN /* c */\n    INSERT (aaaaaaaa) VALUES (1)")]
+    [InlineData("MERGE INTO t USING u ON a = 1 WHEN NOT MATCHED THEN INSERT (b) VALUES (1)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (b) VALUES (1)")]
+    public void WrittenLinesAreKept(string source, string expected)
+    {
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = 30 }));
+    }
+
+    [Theory]
+    [InlineData(BreakMode.IfWritten, BreakMode.IfLong, BreakMode.IfLong, "INSERT INTO t (aaaaaaaa, bbbb)\nVALUES (1, 2)")]
+    [InlineData(BreakMode.IfWritten, BreakMode.IfLong, BreakMode.Always, "INSERT INTO t (\n    aaaaaaaa,\n    bbbb\n) VALUES (\n    1,\n    2\n)")]
+    [InlineData(BreakMode.IfWritten, BreakMode.IfWritten, BreakMode.Always, "INSERT INTO t (aaaaaaaa, bbbb) VALUES (1, 2)")]
+    [InlineData(BreakMode.IfLong, BreakMode.IfWritten, BreakMode.IfLong, "INSERT INTO t (aaaaaaaa, bbbb)\nVALUES (1, 2)")]
+    [InlineData(BreakMode.Always, BreakMode.IfWritten, BreakMode.IfLong, "INSERT INTO t (aaaaaaaa, bbbb)\nVALUES (1, 2)")]
+    public void LongLinesFollowStatements(BreakMode statements, BreakMode inserts, BreakMode lists, string expected)
+    {
+        Assert.Equal(expected, FormattingSource.Format("INSERT INTO t (aaaaaaaa, bbbb) VALUES (1, 2)", FormatterOptions.Default with { MaxLineLength = 30, BreakStatements = statements, BreakInsertStatements = inserts, BreakInsertLists = lists }));
+    }
+
+    [Theory]
     [InlineData("INSERT INTO t (aaaaaaaaaa, bbbbbbbbbb) VALUES (1, 2)", "INSERT INTO t (aaaaaaaaaa, bbbbbbbbbb)\nVALUES (1, 2)")]
     [InlineData("INSERT INTO t (aaaaaaaaaa, bbbbbbbbbb)\nVALUES (1111111111, 2222222222222222)", "INSERT INTO t (aaaaaaaaaa, bbbbbbbbbb)\nVALUES (1111111111, 2222222222222222)")]
     [InlineData("INSERT INTO t (\na,\nb)\nVALUES (\n1, 2)", "INSERT INTO t (a, b)\nVALUES (1, 2)")]
@@ -115,7 +145,7 @@ public sealed class InsertLayoutTests
     [InlineData("INSERT INTO t (a, -- b\nc)\nVALUES (1, 2)", "INSERT INTO t (\n    a, -- b\n    c\n) VALUES (\n    1,\n    2\n)")]
     public void ListsAreNeverSplit(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertLists = BreakMode.Never, MaxLineLength = 30 }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertStatements = BreakMode.IfLong, BreakInsertLists = BreakMode.Never, MaxLineLength = 30 }));
     }
 
     [Theory]
@@ -127,7 +157,7 @@ public sealed class InsertLayoutTests
     [InlineData(BreakMode.Always, "INSERT OR REPLACE [t] VALUES VALUES(DEFAULT, SUM(@p) OVER (ORDER BY f(\"q r\", a)), N'y')", "INSERT OR REPLACE [t]\nVALUES\nVALUES (\n    DEFAULT,\n    SUM(@p) OVER (ORDER BY f(\"q r\", a)),\n    N'y'\n)")]
     public void UnfinishedValuesAreKept(BreakMode mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertLists = mode }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertStatements = BreakMode.IfLong, BreakInsertLists = mode }));
     }
 
     [Theory]
@@ -242,7 +272,7 @@ public sealed class InsertLayoutTests
     [InlineData(30, "VALUES (aaaaaaaaaa, bbbbbbbbbb), (1, 2)", "VALUES\n    (aaaaaaaaaa, bbbbbbbbbb),\n    (1, 2)")]
     public void LongInsertsAreSplit(int maxLineLength, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertStatements = BreakMode.IfLong, MaxLineLength = maxLineLength }));
     }
 
     [Theory]

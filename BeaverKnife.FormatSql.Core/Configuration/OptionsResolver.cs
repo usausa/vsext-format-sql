@@ -84,6 +84,12 @@ public static class OptionsResolver
         ("always", ConditionParentheses.Always)
     ];
 
+    private static readonly (string Name, BreakMode Value)[] InsertStatementModes =
+    [
+        ("ifWritten", BreakMode.IfWritten),
+        ("ifLong", BreakMode.IfLong)
+    ];
+
     private static readonly (string Name, BreakMode Value)[] DirectiveModes =
     [
         ("always", BreakMode.Always),
@@ -145,6 +151,7 @@ public static class OptionsResolver
         [ConfigurationKeys.BreakSubqueries] = [JsonTokenType.String],
         [ConfigurationKeys.BreakCase] = [JsonTokenType.String],
         [ConfigurationKeys.BreakParentheses] = [JsonTokenType.String],
+        [ConfigurationKeys.BreakInsertStatements] = [JsonTokenType.String],
         [ConfigurationKeys.BreakInsertLists] = [JsonTokenType.String],
         [ConfigurationKeys.BreakDirectives] = [JsonTokenType.String],
         [ConfigurationKeys.ClauseBodyPosition] = [JsonTokenType.String],
@@ -221,6 +228,7 @@ public static class OptionsResolver
             (ConfigurationKeys.BreakSubqueries, GetName(StatementModes, options.BreakSubqueries)),
             (ConfigurationKeys.BreakCase, GetName(CaseModes, options.BreakCase)),
             (ConfigurationKeys.BreakParentheses, GetName(ParenthesisModes, options.BreakParentheses)),
+            (ConfigurationKeys.BreakInsertStatements, GetName(InsertStatementModes, options.BreakInsertStatements)),
             (ConfigurationKeys.BreakInsertLists, GetName(InsertModes, options.BreakInsertLists)),
             (ConfigurationKeys.BreakDirectives, GetName(DirectiveModes, options.BreakDirectives)),
             (ConfigurationKeys.ClauseBodyPosition, GetName(BodyPositions, options.ClauseBodyPosition)),
@@ -368,6 +376,7 @@ public static class OptionsResolver
             BreakSubqueries = ParseName(values[ConfigurationKeys.BreakSubqueries], StatementModes, defaults.BreakSubqueries, diagnostics),
             BreakCase = ParseName(values[ConfigurationKeys.BreakCase], CaseModes, defaults.BreakCase, diagnostics),
             BreakParentheses = ParseName(values[ConfigurationKeys.BreakParentheses], ParenthesisModes, defaults.BreakParentheses, diagnostics),
+            BreakInsertStatements = ParseName(values[ConfigurationKeys.BreakInsertStatements], InsertStatementModes, defaults.BreakInsertStatements, diagnostics),
             BreakInsertLists = ParseName(values[ConfigurationKeys.BreakInsertLists], InsertModes, defaults.BreakInsertLists, diagnostics),
             BreakDirectives = ParseName(values[ConfigurationKeys.BreakDirectives], DirectiveModes, defaults.BreakDirectives, diagnostics),
             ClauseBodyPosition = ParseName(values[ConfigurationKeys.ClauseBodyPosition], BodyPositions, defaults.ClauseBodyPosition, diagnostics),

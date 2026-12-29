@@ -174,7 +174,7 @@ public sealed class DirectiveLayoutTests
     [InlineData("/* b */\nSELECT a /* c */", "/* b */\nSELECT a /* c */")]
     public void InlineDirectivesAreKept(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakDirectives = BreakMode.IfWritten }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertStatements = BreakMode.IfLong, BreakDirectives = BreakMode.IfWritten }));
     }
 
     [Theory]

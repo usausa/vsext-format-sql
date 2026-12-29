@@ -1,0 +1,7 @@
+{
+  "options": {
+    "maxLineLength": 60,
+    "breakInsertStatements": "ifLong",
+    "breakInsertLists": "always"
+  }
+}

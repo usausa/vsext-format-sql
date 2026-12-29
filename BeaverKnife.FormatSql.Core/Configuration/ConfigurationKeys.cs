@@ -50,6 +50,8 @@ public static class ConfigurationKeys
 
     public const string BreakParentheses = "breakParentheses";
 
+    public const string BreakInsertStatements = "breakInsertStatements";
+
     public const string BreakInsertLists = "breakInsertLists";
 
     public const string BreakDirectives = "breakDirectives";
@@ -120,6 +122,7 @@ public static class ConfigurationKeys
         BreakSubqueries,
         BreakCase,
         BreakParentheses,
+        BreakInsertStatements,
         BreakInsertLists,
         BreakDirectives,
         ClauseBodyPosition,

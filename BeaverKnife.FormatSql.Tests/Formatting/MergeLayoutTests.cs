@@ -99,7 +99,7 @@ public sealed class MergeLayoutTests
     [InlineData(30, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN INSERT (b) VALUES (1) WHERE c IN (111111, 222222)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (b)\n    VALUES (1)\n    WHERE c IN (\n        111111,\n        222222\n    )")]
     public void LongConditionsAreSplit(int maxLineLength, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakInsertStatements = BreakMode.IfLong }));
     }
 
     [Theory]

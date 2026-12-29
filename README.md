@@ -185,6 +185,7 @@ Comments and trailing commas are allowed.
   "breakSubqueries": "always",
   "breakCase": "always",
   "breakParentheses": "ifLong",
+  "breakInsertStatements": "ifWritten",
   "breakInsertLists": "ifLong",
   "breakDirectives": "always",
   "clauseBodyPosition": "ifMultiline",
@@ -235,6 +236,7 @@ Comments and trailing commas are allowed.
 | `breakSubqueries` | `always` | `always`, `ifWritten` or `ifLong`. Break subqueries and the queries of `WITH` into lines |
 | `breakCase` | `always` | `always`, `ifWritten`, `ifMultiple` or `ifLong`. Break `CASE` into lines. `ifMultiple`: `CASE` with two or more `WHEN` |
 | `breakParentheses` | `ifLong` | `ifWritten` or `ifLong`. Break other parentheses, such as arguments, `IN` lists and conditions, into lines |
+| `breakInsertStatements` | `ifWritten` | `ifWritten` or `ifLong`. `ifWritten`: keep `INSERT ... VALUES` written on one line, even when it exceeds `maxLineLength`. Applies when `breakStatements` is `ifWritten` |
 | `breakInsertLists` | `ifLong` | `always`, `ifWritten`, `ifLong` or `never`. Put each column and value of `INSERT` on its own line. The values stay on one line when there are two or more rows |
 | `breakDirectives` | `always` | `always` or `ifWritten`. Put each 2-way SQL directive on its own line |
 | `clauseBodyPosition` | `ifMultiline` | Position of the bodies of clauses, such as `SELECT`, `FROM` and `WHERE`: `sameLine`, `nextLine` or `ifMultiline`. `ifMultiline`: put bodies with line breaks outside parentheses on the next line |

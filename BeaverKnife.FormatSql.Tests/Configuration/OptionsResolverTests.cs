@@ -53,6 +53,7 @@ public sealed class OptionsResolverTests
               "breakSubqueries": "ifLong",
               "breakCase": "ifMultiple",
               "breakParentheses": "ifWritten",
+              "breakInsertStatements": "ifLong",
               "breakInsertLists": "never",
               "breakDirectives": "ifWritten",
               "clauseBodyPosition": "nextLine",
@@ -104,6 +105,7 @@ public sealed class OptionsResolverTests
             BreakSubqueries = BreakMode.IfLong,
             BreakCase = BreakMode.IfMultiple,
             BreakParentheses = BreakMode.IfWritten,
+            BreakInsertStatements = BreakMode.IfLong,
             BreakInsertLists = BreakMode.Never,
             BreakDirectives = BreakMode.IfWritten,
             ClauseBodyPosition = BodyPosition.NextLine,
@@ -162,6 +164,7 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.BreakSubqueries, "always", "ifWritten", "ifLong")]
     [InlineData(ConfigurationKeys.BreakCase, "always", "ifWritten", "ifMultiple", "ifLong")]
     [InlineData(ConfigurationKeys.BreakParentheses, "ifWritten", "ifLong")]
+    [InlineData(ConfigurationKeys.BreakInsertStatements, "ifWritten", "ifLong")]
     [InlineData(ConfigurationKeys.BreakInsertLists, "always", "ifWritten", "ifLong", "never")]
     [InlineData(ConfigurationKeys.BreakDirectives, "always", "ifWritten")]
     [InlineData(ConfigurationKeys.ClauseBodyPosition, "sameLine", "nextLine", "ifMultiline")]
@@ -258,7 +261,7 @@ public sealed class OptionsResolverTests
             "space", "4", "4", "null", "null", "null",
             "1", "true", "80",
             "upper", "preserve", "preserve", "preserve", "[]", "[]",
-            "ifWritten", "always", "always", "ifMultiline", "always", "always", "ifLong", "ifLong", "always",
+            "ifWritten", "always", "always", "ifMultiline", "always", "always", "ifLong", "ifWritten", "ifLong", "always",
             "ifMultiline", "sameLine", "nextLine", "nextLine", "sameLine", "sameLine", "sameLine", "sameLine", "sameLine",
             "outer", "trailing", "leading", "leading",
             "false", "false", "false", "true", "true", "false", "never", "[]"
@@ -361,6 +364,7 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.BreakStatements, "\"ifMultiline\"")]
     [InlineData(ConfigurationKeys.BreakStatements, "true")]
     [InlineData(ConfigurationKeys.BreakParentheses, "\"always\"")]
+    [InlineData(ConfigurationKeys.BreakInsertStatements, "\"always\"")]
     [InlineData(ConfigurationKeys.BreakInsertLists, "\"preserve\"")]
     [InlineData(ConfigurationKeys.AddConditionParentheses, "true")]
     [InlineData(ConfigurationKeys.AddConditionParentheses, "\"ifLong\"")]

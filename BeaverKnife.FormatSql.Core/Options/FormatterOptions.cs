@@ -50,6 +50,8 @@ public sealed record FormatterOptions
 
     public BreakMode BreakParentheses { get; init; } = BreakMode.IfLong;
 
+    public BreakMode BreakInsertStatements { get; init; } = BreakMode.IfWritten;
+
     public BreakMode BreakInsertLists { get; init; } = BreakMode.IfLong;
 
     public BreakMode BreakDirectives { get; init; } = BreakMode.Always;
