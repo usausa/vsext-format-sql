@@ -20,7 +20,7 @@ public sealed class InsertLayoutTests
 
     [Theory]
     [InlineData(LinePosition.NextLine, LinePosition.NextLine, "INSERT INTO t (a)\nVALUES (1)", "INSERT INTO t\n    (a)\nVALUES\n    (1)")]
-    [InlineData(LinePosition.NextLine, LinePosition.NextLine, "INSERT INTO\nt (a) VALUES (1),\n(2)", "INSERT INTO t\n    (a)\nVALUES\n    (1),\n    (2)")]
+    [InlineData(LinePosition.NextLine, LinePosition.NextLine, "INSERT INTO\nt (a) VALUES (1),\n(2)", "INSERT INTO t (a)\nVALUES\n    (1),\n    (2)")]
     [InlineData(LinePosition.NextLine, LinePosition.NextLine, "INSERT INTO t (a) VALUES (1)", "INSERT INTO t (a) VALUES (1)")]
     [InlineData(LinePosition.NextLine, LinePosition.NextLine, "INSERT INTO t\nVALUES (1)", "INSERT INTO t\nVALUES\n    (1)")]
     [InlineData(LinePosition.NextLine, LinePosition.NextLine, "INSERT INTO t\nDEFAULT VALUES", "INSERT INTO t DEFAULT VALUES")]
@@ -38,11 +38,27 @@ public sealed class InsertLayoutTests
     [InlineData(LinePosition.NextLine, LinePosition.SameLine, "INSERT INTO t (a, b)\nVALUES (1, 2)", "INSERT INTO t\n    (a, b)\nVALUES (1, 2)")]
     [InlineData(LinePosition.SameLine, LinePosition.NextLine, "INSERT INTO t (a, b)\nVALUES (1, 2)", "INSERT INTO t (a, b)\nVALUES\n    (1, 2)")]
     [InlineData(LinePosition.SameLine, LinePosition.SameLine, "INSERT INTO t (a, b)\nVALUES (1, 2), (3, 4)", "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3, 4)")]
-    [InlineData(LinePosition.NextLine, LinePosition.SameLine, "INSERT INTO t (a, b)\nVALUES (1, 2), (3, 4)", "INSERT INTO t\n    (a, b)\nVALUES\n    (1, 2),\n    (3, 4)")]
+    [InlineData(LinePosition.NextLine, LinePosition.SameLine, "INSERT INTO t (a, b)\nVALUES (1, 2), (3, 4)", "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3, 4)")]
     [InlineData(LinePosition.SameLine, LinePosition.NextLine, "INSERT INTO t (a, b)\nVALUES (1, 2), (3, 4)", "INSERT INTO t (a, b)\nVALUES\n    (1, 2),\n    (3, 4)")]
     public void ColumnsAreBroken(LinePosition columns, LinePosition values, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { InsertColumnsPosition = columns, InsertValuesPosition = values }));
+    }
+
+    [Theory]
+    [InlineData(BreakMode.Never, "INSERT INTO t (a, b)\nVALUES (1, 2), (3, 4)", "INSERT INTO t\n    (a, b)\nVALUES\n    (1, 2),\n    (3, 4)")]
+    [InlineData(BreakMode.Always, "INSERT INTO t (a, b)\nVALUES (1, 2), (3, 4)", "INSERT INTO t\n    (\n        a,\n        b\n    )\nVALUES\n    (1, 2),\n    (3, 4)")]
+    [InlineData(BreakMode.Never, "INSERT INTO t AS u (a)\nOUTPUT inserted.a\nVALUES (1), (2)", "INSERT INTO t AS u\n    (a)\nOUTPUT inserted.a\nVALUES\n    (1),\n    (2)")]
+    [InlineData(BreakMode.Never, "INSERT INTO t -- b\n(a)\nVALUES (1), (2)", "INSERT INTO t -- b\n    (a)\nVALUES\n    (1),\n    (2)")]
+    [InlineData(BreakMode.Never, "INSERT INTO t ()\nVALUES (), ()", "INSERT INTO t\n    ()\nVALUES\n    (),\n    ()")]
+    [InlineData(BreakMode.Never, "INSERT INTO t (a) VALUES (1), (2)", "INSERT INTO t (a) VALUES (1), (2)")]
+    [InlineData(BreakMode.Never, "INSERT INTO t\nVALUES (1), (2)", "INSERT INTO t\nVALUES\n    (1),\n    (2)")]
+    [InlineData(BreakMode.Never, "INSERT INTO t (a)\nVALUES (1)", "INSERT INTO t (a)\nVALUES (1)")]
+    [InlineData(BreakMode.Never, "INSERT INTO t (a)\nSELECT a\nFROM u", "INSERT INTO t (a)\nSELECT a\nFROM u")]
+    [InlineData(BreakMode.Never, "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\nINSERT (a)\nVALUES (1)", "MERGE INTO t\nUSING u ON a = 1\nWHEN NOT MATCHED THEN\n    INSERT (a)\n    VALUES (1)")]
+    public void ColumnsOfRowsMoveBelowTables(BreakMode columns, string source, string expected)
+    {
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { InsertMultiRowColumnsPosition = LinePosition.NextLine, BreakInsertMultiRowColumns = columns }));
     }
 
     [Theory]

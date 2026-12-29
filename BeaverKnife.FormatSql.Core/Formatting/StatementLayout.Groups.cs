@@ -16,6 +16,15 @@ internal ref partial struct StatementLayout
         var indent = groupIndent;
         var end = nodes.FindStart(nesting.GetPartner(open)!.Value);
         var body = WriteGroupHead(open, end, indent);
+        if (groups[open].HasFlag(GroupTraits.Function) && (options.FunctionClosePosition == LinePosition.SameLine))
+        {
+            IsLineStart = true;
+            WriteParenthesis(open, body, end, indent + indentWidth);
+            WriteStart(end, indent);
+            groupIndent = indent;
+            return;
+        }
+
         EndLine(body);
         contents.Add(new LayoutContent(open, body, end, IsContentIndented(open) ? indent + indentWidth : indent));
         IsLineStart = true;

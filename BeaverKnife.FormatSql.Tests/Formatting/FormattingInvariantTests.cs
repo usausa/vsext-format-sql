@@ -47,6 +47,7 @@ public sealed class FormattingInvariantTests
         ["usualTab"] = static x => SetUsual(x) with { IndentStyle = IndentStyle.Tab, TabWidth = 8, LogicalOperatorPosition = TokenPosition.Trailing },
         ["contentSameLine"] = static x => x with { MaxLineLength = 40, ParenthesisContentPosition = LinePosition.SameLine },
         ["closeSameLine"] = static x => x with { MaxLineLength = 40, ParenthesisClosePosition = LinePosition.SameLine },
+        ["functionSameLine"] = static x => x with { MaxLineLength = 24, FunctionClosePosition = LinePosition.SameLine },
         ["insertsShort"] = static x => x with { MaxInsertLineLength = 24, BreakInsertStatements = BreakMode.IfLong },
         ["insertsMultiRowAlways"] = static x => x with { MaxInsertLineLength = 24, BreakInsertStatements = BreakMode.IfLong, BreakInsertLists = BreakMode.IfLong, BreakInsertMultiRowColumns = BreakMode.Always },
         ["insertsMultiRowWritten"] = static x => x with { MaxInsertLineLength = 24, BreakInsertStatements = BreakMode.IfLong, BreakInsertLists = BreakMode.IfLong, BreakInsertMultiRowColumns = BreakMode.IfWritten },
@@ -235,8 +236,10 @@ public sealed class FormattingInvariantTests
             BreakDirectives = mode == BreakMode.IfWritten ? BreakMode.IfWritten : BreakMode.Always,
             ClauseBodyPosition = mode == BreakMode.Always ? BodyPosition.NextLine : BodyPosition.SameLine,
             LimitValuePosition = position,
+            FunctionClosePosition = position,
             InsertColumnsPosition = position,
             InsertValuesPosition = position,
+            InsertMultiRowColumnsPosition = position,
             WithNamePosition = position,
             SubqueryOpenPosition = position,
             CasePosition = position,
@@ -246,7 +249,7 @@ public sealed class FormattingInvariantTests
 
     private static FormatterOptions SetUsual(FormatterOptions options) => options with
     {
-        MaxLineLength = 120,
+        MaxLineLength = 160,
         MaxInsertLineLength = 80,
         BreakJoinConditions = BreakMode.Always,
         BreakSubqueries = BreakMode.IfWritten,
@@ -257,6 +260,8 @@ public sealed class FormattingInvariantTests
         BreakInsertMultiRowColumns = BreakMode.Never,
         ClauseBodyPosition = BodyPosition.NextLine,
         LimitValuePosition = LinePosition.NextLine,
+        InsertMultiRowColumnsPosition = LinePosition.NextLine,
+        FunctionClosePosition = LinePosition.SameLine,
         ParenthesisContentPosition = LinePosition.SameLine,
         ParenthesisClosePosition = LinePosition.SameLine,
         DerivedTableClosePosition = ClosePosition.Inner,

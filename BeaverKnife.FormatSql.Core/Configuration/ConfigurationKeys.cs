@@ -24,8 +24,6 @@ public static class ConfigurationKeys
 
     public const string MaxLineLength = "maxLineLength";
 
-    public const string MaxInsertLineLength = "maxInsertLineLength";
-
     public const string KeywordCase = "keywordCase";
 
     public const string FunctionCase = "functionCase";
@@ -40,65 +38,71 @@ public static class ConfigurationKeys
 
     public const string BreakStatements = "breakStatements";
 
-    public const string BreakListItems = "breakListItems";
-
-    public const string BreakConditions = "breakConditions";
-
-    public const string BreakJoinConditions = "breakJoinConditions";
-
-    public const string BreakSubqueries = "breakSubqueries";
-
-    public const string BreakCase = "breakCase";
-
-    public const string BreakParentheses = "breakParentheses";
-
-    public const string BreakInsertStatements = "breakInsertStatements";
-
-    public const string BreakInsertLists = "breakInsertLists";
-
-    public const string BreakInsertMultiRowColumns = "breakInsertMultiRowColumns";
-
-    public const string BreakDirectives = "breakDirectives";
-
     public const string ClauseBodyPosition = "clauseBodyPosition";
 
     public const string LimitValuePosition = "limitValuePosition";
 
-    public const string ParenthesisContentPosition = "parenthesisContentPosition";
-
-    public const string ParenthesisClosePosition = "parenthesisClosePosition";
-
-    public const string InsertColumnsPosition = "insertColumnsPosition";
-
-    public const string InsertValuesPosition = "insertValuesPosition";
-
-    public const string WithNamePosition = "withNamePosition";
-
-    public const string SubqueryOpenPosition = "subqueryOpenPosition";
-
-    public const string CasePosition = "casePosition";
-
-    public const string DerivedTableClosePosition = "derivedTableClosePosition";
+    public const string BreakListItems = "breakListItems";
 
     public const string CommaPosition = "commaPosition";
 
+    public const string BreakConditions = "breakConditions";
+
     public const string LogicalOperatorPosition = "logicalOperatorPosition";
+
+    public const string BreakJoinConditions = "breakJoinConditions";
 
     public const string JoinOnPosition = "joinOnPosition";
 
-    public const string AlignColumnDefinitions = "alignColumnDefinitions";
-
-    public const string AlignParenthesisContent = "alignParenthesisContent";
-
     public const string IndentJoins = "indentJoins";
+
+    public const string BreakSubqueries = "breakSubqueries";
+
+    public const string SubqueryOpenPosition = "subqueryOpenPosition";
+
+    public const string DerivedTableClosePosition = "derivedTableClosePosition";
+
+    public const string WithNamePosition = "withNamePosition";
 
     public const string IndentWithNames = "indentWithNames";
 
     public const string IndentWithQueries = "indentWithQueries";
 
-    public const string IndentDirectives = "indentDirectives";
+    public const string BreakCase = "breakCase";
+
+    public const string CasePosition = "casePosition";
+
+    public const string BreakParentheses = "breakParentheses";
+
+    public const string FunctionClosePosition = "functionClosePosition";
+
+    public const string ParenthesisContentPosition = "parenthesisContentPosition";
+
+    public const string ParenthesisClosePosition = "parenthesisClosePosition";
+
+    public const string AlignParenthesisContent = "alignParenthesisContent";
 
     public const string AddConditionParentheses = "addConditionParentheses";
+
+    public const string MaxInsertLineLength = "maxInsertLineLength";
+
+    public const string BreakInsertStatements = "breakInsertStatements";
+
+    public const string BreakInsertLists = "breakInsertLists";
+
+    public const string InsertColumnsPosition = "insertColumnsPosition";
+
+    public const string InsertValuesPosition = "insertValuesPosition";
+
+    public const string BreakInsertMultiRowColumns = "breakInsertMultiRowColumns";
+
+    public const string InsertMultiRowColumnsPosition = "insertMultiRowColumnsPosition";
+
+    public const string AlignColumnDefinitions = "alignColumnDefinitions";
+
+    public const string BreakDirectives = "breakDirectives";
+
+    public const string IndentDirectives = "indentDirectives";
 
     public const string Exclude = "exclude";
 
@@ -113,7 +117,6 @@ public static class ConfigurationKeys
         MaxBlankLines,
         IndentComments,
         MaxLineLength,
-        MaxInsertLineLength,
         KeywordCase,
         FunctionCase,
         DataTypeCase,
@@ -121,35 +124,38 @@ public static class ConfigurationKeys
         ExtraKeywords,
         IgnoredKeywords,
         BreakStatements,
-        BreakListItems,
-        BreakConditions,
-        BreakJoinConditions,
-        BreakSubqueries,
-        BreakCase,
-        BreakParentheses,
-        BreakInsertStatements,
-        BreakInsertLists,
-        BreakInsertMultiRowColumns,
-        BreakDirectives,
         ClauseBodyPosition,
         LimitValuePosition,
-        ParenthesisContentPosition,
-        ParenthesisClosePosition,
-        InsertColumnsPosition,
-        InsertValuesPosition,
-        WithNamePosition,
-        SubqueryOpenPosition,
-        CasePosition,
-        DerivedTableClosePosition,
+        BreakListItems,
         CommaPosition,
+        BreakConditions,
         LogicalOperatorPosition,
+        BreakJoinConditions,
         JoinOnPosition,
-        AlignColumnDefinitions,
-        AlignParenthesisContent,
         IndentJoins,
+        BreakSubqueries,
+        SubqueryOpenPosition,
+        DerivedTableClosePosition,
+        WithNamePosition,
         IndentWithNames,
         IndentWithQueries,
-        IndentDirectives,
-        AddConditionParentheses
+        BreakCase,
+        CasePosition,
+        BreakParentheses,
+        FunctionClosePosition,
+        ParenthesisContentPosition,
+        ParenthesisClosePosition,
+        AlignParenthesisContent,
+        AddConditionParentheses,
+        MaxInsertLineLength,
+        BreakInsertStatements,
+        BreakInsertLists,
+        InsertColumnsPosition,
+        InsertValuesPosition,
+        BreakInsertMultiRowColumns,
+        InsertMultiRowColumnsPosition,
+        AlignColumnDefinitions,
+        BreakDirectives,
+        IndentDirectives
     ];
 }

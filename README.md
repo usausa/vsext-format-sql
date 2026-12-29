@@ -172,7 +172,6 @@ Comments and trailing commas are allowed.
   "maxBlankLines": 1,
   "indentComments": true,
   "maxLineLength": 80,
-  "maxInsertLineLength": null,
   "keywordCase": "upper",
   "functionCase": "preserve",
   "dataTypeCase": "preserve",
@@ -180,36 +179,39 @@ Comments and trailing commas are allowed.
   "extraKeywords": [ "TRUE", "FALSE" ],
   "ignoredKeywords": [],
   "breakStatements": "ifWritten",
-  "breakListItems": "always",
-  "breakConditions": "always",
-  "breakJoinConditions": "ifMultiline",
-  "breakSubqueries": "always",
-  "breakCase": "always",
-  "breakParentheses": "ifLong",
-  "breakInsertStatements": "ifWritten",
-  "breakInsertLists": "ifLong",
-  "breakInsertMultiRowColumns": "ifLong",
-  "breakDirectives": "always",
   "clauseBodyPosition": "ifMultiline",
   "limitValuePosition": "sameLine",
-  "parenthesisContentPosition": "nextLine",
-  "parenthesisClosePosition": "nextLine",
-  "insertColumnsPosition": "sameLine",
-  "insertValuesPosition": "sameLine",
-  "withNamePosition": "sameLine",
-  "subqueryOpenPosition": "sameLine",
-  "casePosition": "sameLine",
-  "derivedTableClosePosition": "outer",
+  "breakListItems": "always",
   "commaPosition": "trailing",
+  "breakConditions": "always",
   "logicalOperatorPosition": "leading",
+  "breakJoinConditions": "ifMultiline",
   "joinOnPosition": "leading",
-  "alignColumnDefinitions": false,
-  "alignParenthesisContent": false,
   "indentJoins": false,
+  "breakSubqueries": "always",
+  "subqueryOpenPosition": "sameLine",
+  "derivedTableClosePosition": "outer",
+  "withNamePosition": "sameLine",
   "indentWithNames": true,
   "indentWithQueries": true,
-  "indentDirectives": false,
+  "breakCase": "always",
+  "casePosition": "sameLine",
+  "breakParentheses": "ifLong",
+  "functionClosePosition": "nextLine",
+  "parenthesisContentPosition": "nextLine",
+  "parenthesisClosePosition": "nextLine",
+  "alignParenthesisContent": false,
   "addConditionParentheses": "never",
+  "maxInsertLineLength": null,
+  "breakInsertStatements": "ifWritten",
+  "breakInsertLists": "ifLong",
+  "insertColumnsPosition": "sameLine",
+  "insertValuesPosition": "sameLine",
+  "breakInsertMultiRowColumns": "ifLong",
+  "insertMultiRowColumnsPosition": "sameLine",
+  "alignColumnDefinitions": false,
+  "breakDirectives": "always",
+  "indentDirectives": false,
   "exclude": [ "Generated", "**/*.g.sql" ]
 }
 ```
@@ -225,7 +227,6 @@ Comments and trailing commas are allowed.
 | `maxBlankLines` | `1` | Maximum number of consecutive blank lines (`null` for unlimited) |
 | `indentComments` | `true` | Move the other lines of multi-line comments by the same width as the start of the comment |
 | `maxLineLength` | `80` | Default limit of the line length. Break lines that exceed it at clauses, list items, conditions and parentheses (`null` for unlimited) |
-| `maxInsertLineLength` | `null` | Limit of the lines with the columns or the values of `INSERT`, used in place of `maxLineLength` (`null` for the same limit) |
 | `keywordCase` | `upper` | Case of keywords: `upper`, `lower` or `preserve` |
 | `functionCase` | `preserve` | Case of functions, such as `COUNT(...)` and `CURRENT_TIMESTAMP` |
 | `dataTypeCase` | `preserve` | Case of data types in `CAST`, `CONVERT`, `::` and `CREATE TABLE` |
@@ -233,36 +234,39 @@ Comments and trailing commas are allowed.
 | `extraKeywords` | `[]` | Words that follow `keywordCase` in addition to the built-in keywords |
 | `ignoredKeywords` | `[]` | Words that follow `identifierCase` instead of `keywordCase` |
 | `breakStatements` | `ifWritten` | `always`, `ifWritten` or `ifLong`. Break statements into lines, with each clause on its own line |
-| `breakListItems` | `always` | `always`, `ifWritten` or `ifLong`. Put each list item on its own line |
-| `breakConditions` | `always` | `always`, `ifWritten` or `ifLong`. Break conditions at each `AND` and `OR` |
-| `breakJoinConditions` | `ifMultiline` | `always`, `ifWritten`, `ifMultiline` or `ifLong`. Break lines between the table and the condition of `JOIN`, and of `USING` in `MERGE` |
-| `breakSubqueries` | `always` | `always`, `ifWritten` or `ifLong`. Break subqueries and the queries of `WITH` into lines |
-| `breakCase` | `always` | `always`, `ifWritten`, `ifMultiple` or `ifLong`. Break `CASE` into lines. `ifMultiple`: `CASE` with two or more `WHEN` |
-| `breakParentheses` | `ifLong` | `ifWritten` or `ifLong`. Break other parentheses, such as arguments, `IN` lists and conditions, into lines |
-| `breakInsertStatements` | `ifWritten` | `ifWritten` or `ifLong`. `ifWritten`: keep `INSERT ... VALUES` written on one line, even when it exceeds `maxLineLength`. Applies when `breakStatements` is `ifWritten` |
-| `breakInsertLists` | `ifLong` | `always`, `ifWritten`, `ifLong` or `never`. Put each column and value of `INSERT` on its own line, for one row and `INSERT ... SELECT` |
-| `breakInsertMultiRowColumns` | `ifLong` | `always`, `ifWritten`, `ifLong` or `never`. Put each column of `INSERT` on its own line when there are two or more rows. Each row stays on one line |
-| `breakDirectives` | `always` | `always` or `ifWritten`. Put each 2-way SQL directive on its own line |
 | `clauseBodyPosition` | `ifMultiline` | Position of the bodies of clauses, such as `SELECT`, `FROM` and `WHERE`: `sameLine`, `nextLine` or `ifMultiline`. `ifMultiline`: put bodies with line breaks outside parentheses on the next line |
 | `limitValuePosition` | `sameLine` | Position of the values of `LIMIT`, `OFFSET` and `FETCH NEXT` |
-| `parenthesisContentPosition` | `nextLine` | Position of the content of conditions in parentheses and `(CASE ... END)` that are broken into lines |
-| `parenthesisClosePosition` | `nextLine` | Position of `)` of the same parentheses |
-| `insertColumnsPosition` | `sameLine` | Position of the column list of `INSERT` |
-| `insertValuesPosition` | `sameLine` | Position of the values of `INSERT` with one row |
-| `withNamePosition` | `sameLine` | Position of the first name of `WITH` |
-| `subqueryOpenPosition` | `sameLine` | Position of `(` of subqueries after a keyword or operator |
-| `casePosition` | `sameLine` | Position of `CASE` after a keyword or operator |
-| `derivedTableClosePosition` | `outer` | Indent `)` of subqueries in `FROM`, `JOIN` and `USING` like the line of `(` (`outer`) or like the content (`inner`) |
+| `breakListItems` | `always` | `always`, `ifWritten` or `ifLong`. Put each list item on its own line |
 | `commaPosition` | `trailing` | Put commas at the start (`leading`) or the end (`trailing`) of lines |
+| `breakConditions` | `always` | `always`, `ifWritten` or `ifLong`. Break conditions at each `AND` and `OR` |
 | `logicalOperatorPosition` | `leading` | Put `AND` and `OR` at the start (`leading`) or the end (`trailing`) of lines |
+| `breakJoinConditions` | `ifMultiline` | `always`, `ifWritten`, `ifMultiline` or `ifLong`. Break lines between the table and the condition of `JOIN`, and of `USING` in `MERGE` |
 | `joinOnPosition` | `leading` | Break `JOIN` conditions before `ON` (`leading`) or after `ON` (`trailing`) |
-| `alignColumnDefinitions` | `false` | Align the column definitions of `CREATE TABLE` |
-| `alignParenthesisContent` | `false` | Align the lines of conditions in parentheses with the text after `(`, when `parenthesisContentPosition` is `sameLine` |
 | `indentJoins` | `false` | Indent `JOIN` from `FROM` |
+| `breakSubqueries` | `always` | `always`, `ifWritten` or `ifLong`. Break subqueries and the queries of `WITH` into lines |
+| `subqueryOpenPosition` | `sameLine` | Position of `(` of subqueries after a keyword or operator |
+| `derivedTableClosePosition` | `outer` | Indent `)` of subqueries in `FROM`, `JOIN` and `USING` like the line of `(` (`outer`) or like the content (`inner`) |
+| `withNamePosition` | `sameLine` | Position of the first name of `WITH` |
 | `indentWithNames` | `true` | Indent the names of `WITH` that are put on the next line |
 | `indentWithQueries` | `true` | Indent the statements of `WITH` from their names |
-| `indentDirectives` | `false` | Indent 2-way SQL directives like the text after them. `false`: put them at the start of the line |
+| `breakCase` | `always` | `always`, `ifWritten`, `ifMultiple` or `ifLong`. Break `CASE` into lines. `ifMultiple`: `CASE` with two or more `WHEN` |
+| `casePosition` | `sameLine` | Position of `CASE` after a keyword or operator |
+| `breakParentheses` | `ifLong` | `ifWritten` or `ifLong`. Break other parentheses, such as arguments, `IN` lists and conditions, into lines |
+| `functionClosePosition` | `nextLine` | Position of `)` of function arguments that are broken into lines |
+| `parenthesisContentPosition` | `nextLine` | Position of the content of conditions in parentheses and `(CASE ... END)` that are broken into lines |
+| `parenthesisClosePosition` | `nextLine` | Position of `)` of the same parentheses |
+| `alignParenthesisContent` | `false` | Align the lines of conditions in parentheses with the text after `(`, when `parenthesisContentPosition` is `sameLine` |
 | `addConditionParentheses` | `never` | Add parentheses to each condition joined by `AND` and `OR`: `never`, `ifOr` (only where the conditions are joined by `OR`) or `always`. Existing parentheses are kept |
+| `maxInsertLineLength` | `null` | Limit of the lines with the columns or the values of `INSERT`, used in place of `maxLineLength` (`null` for the same limit) |
+| `breakInsertStatements` | `ifWritten` | `ifWritten` or `ifLong`. `ifWritten`: keep `INSERT ... VALUES` written on one line, even when it exceeds `maxLineLength`. Applies when `breakStatements` is `ifWritten` |
+| `breakInsertLists` | `ifLong` | `always`, `ifWritten`, `ifLong` or `never`. Put each column and value of `INSERT` on its own line, for one row and `INSERT ... SELECT` |
+| `insertColumnsPosition` | `sameLine` | Position of the column list of `INSERT`, for one row and `INSERT ... SELECT` |
+| `insertValuesPosition` | `sameLine` | Position of the values of `INSERT` with one row |
+| `breakInsertMultiRowColumns` | `ifLong` | `always`, `ifWritten`, `ifLong` or `never`. Put each column of `INSERT` on its own line when there are two or more rows. Each row stays on one line |
+| `insertMultiRowColumnsPosition` | `sameLine` | Position of the column list of `INSERT` with two or more rows |
+| `alignColumnDefinitions` | `false` | Align the column definitions of `CREATE TABLE` |
+| `breakDirectives` | `always` | `always` or `ifWritten`. Put each 2-way SQL directive on its own line |
+| `indentDirectives` | `false` | Indent 2-way SQL directives like the text after them. `false`: put them at the start of the line |
 | `exclude` | `[]` | Glob patterns relative to the configuration file. A pattern without `/` matches a name at any level. `/Generated` matches only the one next to the configuration file |
 
 The values of the `break...` keys decide when to break lines.

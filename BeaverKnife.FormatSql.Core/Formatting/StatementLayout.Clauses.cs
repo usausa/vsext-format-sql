@@ -25,10 +25,13 @@ internal ref partial struct StatementLayout
                 continue;
             }
 
-            IsLineStart |= (options.InsertColumnsPosition == LinePosition.NextLine) && roles[node.Main].HasFlag(SqlTokenRoles.ColumnList);
+            IsLineStart |= roles[node.Main].HasFlag(SqlTokenRoles.ColumnList) && (GetColumnsPosition(groups[node.Main]) == LinePosition.NextLine);
             Write(node, indent);
         }
     }
+
+    private readonly LinePosition GetColumnsPosition(GroupTraits traits) =>
+        traits.HasFlag(GroupTraits.MultiRowColumns) ? options.InsertMultiRowColumnsPosition : options.InsertColumnsPosition;
 
     private readonly void JoinLists(ReadOnlySpan<SqlClause> clauses)
     {

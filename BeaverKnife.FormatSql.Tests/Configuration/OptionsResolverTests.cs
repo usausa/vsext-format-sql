@@ -40,7 +40,6 @@ public sealed class OptionsResolverTests
               "maxBlankLines": 2,
               "indentComments": false,
               "maxLineLength": 120,
-              "maxInsertLineLength": 100,
               "keywordCase": "lower",
               "functionCase": "upper",
               "dataTypeCase": "lower",
@@ -48,36 +47,39 @@ public sealed class OptionsResolverTests
               "extraKeywords": [ "FALSE", "true" ],
               "ignoredKeywords": [ "Output" ],
               "breakStatements": "always",
-              "breakListItems": "ifLong",
-              "breakConditions": "ifWritten",
-              "breakJoinConditions": "ifLong",
-              "breakSubqueries": "ifLong",
-              "breakCase": "ifMultiple",
-              "breakParentheses": "ifWritten",
-              "breakInsertStatements": "ifLong",
-              "breakInsertLists": "never",
-              "breakInsertMultiRowColumns": "ifWritten",
-              "breakDirectives": "ifWritten",
               "clauseBodyPosition": "nextLine",
               "limitValuePosition": "nextLine",
-              "parenthesisContentPosition": "sameLine",
-              "parenthesisClosePosition": "sameLine",
-              "insertColumnsPosition": "nextLine",
-              "insertValuesPosition": "nextLine",
-              "withNamePosition": "nextLine",
-              "subqueryOpenPosition": "nextLine",
-              "casePosition": "nextLine",
-              "derivedTableClosePosition": "inner",
+              "breakListItems": "ifLong",
               "commaPosition": "leading",
+              "breakConditions": "ifWritten",
               "logicalOperatorPosition": "trailing",
+              "breakJoinConditions": "ifLong",
               "joinOnPosition": "trailing",
-              "alignColumnDefinitions": true,
-              "alignParenthesisContent": true,
               "indentJoins": true,
+              "breakSubqueries": "ifLong",
+              "subqueryOpenPosition": "nextLine",
+              "derivedTableClosePosition": "inner",
+              "withNamePosition": "nextLine",
               "indentWithNames": false,
               "indentWithQueries": false,
-              "indentDirectives": true,
+              "breakCase": "ifMultiple",
+              "casePosition": "nextLine",
+              "breakParentheses": "ifWritten",
+              "functionClosePosition": "sameLine",
+              "parenthesisContentPosition": "sameLine",
+              "parenthesisClosePosition": "sameLine",
+              "alignParenthesisContent": true,
               "addConditionParentheses": "ifOr",
+              "maxInsertLineLength": 100,
+              "breakInsertStatements": "ifLong",
+              "breakInsertLists": "never",
+              "insertColumnsPosition": "nextLine",
+              "insertValuesPosition": "nextLine",
+              "breakInsertMultiRowColumns": "ifWritten",
+              "insertMultiRowColumnsPosition": "nextLine",
+              "alignColumnDefinitions": true,
+              "breakDirectives": "ifWritten",
+              "indentDirectives": true,
               "exclude": []
             }
             """);
@@ -96,42 +98,44 @@ public sealed class OptionsResolverTests
             MaxBlankLines = 2,
             IndentComments = false,
             MaxLineLength = 120,
-            MaxInsertLineLength = 100,
             KeywordCase = LetterCase.Lower,
             FunctionCase = LetterCase.Upper,
             DataTypeCase = LetterCase.Lower,
             IdentifierCase = LetterCase.Upper,
             BreakStatements = BreakMode.Always,
-            BreakListItems = BreakMode.IfLong,
-            BreakConditions = BreakMode.IfWritten,
-            BreakJoinConditions = BreakMode.IfLong,
-            BreakSubqueries = BreakMode.IfLong,
-            BreakCase = BreakMode.IfMultiple,
-            BreakParentheses = BreakMode.IfWritten,
-            BreakInsertStatements = BreakMode.IfLong,
-            BreakInsertLists = BreakMode.Never,
-            BreakInsertMultiRowColumns = BreakMode.IfWritten,
-            BreakDirectives = BreakMode.IfWritten,
             ClauseBodyPosition = BodyPosition.NextLine,
             LimitValuePosition = LinePosition.NextLine,
-            ParenthesisContentPosition = LinePosition.SameLine,
-            ParenthesisClosePosition = LinePosition.SameLine,
-            InsertColumnsPosition = LinePosition.NextLine,
-            InsertValuesPosition = LinePosition.NextLine,
-            WithNamePosition = LinePosition.NextLine,
-            SubqueryOpenPosition = LinePosition.NextLine,
-            CasePosition = LinePosition.NextLine,
-            DerivedTableClosePosition = ClosePosition.Inner,
+            BreakListItems = BreakMode.IfLong,
             CommaPosition = TokenPosition.Leading,
+            BreakConditions = BreakMode.IfWritten,
             LogicalOperatorPosition = TokenPosition.Trailing,
+            BreakJoinConditions = BreakMode.IfLong,
             JoinOnPosition = TokenPosition.Trailing,
-            AlignColumnDefinitions = true,
-            AlignParenthesisContent = true,
             IndentJoins = true,
+            BreakSubqueries = BreakMode.IfLong,
+            SubqueryOpenPosition = LinePosition.NextLine,
+            DerivedTableClosePosition = ClosePosition.Inner,
+            WithNamePosition = LinePosition.NextLine,
             IndentWithNames = false,
             IndentWithQueries = false,
-            IndentDirectives = true,
-            AddConditionParentheses = ConditionParentheses.IfOr
+            BreakCase = BreakMode.IfMultiple,
+            CasePosition = LinePosition.NextLine,
+            BreakParentheses = BreakMode.IfWritten,
+            FunctionClosePosition = LinePosition.SameLine,
+            ParenthesisContentPosition = LinePosition.SameLine,
+            ParenthesisClosePosition = LinePosition.SameLine,
+            AlignParenthesisContent = true,
+            AddConditionParentheses = ConditionParentheses.IfOr,
+            MaxInsertLineLength = 100,
+            BreakInsertStatements = BreakMode.IfLong,
+            BreakInsertLists = BreakMode.Never,
+            InsertColumnsPosition = LinePosition.NextLine,
+            InsertValuesPosition = LinePosition.NextLine,
+            BreakInsertMultiRowColumns = BreakMode.IfWritten,
+            InsertMultiRowColumnsPosition = LinePosition.NextLine,
+            AlignColumnDefinitions = true,
+            BreakDirectives = BreakMode.IfWritten,
+            IndentDirectives = true
         };
         Assert.NotNull(result.Options);
         Assert.Equal(expected, result.Options with { ExtraKeywords = [], IgnoredKeywords = [] });
@@ -162,30 +166,32 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.DataTypeCase, "upper", "lower", "preserve")]
     [InlineData(ConfigurationKeys.IdentifierCase, "upper", "lower", "preserve")]
     [InlineData(ConfigurationKeys.BreakStatements, "always", "ifWritten", "ifLong")]
-    [InlineData(ConfigurationKeys.BreakListItems, "always", "ifWritten", "ifLong")]
-    [InlineData(ConfigurationKeys.BreakConditions, "always", "ifWritten", "ifLong")]
-    [InlineData(ConfigurationKeys.BreakJoinConditions, "always", "ifWritten", "ifMultiline", "ifLong")]
-    [InlineData(ConfigurationKeys.BreakSubqueries, "always", "ifWritten", "ifLong")]
-    [InlineData(ConfigurationKeys.BreakCase, "always", "ifWritten", "ifMultiple", "ifLong")]
-    [InlineData(ConfigurationKeys.BreakParentheses, "ifWritten", "ifLong")]
-    [InlineData(ConfigurationKeys.BreakInsertStatements, "ifWritten", "ifLong")]
-    [InlineData(ConfigurationKeys.BreakInsertLists, "always", "ifWritten", "ifLong", "never")]
-    [InlineData(ConfigurationKeys.BreakInsertMultiRowColumns, "always", "ifWritten", "ifLong", "never")]
-    [InlineData(ConfigurationKeys.BreakDirectives, "always", "ifWritten")]
     [InlineData(ConfigurationKeys.ClauseBodyPosition, "sameLine", "nextLine", "ifMultiline")]
     [InlineData(ConfigurationKeys.LimitValuePosition, "sameLine", "nextLine")]
+    [InlineData(ConfigurationKeys.BreakListItems, "always", "ifWritten", "ifLong")]
+    [InlineData(ConfigurationKeys.CommaPosition, "leading", "trailing")]
+    [InlineData(ConfigurationKeys.BreakConditions, "always", "ifWritten", "ifLong")]
+    [InlineData(ConfigurationKeys.LogicalOperatorPosition, "leading", "trailing")]
+    [InlineData(ConfigurationKeys.BreakJoinConditions, "always", "ifWritten", "ifMultiline", "ifLong")]
+    [InlineData(ConfigurationKeys.JoinOnPosition, "leading", "trailing")]
+    [InlineData(ConfigurationKeys.BreakSubqueries, "always", "ifWritten", "ifLong")]
+    [InlineData(ConfigurationKeys.SubqueryOpenPosition, "sameLine", "nextLine")]
+    [InlineData(ConfigurationKeys.DerivedTableClosePosition, "outer", "inner")]
+    [InlineData(ConfigurationKeys.WithNamePosition, "sameLine", "nextLine")]
+    [InlineData(ConfigurationKeys.BreakCase, "always", "ifWritten", "ifMultiple", "ifLong")]
+    [InlineData(ConfigurationKeys.CasePosition, "sameLine", "nextLine")]
+    [InlineData(ConfigurationKeys.BreakParentheses, "ifWritten", "ifLong")]
+    [InlineData(ConfigurationKeys.FunctionClosePosition, "sameLine", "nextLine")]
     [InlineData(ConfigurationKeys.ParenthesisContentPosition, "sameLine", "nextLine")]
     [InlineData(ConfigurationKeys.ParenthesisClosePosition, "sameLine", "nextLine")]
+    [InlineData(ConfigurationKeys.AddConditionParentheses, "never", "ifOr", "always")]
+    [InlineData(ConfigurationKeys.BreakInsertStatements, "ifWritten", "ifLong")]
+    [InlineData(ConfigurationKeys.BreakInsertLists, "always", "ifWritten", "ifLong", "never")]
     [InlineData(ConfigurationKeys.InsertColumnsPosition, "sameLine", "nextLine")]
     [InlineData(ConfigurationKeys.InsertValuesPosition, "sameLine", "nextLine")]
-    [InlineData(ConfigurationKeys.WithNamePosition, "sameLine", "nextLine")]
-    [InlineData(ConfigurationKeys.SubqueryOpenPosition, "sameLine", "nextLine")]
-    [InlineData(ConfigurationKeys.CasePosition, "sameLine", "nextLine")]
-    [InlineData(ConfigurationKeys.DerivedTableClosePosition, "outer", "inner")]
-    [InlineData(ConfigurationKeys.CommaPosition, "leading", "trailing")]
-    [InlineData(ConfigurationKeys.LogicalOperatorPosition, "leading", "trailing")]
-    [InlineData(ConfigurationKeys.JoinOnPosition, "leading", "trailing")]
-    [InlineData(ConfigurationKeys.AddConditionParentheses, "never", "ifOr", "always")]
+    [InlineData(ConfigurationKeys.BreakInsertMultiRowColumns, "always", "ifWritten", "ifLong", "never")]
+    [InlineData(ConfigurationKeys.InsertMultiRowColumnsPosition, "sameLine", "nextLine")]
+    [InlineData(ConfigurationKeys.BreakDirectives, "always", "ifWritten")]
     public void OnlyNamesOfKeyAreApplied(string key, params string[] names)
     {
         using var temp = new TempDirectory();
@@ -267,12 +273,17 @@ public sealed class OptionsResolverTests
         string[] expected =
         [
             "space", "4", "4", "null", "null", "null",
-            "1", "true", "80", "null",
+            "1", "true", "80",
             "upper", "preserve", "preserve", "preserve", "[]", "[]",
-            "ifWritten", "always", "always", "ifMultiline", "always", "always", "ifLong", "ifWritten", "ifLong", "ifLong", "always",
-            "ifMultiline", "sameLine", "nextLine", "nextLine", "sameLine", "sameLine", "sameLine", "sameLine", "sameLine",
-            "outer", "trailing", "leading", "leading",
-            "false", "false", "false", "true", "true", "false", "never", "[]"
+            "ifWritten", "ifMultiline", "sameLine", "always", "trailing", "always", "leading",
+            "ifMultiline", "leading", "false",
+            "always", "sameLine", "outer",
+            "sameLine", "true", "true",
+            "always", "sameLine",
+            "ifLong", "nextLine", "nextLine", "nextLine", "false", "never",
+            "null", "ifWritten", "ifLong", "sameLine", "sameLine", "ifLong", "sameLine",
+            "false",
+            "always", "false", "[]"
         ];
         Assert.Equal(expected, result.Values.Select(static x => x.Value));
     }

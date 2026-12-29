@@ -1,6 +1,6 @@
 {
   "options": {
-    "maxLineLength": 120,
+    "maxLineLength": 160,
     "maxInsertLineLength": 80,
     "clauseBodyPosition": "nextLine",
     "limitValuePosition": "nextLine",
@@ -12,6 +12,8 @@
     "breakInsertStatements": "ifLong",
     "breakInsertLists": "always",
     "breakInsertMultiRowColumns": "never",
+    "insertMultiRowColumnsPosition": "nextLine",
+    "functionClosePosition": "sameLine",
     "parenthesisContentPosition": "sameLine",
     "parenthesisClosePosition": "sameLine",
     "alignParenthesisContent": true,

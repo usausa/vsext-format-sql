@@ -27,6 +27,7 @@ public sealed class ScriptLayoutTests
         Assert.True(HasWordRoles(FormatterOptions.Default with { DataTypeCase = LetterCase.Upper }));
         Assert.True(HasWordRoles(FormatterOptions.Default with { IdentifierCase = LetterCase.Upper }));
         Assert.True(HasWordRoles(FormatterOptions.Default with { ExtraKeywords = ["a"] }));
+        Assert.True(HasWordRoles(FormatterOptions.Default with { FunctionClosePosition = LinePosition.SameLine }));
         Assert.True(HasWordRoles(FormatterOptions.Default with { IgnoredKeywords = ["a"] }));
 
         static bool HasWordRoles(FormatterOptions options) =>

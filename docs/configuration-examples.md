@@ -112,6 +112,7 @@ Breaks subqueries, `CASE` and parentheses where the input has line breaks, and k
   "breakParentheses": "ifWritten",
   "clauseBodyPosition": "nextLine",
   "limitValuePosition": "nextLine",
+  "functionClosePosition": "sameLine",
   "parenthesisContentPosition": "sameLine",
   "parenthesisClosePosition": "sameLine",
   "derivedTableClosePosition": "inner",
@@ -223,26 +224,6 @@ WHERE
 ORDER BY Name
 ```
 
-## maxInsertLineLength
-
-`"maxInsertLineLength": 50` sets the limit of the lines with the columns or the values of `INSERT`. The other lines use `maxLineLength`.
-
-```sql
-INSERT INTO Users (
-    Id,
-    Name,
-    Kind,
-    Status,
-    CreatedAt
-) VALUES (
-    1,
-    'A',
-    'A',
-    1,
-    '2026-01-01T00:00:00+09:00'
-)
-```
-
 ## keywordCase / functionCase / dataTypeCase / identifierCase
 
 Input:
@@ -309,6 +290,141 @@ WHERE Status = 1
 
 `"breakStatements": "ifLong"` puts statements that fit in `maxLineLength` on one line.
 
+## clauseBodyPosition
+
+`"clauseBodyPosition": "ifMultiline"` (default):
+
+```sql
+SELECT
+    Id,
+    Name
+FROM Users
+WHERE Status = 1
+```
+
+`"clauseBodyPosition": "nextLine"`:
+
+```sql
+SELECT
+    Id,
+    Name
+FROM
+    Users
+WHERE
+    Status = 1
+```
+
+`"clauseBodyPosition": "sameLine"`:
+
+```sql
+SELECT Id,
+    Name
+FROM Users
+WHERE Status = 1
+```
+
+## limitValuePosition
+
+`"limitValuePosition": "nextLine"`:
+
+```sql
+SELECT Id
+FROM Users
+ORDER BY Id
+LIMIT
+    10
+OFFSET
+    0
+```
+
+## breakListItems / breakConditions
+
+`"breakListItems": "ifLong"` and `"breakConditions": "ifLong"`:
+
+```sql
+SELECT Id, Name
+FROM Users
+WHERE Status = 1 AND Deleted = 0
+```
+
+## commaPosition / logicalOperatorPosition
+
+`"commaPosition": "leading"`:
+
+```sql
+SELECT
+    Id
+    , Name
+FROM Users
+```
+
+`"logicalOperatorPosition": "trailing"`:
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    Status = 1 AND
+    Deleted = 0
+```
+
+## breakJoinConditions / joinOnPosition
+
+`"breakJoinConditions": "ifMultiline"` (default):
+
+```sql
+SELECT u.Id
+FROM Users u
+INNER JOIN Members m ON m.UserId = u.Id
+LEFT JOIN Orders o
+    ON o.UserId = u.Id
+    AND o.Deleted = 0
+```
+
+`"breakJoinConditions": "always"`:
+
+```sql
+SELECT u.Id
+FROM Users u
+INNER JOIN Members m
+    ON m.UserId = u.Id
+LEFT JOIN Orders o
+    ON o.UserId = u.Id
+    AND o.Deleted = 0
+```
+
+`"breakJoinConditions": "always"` and `"joinOnPosition": "trailing"`:
+
+```sql
+SELECT u.Id
+FROM Users u
+INNER JOIN Members m ON
+    m.UserId = u.Id
+LEFT JOIN Orders o ON
+    o.UserId = u.Id
+    AND o.Deleted = 0
+```
+
+`"breakJoinConditions": "ifLong"`:
+
+```sql
+SELECT u.Id
+FROM Users u
+INNER JOIN Members m ON m.UserId = u.Id
+LEFT JOIN Orders o ON o.UserId = u.Id
+    AND o.Deleted = 0
+```
+
+## indentJoins
+
+`"indentJoins": true`:
+
+```sql
+SELECT u.Id
+FROM Users u
+    INNER JOIN Members m ON m.UserId = u.Id
+```
+
 ## breakSubqueries
 
 Input:
@@ -371,6 +487,111 @@ WHERE
         )
 ```
 
+## derivedTableClosePosition
+
+`"derivedTableClosePosition": "inner"`:
+
+```sql
+SELECT u.Id
+FROM Users u
+INNER JOIN (
+    SELECT UserId
+    FROM Orders
+    GROUP BY UserId
+    ) o ON o.UserId = u.Id
+```
+
+## withNamePosition / indentWithNames / indentWithQueries
+
+`"withNamePosition": "sameLine"` (default):
+
+```sql
+WITH a AS (
+    SELECT Id
+    FROM Users
+),
+b AS (
+    SELECT UserId
+    FROM Orders
+)
+SELECT a.Id
+FROM a
+INNER JOIN b ON b.UserId = a.Id
+```
+
+`"withNamePosition": "nextLine"`:
+
+```sql
+WITH
+    a AS (
+        SELECT Id
+        FROM Users
+    )
+SELECT Id
+FROM a
+```
+
+`"withNamePosition": "nextLine"` and `"indentWithNames": false`:
+
+```sql
+WITH
+a AS (
+    SELECT Id
+    FROM Users
+)
+SELECT Id
+FROM a
+```
+
+`"indentWithQueries": false`:
+
+```sql
+WITH a AS (
+SELECT Id
+FROM Users
+)
+SELECT Id
+FROM a
+```
+
+## breakCase / casePosition
+
+`"breakCase": "always"` (default):
+
+```sql
+UPDATE Users
+SET
+    Rank = CASE
+        WHEN Status = 1 THEN 10
+        ELSE 0
+    END
+```
+
+`"breakCase": "ifMultiple"`:
+
+```sql
+SELECT
+    CASE WHEN Status = 1 THEN 'A' ELSE 'B' END AS Kind,
+    CASE
+        WHEN Rank > 20 THEN 'A'
+        WHEN Rank > 10 THEN 'B'
+        ELSE 'C'
+    END AS Grade
+FROM Users
+```
+
+`"casePosition": "nextLine"`:
+
+```sql
+UPDATE Users
+SET
+    Rank =
+        CASE
+            WHEN Status = 1 THEN 10
+            ELSE 0
+        END
+```
+
 ## breakParentheses
 
 Input:
@@ -402,6 +623,35 @@ WHERE Kind IN (
     'B'
 )
 ```
+
+## functionClosePosition
+
+The results below are with `"breakParentheses": "ifWritten"`.
+
+`"functionClosePosition": "nextLine"` (default):
+
+```sql
+SELECT
+    Id,
+    COALESCE(
+        Name,
+        'A'
+    ) AS Name
+FROM Users
+```
+
+`"functionClosePosition": "sameLine"`:
+
+```sql
+SELECT
+    Id,
+    COALESCE(
+        Name,
+        'A') AS Name
+FROM Users
+```
+
+`)` is put on the next line when the last argument has a line comment or a directive line behind it.
 
 ## parenthesisContentPosition / parenthesisClosePosition / alignParenthesisContent
 
@@ -456,156 +706,58 @@ WHERE
          OR Kind = 'B')
 ```
 
-## breakCase / casePosition
+## addConditionParentheses
 
-`"breakCase": "always"` (default):
+Existing parentheses are kept. Conditions that start with `NOT` or `EXISTS`, and conditions without a comparison, are not changed.
 
-```sql
-UPDATE Users
-SET
-    Rank = CASE
-        WHEN Status = 1 THEN 10
-        ELSE 0
-    END
-```
-
-`"breakCase": "ifMultiple"`:
-
-```sql
-SELECT
-    CASE WHEN Status = 1 THEN 'A' ELSE 'B' END AS Kind,
-    CASE
-        WHEN Rank > 20 THEN 'A'
-        WHEN Rank > 10 THEN 'B'
-        ELSE 'C'
-    END AS Grade
-FROM Users
-```
-
-`"casePosition": "nextLine"`:
-
-```sql
-UPDATE Users
-SET
-    Rank =
-        CASE
-            WHEN Status = 1 THEN 10
-            ELSE 0
-        END
-```
-
-## clauseBodyPosition
-
-`"clauseBodyPosition": "ifMultiline"` (default):
-
-```sql
-SELECT
-    Id,
-    Name
-FROM Users
-WHERE Status = 1
-```
-
-`"clauseBodyPosition": "nextLine"`:
-
-```sql
-SELECT
-    Id,
-    Name
-FROM
-    Users
-WHERE
-    Status = 1
-```
-
-`"clauseBodyPosition": "sameLine"`:
-
-```sql
-SELECT Id,
-    Name
-FROM Users
-WHERE Status = 1
-```
-
-## breakListItems / breakConditions
-
-`"breakListItems": "ifLong"` and `"breakConditions": "ifLong"`:
-
-```sql
-SELECT Id, Name
-FROM Users
-WHERE Status = 1 AND Deleted = 0
-```
-
-## breakJoinConditions / joinOnPosition
-
-`"breakJoinConditions": "ifMultiline"` (default):
-
-```sql
-SELECT u.Id
-FROM Users u
-INNER JOIN Members m ON m.UserId = u.Id
-LEFT JOIN Orders o
-    ON o.UserId = u.Id
-    AND o.Deleted = 0
-```
-
-`"breakJoinConditions": "always"`:
-
-```sql
-SELECT u.Id
-FROM Users u
-INNER JOIN Members m
-    ON m.UserId = u.Id
-LEFT JOIN Orders o
-    ON o.UserId = u.Id
-    AND o.Deleted = 0
-```
-
-`"breakJoinConditions": "always"` and `"joinOnPosition": "trailing"`:
-
-```sql
-SELECT u.Id
-FROM Users u
-INNER JOIN Members m ON
-    m.UserId = u.Id
-LEFT JOIN Orders o ON
-    o.UserId = u.Id
-    AND o.Deleted = 0
-```
-
-`"breakJoinConditions": "ifLong"`:
-
-```sql
-SELECT u.Id
-FROM Users u
-INNER JOIN Members m ON m.UserId = u.Id
-LEFT JOIN Orders o ON o.UserId = u.Id
-    AND o.Deleted = 0
-```
-
-## indentJoins
-
-`"indentJoins": true`:
-
-```sql
-SELECT u.Id
-FROM Users u
-    INNER JOIN Members m ON m.UserId = u.Id
-```
-
-## limitValuePosition
-
-`"limitValuePosition": "nextLine"`:
+`"addConditionParentheses": "never"` (default):
 
 ```sql
 SELECT Id
 FROM Users
-ORDER BY Id
-LIMIT
-    10
-OFFSET
-    0
+WHERE
+    IsActive = 1
+    AND (Value1 > 0 OR Value2 > 0)
+```
+
+`"addConditionParentheses": "ifOr"`:
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    IsActive = 1
+    AND ((Value1 > 0) OR (Value2 > 0))
+```
+
+`"addConditionParentheses": "always"`:
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    (IsActive = 1)
+    AND ((Value1 > 0) OR (Value2 > 0))
+```
+
+## maxInsertLineLength
+
+`"maxInsertLineLength": 50` sets the limit of the lines with the columns or the values of `INSERT`. The other lines use `maxLineLength`.
+
+```sql
+INSERT INTO Users (
+    Id,
+    Name,
+    Kind,
+    Status,
+    CreatedAt
+) VALUES (
+    1,
+    'A',
+    'A',
+    1,
+    '2026-01-01T00:00:00+09:00'
+)
 ```
 
 ## breakInsertStatements
@@ -692,9 +844,9 @@ VALUES
     (1, 'A')
 ```
 
-## breakInsertMultiRowColumns
+## breakInsertMultiRowColumns / insertMultiRowColumnsPosition
 
-Two or more rows are put one on each line. `breakInsertMultiRowColumns` is for their columns.
+Two or more rows are put one on each line. These keys are for their columns.
 
 `"breakInsertMultiRowColumns": "never"`:
 
@@ -717,92 +869,14 @@ VALUES
     (2, 'B')
 ```
 
-## withNamePosition / indentWithNames / indentWithQueries
-
-`"withNamePosition": "sameLine"` (default):
+`"insertMultiRowColumnsPosition": "nextLine"`:
 
 ```sql
-WITH a AS (
-    SELECT Id
-    FROM Users
-),
-b AS (
-    SELECT UserId
-    FROM Orders
-)
-SELECT a.Id
-FROM a
-INNER JOIN b ON b.UserId = a.Id
-```
-
-`"withNamePosition": "nextLine"`:
-
-```sql
-WITH
-    a AS (
-        SELECT Id
-        FROM Users
-    )
-SELECT Id
-FROM a
-```
-
-`"withNamePosition": "nextLine"` and `"indentWithNames": false`:
-
-```sql
-WITH
-a AS (
-    SELECT Id
-    FROM Users
-)
-SELECT Id
-FROM a
-```
-
-`"indentWithQueries": false`:
-
-```sql
-WITH a AS (
-SELECT Id
-FROM Users
-)
-SELECT Id
-FROM a
-```
-
-## commaPosition / logicalOperatorPosition
-
-`"commaPosition": "leading"`:
-
-```sql
-SELECT
-    Id
-    , Name
-FROM Users
-```
-
-`"logicalOperatorPosition": "trailing"`:
-
-```sql
-SELECT Id
-FROM Users
-WHERE
-    Status = 1 AND
-    Deleted = 0
-```
-
-## derivedTableClosePosition
-
-`"derivedTableClosePosition": "inner"`:
-
-```sql
-SELECT u.Id
-FROM Users u
-INNER JOIN (
-    SELECT UserId
-    FROM Orders
-    GROUP BY UserId
-    ) o ON o.UserId = u.Id
+INSERT INTO Users
+    (Id, Name)
+VALUES
+    (1, 'A'),
+    (2, 'B')
 ```
 
 ## alignColumnDefinitions
@@ -853,38 +927,4 @@ WHERE
     AND Name = /*@ name */'A'
     /*% } */
 ORDER BY Id
-```
-
-## addConditionParentheses
-
-Existing parentheses are kept. Conditions that start with `NOT` or `EXISTS`, and conditions without a comparison, are not changed.
-
-`"addConditionParentheses": "never"` (default):
-
-```sql
-SELECT Id
-FROM Users
-WHERE
-    IsActive = 1
-    AND (Value1 > 0 OR Value2 > 0)
-```
-
-`"addConditionParentheses": "ifOr"`:
-
-```sql
-SELECT Id
-FROM Users
-WHERE
-    IsActive = 1
-    AND ((Value1 > 0) OR (Value2 > 0))
-```
-
-`"addConditionParentheses": "always"`:
-
-```sql
-SELECT Id
-FROM Users
-WHERE
-    (IsActive = 1)
-    AND ((Value1 > 0) OR (Value2 > 0))
 ```

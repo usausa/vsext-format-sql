@@ -3,8 +3,7 @@ INSERT INTO Users
 VALUES (1, 'A')
 ON CONFLICT (Id) DO NOTHING;
 INSERT INTO Users (Id, Name) VALUES (1, 'A');
-INSERT INTO Users
-    (Id, Name)
+INSERT INTO Users (Id, Name)
 VALUES
     (1, 'A'),
     (2, 'B');

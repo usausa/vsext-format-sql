@@ -191,6 +191,7 @@ internal ref struct WordRoleReader
                 break;
             case SqlTokenKind.OpenParenthesis:
                 next = nesting.GetNext(index);
+                roles[index] |= IsArgumentList(index) ? SqlTokenRoles.ArgumentList : SqlTokenRoles.None;
                 new WordRoleReader(this, index).Read(index + 1);
                 break;
         }
@@ -302,6 +303,16 @@ internal ref struct WordRoleReader
         return IsParenthesis(next)
             ? !IsNameList(next) && !(IsIndexColumn() && IsLength(next))
             : (name.Place == WordPlace.Value) && !IsIndexColumn() && SqlWords.IsFunction(GetText(index));
+    }
+
+    private readonly bool IsArgumentList(int open)
+    {
+        if ((name.Index == open) || (name.Place == WordPlace.Name) || (group == WordGroup.Names) || (open < typeEnd))
+        {
+            return false;
+        }
+
+        return !IsNameList(open) && !((group == WordGroup.IndexColumns) && IsLength(open));
     }
 
     private readonly bool IsNameList(int open) => (roles[open] & (SqlTokenRoles.ColumnList | SqlTokenRoles.HintList)) != SqlTokenRoles.None;

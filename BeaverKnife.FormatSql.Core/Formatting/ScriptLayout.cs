@@ -45,7 +45,7 @@ internal sealed class ScriptLayout
         groups = new GroupTraits[nesting.Tokens.Length];
         places = new BreakPlaces[nesting.Tokens.Length];
         queries = new SqlQueries(nesting);
-        keywordLists = WordCase.NeedsRoles(options) ? new KeywordLists(options.ExtraKeywords, options.IgnoredKeywords) : null;
+        keywordLists = WordCase.NeedsRoles(options) || (options.FunctionClosePosition == LinePosition.SameLine) ? new KeywordLists(options.ExtraKeywords, options.IgnoredKeywords) : null;
     }
 
     public ReadOnlySpan<TokenGap> Gaps => gaps;
@@ -125,11 +125,6 @@ internal sealed class ScriptLayout
 
         if ((statement.Kind is not (SqlStatementKind.Other or SqlStatementKind.ToolLine)) && !isBehindCopy && WriteLines(statement, out isLineStart))
         {
-            if (keywordLists is not null)
-            {
-                WordRoleReader.Read(nesting, queries, keywordLists, roles);
-            }
-
             return true;
         }
 
@@ -145,6 +140,11 @@ internal sealed class ScriptLayout
         var tokens = nesting.Tokens.Span;
         queries.Read(statement);
         TokenRoleReader.Read(nesting, queries, roles);
+        if (keywordLists is not null)
+        {
+            WordRoleReader.Read(nesting, queries, keywordLists, roles);
+        }
+
         var hasDirective = SqlTokens.HasDirective(tokens[statement.BodyStart..statement.End]);
         var isMultiLine = PlaceComments(statement, hasDirective);
         var layout = new StatementLayout(nesting, queries, options, roles, placements, groups, places, gaps);

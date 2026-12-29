@@ -219,6 +219,11 @@ internal readonly ref struct GroupReader
             return GroupTraits.Parenthesis | GetListTraits(open, close, position);
         }
 
+        if (roles[open].HasFlag(SqlTokenRoles.ArgumentList))
+        {
+            return GroupTraits.Parenthesis | GroupTraits.Function;
+        }
+
         return GroupTraits.Parenthesis | (IsCondition(open, close, position) ? GroupTraits.Condition : GroupTraits.None);
     }
 
@@ -317,7 +322,7 @@ internal readonly ref struct GroupReader
     }
 
     private GroupTraits GetListTraits(int open, int close, GroupPosition position) =>
-        SqlTokens.FindCode(tokens, open + 1) == close ? GroupTraits.None : position.RowTraits;
+        SqlTokens.FindCode(tokens, open + 1) == close ? position.RowTraits & GroupTraits.MultiRowColumns : position.RowTraits;
 
     private bool IsRowOrColumns(int open, GroupPosition position) => position.Clause.Kind switch
     {
@@ -343,7 +348,7 @@ internal readonly ref struct GroupReader
             return BreakMode.Never;
         }
 
-        if (traits.HasFlag(GroupTraits.MultiRowColumns))
+        if (traits.HasFlag(GroupTraits.InsertList | GroupTraits.MultiRowColumns))
         {
             return options.BreakInsertMultiRowColumns;
         }

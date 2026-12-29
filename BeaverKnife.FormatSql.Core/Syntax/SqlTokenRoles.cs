@@ -18,5 +18,6 @@ public enum SqlTokenRoles
     Function = 2048,
     DataType = 4096,
     Identifier = 8192,
-    HintList = 16384
+    HintList = 16384,
+    ArgumentList = 32768
 }

@@ -24,8 +24,6 @@ public sealed record FormatterOptions
 
     public int? MaxLineLength { get; init; } = 80;
 
-    public int? MaxInsertLineLength { get; init; }
-
     public LetterCase KeywordCase { get; init; } = LetterCase.Upper;
 
     public LetterCase FunctionCase { get; init; } = LetterCase.Preserve;
@@ -40,63 +38,69 @@ public sealed record FormatterOptions
 
     public BreakMode BreakStatements { get; init; } = BreakMode.IfWritten;
 
-    public BreakMode BreakListItems { get; init; } = BreakMode.Always;
-
-    public BreakMode BreakConditions { get; init; } = BreakMode.Always;
-
-    public BreakMode BreakJoinConditions { get; init; } = BreakMode.IfMultiline;
-
-    public BreakMode BreakSubqueries { get; init; } = BreakMode.Always;
-
-    public BreakMode BreakCase { get; init; } = BreakMode.Always;
-
-    public BreakMode BreakParentheses { get; init; } = BreakMode.IfLong;
-
-    public BreakMode BreakInsertStatements { get; init; } = BreakMode.IfWritten;
-
-    public BreakMode BreakInsertLists { get; init; } = BreakMode.IfLong;
-
-    public BreakMode BreakInsertMultiRowColumns { get; init; } = BreakMode.IfLong;
-
-    public BreakMode BreakDirectives { get; init; } = BreakMode.Always;
-
     public BodyPosition ClauseBodyPosition { get; init; } = BodyPosition.IfMultiline;
 
     public LinePosition LimitValuePosition { get; init; } = LinePosition.SameLine;
 
-    public LinePosition ParenthesisContentPosition { get; init; } = LinePosition.NextLine;
-
-    public LinePosition ParenthesisClosePosition { get; init; } = LinePosition.NextLine;
-
-    public LinePosition InsertColumnsPosition { get; init; } = LinePosition.SameLine;
-
-    public LinePosition InsertValuesPosition { get; init; } = LinePosition.SameLine;
-
-    public LinePosition WithNamePosition { get; init; } = LinePosition.SameLine;
-
-    public LinePosition SubqueryOpenPosition { get; init; } = LinePosition.SameLine;
-
-    public LinePosition CasePosition { get; init; } = LinePosition.SameLine;
-
-    public ClosePosition DerivedTableClosePosition { get; init; } = ClosePosition.Outer;
+    public BreakMode BreakListItems { get; init; } = BreakMode.Always;
 
     public TokenPosition CommaPosition { get; init; } = TokenPosition.Trailing;
 
+    public BreakMode BreakConditions { get; init; } = BreakMode.Always;
+
     public TokenPosition LogicalOperatorPosition { get; init; } = TokenPosition.Leading;
+
+    public BreakMode BreakJoinConditions { get; init; } = BreakMode.IfMultiline;
 
     public TokenPosition JoinOnPosition { get; init; } = TokenPosition.Leading;
 
-    public bool AlignColumnDefinitions { get; init; }
-
-    public bool AlignParenthesisContent { get; init; }
-
     public bool IndentJoins { get; init; }
+
+    public BreakMode BreakSubqueries { get; init; } = BreakMode.Always;
+
+    public LinePosition SubqueryOpenPosition { get; init; } = LinePosition.SameLine;
+
+    public ClosePosition DerivedTableClosePosition { get; init; } = ClosePosition.Outer;
+
+    public LinePosition WithNamePosition { get; init; } = LinePosition.SameLine;
 
     public bool IndentWithNames { get; init; } = true;
 
     public bool IndentWithQueries { get; init; } = true;
 
-    public bool IndentDirectives { get; init; }
+    public BreakMode BreakCase { get; init; } = BreakMode.Always;
+
+    public LinePosition CasePosition { get; init; } = LinePosition.SameLine;
+
+    public BreakMode BreakParentheses { get; init; } = BreakMode.IfLong;
+
+    public LinePosition FunctionClosePosition { get; init; } = LinePosition.NextLine;
+
+    public LinePosition ParenthesisContentPosition { get; init; } = LinePosition.NextLine;
+
+    public LinePosition ParenthesisClosePosition { get; init; } = LinePosition.NextLine;
+
+    public bool AlignParenthesisContent { get; init; }
 
     public ConditionParentheses AddConditionParentheses { get; init; } = ConditionParentheses.Never;
+
+    public int? MaxInsertLineLength { get; init; }
+
+    public BreakMode BreakInsertStatements { get; init; } = BreakMode.IfWritten;
+
+    public BreakMode BreakInsertLists { get; init; } = BreakMode.IfLong;
+
+    public LinePosition InsertColumnsPosition { get; init; } = LinePosition.SameLine;
+
+    public LinePosition InsertValuesPosition { get; init; } = LinePosition.SameLine;
+
+    public BreakMode BreakInsertMultiRowColumns { get; init; } = BreakMode.IfLong;
+
+    public LinePosition InsertMultiRowColumnsPosition { get; init; } = LinePosition.SameLine;
+
+    public bool AlignColumnDefinitions { get; init; }
+
+    public BreakMode BreakDirectives { get; init; } = BreakMode.Always;
+
+    public bool IndentDirectives { get; init; }
 }
