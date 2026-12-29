@@ -70,15 +70,16 @@ public sealed class SqlFormatterTests
     }
 
     [Theory]
-    [InlineData(0, 4, 1, 80)]
-    [InlineData(101, 4, 1, 80)]
-    [InlineData(4, 0, 1, 80)]
-    [InlineData(4, 101, 1, 80)]
-    [InlineData(4, 4, -1, 80)]
-    [InlineData(4, 4, 1, 0)]
-    public void InvalidOptionsAreRejected(int indentSize, int tabWidth, int maxBlankLines, int maxLineLength)
+    [InlineData(0, 4, 1, 80, 80)]
+    [InlineData(101, 4, 1, 80, 80)]
+    [InlineData(4, 0, 1, 80, 80)]
+    [InlineData(4, 101, 1, 80, 80)]
+    [InlineData(4, 4, -1, 80, 80)]
+    [InlineData(4, 4, 1, 0, 80)]
+    [InlineData(4, 4, 1, 80, 0)]
+    public void InvalidOptionsAreRejected(int indentSize, int tabWidth, int maxBlankLines, int maxLineLength, int maxInsertLineLength)
     {
-        var options = FormatterOptions.Default with { IndentSize = indentSize, TabWidth = tabWidth, MaxBlankLines = maxBlankLines, MaxLineLength = maxLineLength };
+        var options = FormatterOptions.Default with { IndentSize = indentSize, TabWidth = tabWidth, MaxBlankLines = maxBlankLines, MaxLineLength = maxLineLength, MaxInsertLineLength = maxInsertLineLength };
 
         Assert.Throws<ArgumentOutOfRangeException>(() => SqlFormatter.Format("SELECT 1;", options, CancellationToken.None));
     }

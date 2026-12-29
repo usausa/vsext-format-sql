@@ -24,6 +24,8 @@ public static class ConfigurationKeys
 
     public const string MaxLineLength = "maxLineLength";
 
+    public const string MaxInsertLineLength = "maxInsertLineLength";
+
     public const string KeywordCase = "keywordCase";
 
     public const string FunctionCase = "functionCase";
@@ -109,6 +111,7 @@ public static class ConfigurationKeys
         MaxBlankLines,
         IndentComments,
         MaxLineLength,
+        MaxInsertLineLength,
         KeywordCase,
         FunctionCase,
         DataTypeCase,

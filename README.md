@@ -172,6 +172,7 @@ Comments and trailing commas are allowed.
   "maxBlankLines": 1,
   "indentComments": true,
   "maxLineLength": 80,
+  "maxInsertLineLength": null,
   "keywordCase": "upper",
   "functionCase": "preserve",
   "dataTypeCase": "preserve",
@@ -222,7 +223,8 @@ Comments and trailing commas are allowed.
 | `insertFinalNewline` | `null` | `true`: end the file with one line break, `false`: remove whitespace at the end of the file (`null` keeps the end of the file) |
 | `maxBlankLines` | `1` | Maximum number of consecutive blank lines (`null` for unlimited) |
 | `indentComments` | `true` | Move the other lines of multi-line comments by the same width as the start of the comment |
-| `maxLineLength` | `80` | Break lines that exceed this length at clauses, list items, conditions and parentheses (`null` for unlimited) |
+| `maxLineLength` | `80` | Default limit of the line length. Break lines that exceed it at clauses, list items, conditions and parentheses (`null` for unlimited) |
+| `maxInsertLineLength` | `null` | Limit of the lines with the columns or the values of `INSERT`, used in place of `maxLineLength` (`null` for the same limit) |
 | `keywordCase` | `upper` | Case of keywords: `upper`, `lower` or `preserve` |
 | `functionCase` | `preserve` | Case of functions, such as `COUNT(...)` and `CURRENT_TIMESTAMP` |
 | `dataTypeCase` | `preserve` | Case of data types in `CAST`, `CONVERT`, `::` and `CREATE TABLE` |
@@ -236,7 +238,7 @@ Comments and trailing commas are allowed.
 | `breakSubqueries` | `always` | `always`, `ifWritten` or `ifLong`. Break subqueries and the queries of `WITH` into lines |
 | `breakCase` | `always` | `always`, `ifWritten`, `ifMultiple` or `ifLong`. Break `CASE` into lines. `ifMultiple`: `CASE` with two or more `WHEN` |
 | `breakParentheses` | `ifLong` | `ifWritten` or `ifLong`. Break other parentheses, such as arguments, `IN` lists and conditions, into lines |
-| `breakInsertStatements` | `ifWritten` | `ifWritten` or `ifLong`. `ifWritten`: keep `INSERT ... VALUES` written on one line, even when it exceeds `maxLineLength`. Applies when `breakStatements` is `ifWritten` |
+| `breakInsertStatements` | `ifWritten` | `ifWritten`, `ifVertical` or `ifLong`. `ifWritten`: keep `INSERT ... VALUES` written on one line, even when it exceeds `maxLineLength`. `ifVertical`: break it only when `breakInsertLists` puts each column and value on its own line. Applies when `breakStatements` is `ifWritten` |
 | `breakInsertLists` | `ifLong` | `always`, `ifWritten`, `ifLong` or `never`. Put each column and value of `INSERT` on its own line. The values stay on one line when there are two or more rows |
 | `breakDirectives` | `always` | `always` or `ifWritten`. Put each 2-way SQL directive on its own line |
 | `clauseBodyPosition` | `ifMultiline` | Position of the bodies of clauses, such as `SELECT`, `FROM` and `WHERE`: `sameLine`, `nextLine` or `ifMultiline`. `ifMultiline`: put bodies with line breaks outside parentheses on the next line |

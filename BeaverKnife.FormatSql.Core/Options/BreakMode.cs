@@ -6,6 +6,7 @@ public enum BreakMode
     IfWritten,
     IfMultiple,
     IfMultiline,
+    IfVertical,
     IfLong,
     Never
 }

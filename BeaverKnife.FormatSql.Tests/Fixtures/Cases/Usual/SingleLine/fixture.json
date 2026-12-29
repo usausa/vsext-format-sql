@@ -1,6 +1,7 @@
 {
   "options": {
     "maxLineLength": 120,
+    "maxInsertLineLength": 80,
     "clauseBodyPosition": "nextLine",
     "limitValuePosition": "nextLine",
     "breakJoinConditions": "always",
@@ -8,6 +9,7 @@
     "breakSubqueries": "ifWritten",
     "breakCase": "ifWritten",
     "breakParentheses": "ifWritten",
+    "breakInsertStatements": "ifVertical",
     "parenthesisContentPosition": "sameLine",
     "parenthesisClosePosition": "sameLine",
     "alignParenthesisContent": true,

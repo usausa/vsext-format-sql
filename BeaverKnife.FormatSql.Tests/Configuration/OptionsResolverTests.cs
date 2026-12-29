@@ -40,6 +40,7 @@ public sealed class OptionsResolverTests
               "maxBlankLines": 2,
               "indentComments": false,
               "maxLineLength": 120,
+              "maxInsertLineLength": 100,
               "keywordCase": "lower",
               "functionCase": "upper",
               "dataTypeCase": "lower",
@@ -94,6 +95,7 @@ public sealed class OptionsResolverTests
             MaxBlankLines = 2,
             IndentComments = false,
             MaxLineLength = 120,
+            MaxInsertLineLength = 100,
             KeywordCase = LetterCase.Lower,
             FunctionCase = LetterCase.Upper,
             DataTypeCase = LetterCase.Lower,
@@ -164,7 +166,7 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.BreakSubqueries, "always", "ifWritten", "ifLong")]
     [InlineData(ConfigurationKeys.BreakCase, "always", "ifWritten", "ifMultiple", "ifLong")]
     [InlineData(ConfigurationKeys.BreakParentheses, "ifWritten", "ifLong")]
-    [InlineData(ConfigurationKeys.BreakInsertStatements, "ifWritten", "ifLong")]
+    [InlineData(ConfigurationKeys.BreakInsertStatements, "ifWritten", "ifVertical", "ifLong")]
     [InlineData(ConfigurationKeys.BreakInsertLists, "always", "ifWritten", "ifLong", "never")]
     [InlineData(ConfigurationKeys.BreakDirectives, "always", "ifWritten")]
     [InlineData(ConfigurationKeys.ClauseBodyPosition, "sameLine", "nextLine", "ifMultiline")]
@@ -220,6 +222,9 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.MaxLineLength, "1", 1)]
     [InlineData(ConfigurationKeys.MaxLineLength, "2147483647", Int32.MaxValue)]
     [InlineData(ConfigurationKeys.MaxLineLength, "null", null)]
+    [InlineData(ConfigurationKeys.MaxInsertLineLength, "1", 1)]
+    [InlineData(ConfigurationKeys.MaxInsertLineLength, "2147483647", Int32.MaxValue)]
+    [InlineData(ConfigurationKeys.MaxInsertLineLength, "null", null)]
     public void NullableNumbersAreApplied(string key, string value, int? expected)
     {
         using var temp = new TempDirectory();
@@ -259,7 +264,7 @@ public sealed class OptionsResolverTests
         string[] expected =
         [
             "space", "4", "4", "null", "null", "null",
-            "1", "true", "80",
+            "1", "true", "80", "null",
             "upper", "preserve", "preserve", "preserve", "[]", "[]",
             "ifWritten", "always", "always", "ifMultiline", "always", "always", "ifLong", "ifWritten", "ifLong", "always",
             "ifMultiline", "sameLine", "nextLine", "nextLine", "sameLine", "sameLine", "sameLine", "sameLine", "sameLine",
@@ -349,6 +354,10 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.MaxLineLength, "1.5")]
     [InlineData(ConfigurationKeys.MaxLineLength, "\"80\"")]
     [InlineData(ConfigurationKeys.MaxLineLength, "2147483648")]
+    [InlineData(ConfigurationKeys.MaxInsertLineLength, "0")]
+    [InlineData(ConfigurationKeys.MaxInsertLineLength, "1.5")]
+    [InlineData(ConfigurationKeys.MaxInsertLineLength, "\"80\"")]
+    [InlineData(ConfigurationKeys.MaxInsertLineLength, "2147483648")]
     [InlineData(ConfigurationKeys.KeywordCase, "\"Upper\"")]
     [InlineData(ConfigurationKeys.KeywordCase, "null")]
     [InlineData(ConfigurationKeys.FunctionCase, "\"capitalize\"")]

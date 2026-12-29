@@ -72,28 +72,45 @@ internal ref partial struct StatementLayout
 
     private void EndLine(int end)
     {
-        if ((lineStart is { } start) && lineLength.IsExceeded(start, end, lineIndent))
+        if (lineStart is { } start)
         {
-            SplitLine(start, end);
+            var limit = lineLength.GetLimit((options.MaxInsertLineLength is not null) && HasInsertList(start, end));
+            if (lineLength.IsExceeded(start, end, lineIndent, limit))
+            {
+                SplitLine(start, end, limit);
+            }
         }
 
         lineStart = null;
         place = default;
     }
 
-    private void SplitLine(int start, int end)
+    private readonly bool HasInsertList(int start, int end)
+    {
+        for (var i = start; i < end; i = nesting.GetNext(i))
+        {
+            if (groups[i].HasFlag(GroupTraits.InsertList) && (nesting.GetNext(i) <= end))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void SplitLine(int start, int end, int? limit)
     {
         if (place.Kind == BreakPlaces.None)
         {
-            SplitGroups(start, end);
+            SplitGroups(start, end, limit);
         }
-        else if ((place.Start <= start) || !lineLength.IsExceeded(start, place.FrontEnd, lineIndent) || !SplitGroups(start, place.Start))
+        else if ((place.Start <= start) || !lineLength.IsExceeded(start, place.FrontEnd, lineIndent, limit) || !SplitGroups(start, place.Start, limit))
         {
             Split(place.Kind, place.Index);
         }
     }
 
-    private bool SplitGroups(int start, int end)
+    private bool SplitGroups(int start, int end, int? limit)
     {
         var hasSplit = false;
         for (var i = start; i < end;)
@@ -114,7 +131,7 @@ internal ref partial struct StatementLayout
             SplitGroup(i);
             hasSplit = true;
             var close = nesting.GetPartner(i)!.Value;
-            if (!lineLength.IsExceeded(nodes.FindStart(close), end, lineIndent))
+            if (!lineLength.IsExceeded(nodes.FindStart(close), end, lineIndent, limit))
             {
                 break;
             }

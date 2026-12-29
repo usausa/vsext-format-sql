@@ -23,9 +23,11 @@ internal readonly ref struct LineLength
         this.spacing = spacing;
     }
 
-    public bool IsExceeded(int start, int end, int indent)
+    public int? GetLimit(bool isInsert) => isInsert ? options.MaxInsertLineLength ?? options.MaxLineLength : options.MaxLineLength;
+
+    public bool IsExceeded(int start, int end, int indent, int? limit)
     {
-        if (options.MaxLineLength is not { } maxLength)
+        if (limit is not { } maxLength)
         {
             return false;
         }

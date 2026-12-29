@@ -314,6 +314,77 @@ public sealed class InsertLayoutTests
     }
 
     [Theory]
+    [InlineData(80, 34, "INSERT INTO t (aaaaaaaa, bbbbbbbb)\nVALUES (1, 2)", "INSERT INTO t (aaaaaaaa, bbbbbbbb)\nVALUES (1, 2)")]
+    [InlineData(80, 33, "INSERT INTO t (aaaaaaaa, bbbbbbbb)\nVALUES (1, 2)", "INSERT INTO t (\n    aaaaaaaa,\n    bbbbbbbb\n) VALUES (\n    1,\n    2\n)")]
+    [InlineData(30, null, "INSERT INTO t (aaaaaaaa, bbbbbbbb)\nVALUES (1, 2)", "INSERT INTO t (\n    aaaaaaaa,\n    bbbbbbbb\n) VALUES (\n    1,\n    2\n)")]
+    [InlineData(null, 33, "INSERT INTO t (aaaaaaaa, bbbbbbbb)\nVALUES (1, 2)", "INSERT INTO t (\n    aaaaaaaa,\n    bbbbbbbb\n) VALUES (\n    1,\n    2\n)")]
+    [InlineData(30, 40, "INSERT INTO t (aaaaaaaa, bbbbbbbb)\nVALUES (1, 2)", "INSERT INTO t (aaaaaaaa, bbbbbbbb)\nVALUES (1, 2)")]
+    [InlineData(80, 48, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
+    [InlineData(80, 47, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (aaaaaaaa, bbbbbbbb)\nVALUES (1, 2)")]
+    [InlineData(80, 33, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (\n    aaaaaaaa,\n    bbbbbbbb\n) VALUES (\n    1,\n    2\n)")]
+    [InlineData(40, 60, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
+    [InlineData(80, 20, "INSERT INTO t (a)\nVALUES (1), (2222222222, 3333333333)", "INSERT INTO t (a)\nVALUES\n    (1),\n    (2222222222, 3333333333)")]
+    [InlineData(80, 20, "INSERT INTO t (aaaaaaaa)\nSELECT aaaaaaaa, bbbbbbbb FROM u", "INSERT INTO t (\n    aaaaaaaa\n)\nSELECT\n    aaaaaaaa,\n    bbbbbbbb\nFROM u")]
+    [InlineData(80, 20, "INSERT INTO t (a) SELECT aaaaaaaa FROM u", "INSERT INTO t (a) SELECT aaaaaaaa FROM u")]
+    [InlineData(80, 20, "INSERT INTO t (a)\nVALUES (1)\nON CONFLICT (a) DO UPDATE SET b = COALESCE(c, dddddddd)", "INSERT INTO t (a)\nVALUES (1)\nON CONFLICT (a) DO UPDATE SET b = COALESCE(c, dddddddd)")]
+    [InlineData(80, 20, "INSERT INTO t (a)\nVALUES (COALESCE(bbbbbbbb, cccccccc))", "INSERT INTO t (\n    a\n) VALUES (\n    COALESCE(bbbbbbbb, cccccccc)\n)")]
+    [InlineData(80, 20, "MERGE INTO t\nUSING u ON aaaaaaaa = bbbbbbbb\nWHEN NOT MATCHED THEN\nINSERT (a)\nVALUES (1111, 2222)", "MERGE INTO t\nUSING u ON aaaaaaaa = bbbbbbbb\nWHEN NOT MATCHED THEN\n    INSERT (\n        a\n    ) VALUES (\n        1111,\n        2222\n    )")]
+    [InlineData(80, 20, "SELECT COALESCE(aaaaaaaa, bbbbbbbb) FROM t", "SELECT COALESCE(aaaaaaaa, bbbbbbbb) FROM t")]
+    public void InsertLinesHaveOwnLimit(int? maxLineLength, int? maxInsertLineLength, string source, string expected)
+    {
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertStatements = BreakMode.IfLong, MaxLineLength = maxLineLength, MaxInsertLineLength = maxInsertLineLength }));
+    }
+
+    [Theory]
+    [InlineData(34, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
+    [InlineData(33, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (\n    aaaaaaaa,\n    bbbbbbbb\n) VALUES (\n    1,\n    2\n)")]
+    [InlineData(34, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2);", "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2);")]
+    [InlineData(31, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (a, b) VALUES (1111111111, 2222222222)", "INSERT INTO t (a, b) VALUES (1111111111, 2222222222)")]
+    [InlineData(31, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (a, b) VALUES (1111111111, 2222222222);", "INSERT INTO t (\n    a,\n    b\n) VALUES (\n    1111111111,\n    2222222222\n);")]
+    [InlineData(30, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (a, b) VALUES (1111111111, 2222222222)", "INSERT INTO t (\n    a,\n    b\n) VALUES (\n    1111111111,\n    2222222222\n)")]
+    [InlineData(24, BreakMode.IfLong, LinePosition.NextLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
+    [InlineData(23, BreakMode.IfLong, LinePosition.NextLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t\n    (\n        aaaaaaaa,\n        bbbbbbbb\n    )\nVALUES\n    (\n        1,\n        2\n    )")]
+    [InlineData(28, BreakMode.IfLong, LinePosition.NextLine, "INSERT INTO t (a, b) VALUES (1111111111, 2222222222)", "INSERT INTO t (a, b) VALUES (1111111111, 2222222222)")]
+    [InlineData(27, BreakMode.IfLong, LinePosition.NextLine, "INSERT INTO t (a, b) VALUES (1111111111, 2222222222)", "INSERT INTO t\n    (\n        a,\n        b\n    )\nVALUES\n    (\n        1111111111,\n        2222222222\n    )")]
+    [InlineData(47, BreakMode.Always, LinePosition.SameLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (\n    aaaaaaaa,\n    bbbbbbbb\n) VALUES (\n    1,\n    2\n)")]
+    [InlineData(48, BreakMode.Always, LinePosition.SameLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
+    [InlineData(20, BreakMode.Never, LinePosition.SameLine, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
+    [InlineData(20, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (a) VALUES (1), (2222222222, 3333333333)", "INSERT INTO t (a) VALUES (1), (2222222222, 3333333333)")]
+    [InlineData(20, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (aaaaaaaa) VALUES (1), (2)", "INSERT INTO t (\n    aaaaaaaa\n)\nVALUES\n    (1),\n    (2)")]
+    [InlineData(20, BreakMode.IfLong, LinePosition.SameLine, "INSERT INTO t (a) VALUES (1) RETURNING aaaaaaaa, bbbbbbbb", "INSERT INTO t (a) VALUES (1) RETURNING aaaaaaaa, bbbbbbbb")]
+    [InlineData(24, BreakMode.IfLong, LinePosition.SameLine, "MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (aaaaaaaa, b) VALUES (1, 2)", "MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (aaaaaaaa, b) VALUES (1, 2)")]
+    [InlineData(23, BreakMode.IfLong, LinePosition.SameLine, "MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (aaaaaaaa, b) VALUES (1, 2)", "MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (\n        aaaaaaaa,\n        b\n    ) VALUES (\n        1,\n        2\n    )")]
+    [InlineData(37, BreakMode.Always, LinePosition.SameLine, "MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (aaaaaaaa, b) VALUES (1, 2)", "MERGE INTO t\nUSING u ON a = b\nWHEN NOT MATCHED THEN\n    INSERT (\n        aaaaaaaa,\n        b\n    ) VALUES (\n        1,\n        2\n    )")]
+    public void SingleLineInsertsAreVerticalOrKept(int maxInsertLineLength, BreakMode lists, LinePosition position, string source, string expected)
+    {
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakInsertStatements = BreakMode.IfVertical, BreakInsertLists = lists, InsertColumnsPosition = position, InsertValuesPosition = position, MaxInsertLineLength = maxInsertLineLength }));
+    }
+
+    [Theory]
+    [InlineData(24, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
+    [InlineData(23, "INSERT INTO t\n    (\n        aaaaaaaa,\n        bbbbbbbb\n    )\nVALUES (\n    1,\n    2\n)")]
+    public void SingleLineInsertsAreMeasuredByOwnPositions(int maxInsertLineLength, string expected)
+    {
+        Assert.Equal(expected, FormattingSource.Format("INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", FormatterOptions.Default with { BreakInsertStatements = BreakMode.IfVertical, InsertColumnsPosition = LinePosition.NextLine, MaxInsertLineLength = maxInsertLineLength }));
+    }
+
+    [Theory]
+    [InlineData(28, "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)")]
+    [InlineData(27, "INSERT INTO t\n\t(\n\t\taaaaaaaa,\n\t\tbbbbbbbb\n\t)\nVALUES (\n\t1,\n\t2\n)")]
+    public void SingleLineInsertsAreMeasuredWithTabWidth(int maxInsertLineLength, string expected)
+    {
+        Assert.Equal(expected, FormattingSource.Format("INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)", FormatterOptions.Default with { BreakInsertStatements = BreakMode.IfVertical, InsertColumnsPosition = LinePosition.NextLine, MaxInsertLineLength = maxInsertLineLength, IndentStyle = IndentStyle.Tab, TabWidth = 8 }));
+    }
+
+    [Fact]
+    public void ShortInsertLimitKeepsSingleLines()
+    {
+        const string source = "INSERT INTO t (aaaaaaaa, bbbbbbbb) VALUES (1, 2)";
+
+        Assert.Equal(source, FormattingSource.Format(source, FormatterOptions.Default with { MaxInsertLineLength = 20 }));
+    }
+
+    [Theory]
     [InlineData("INSERT", "INSERT")]
     [InlineData("INSERT\nINTO", "INSERT INTO")]
     [InlineData("INSERT INTO\nt", "INSERT INTO t")]

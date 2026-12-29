@@ -24,6 +24,8 @@ public sealed record FormatterOptions
 
     public int? MaxLineLength { get; init; } = 80;
 
+    public int? MaxInsertLineLength { get; init; }
+
     public LetterCase KeywordCase { get; init; } = LetterCase.Upper;
 
     public LetterCase FunctionCase { get; init; } = LetterCase.Preserve;

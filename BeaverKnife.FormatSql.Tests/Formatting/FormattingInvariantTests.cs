@@ -47,6 +47,10 @@ public sealed class FormattingInvariantTests
         ["usualTab"] = static x => SetUsual(x) with { IndentStyle = IndentStyle.Tab, TabWidth = 8, LogicalOperatorPosition = TokenPosition.Trailing },
         ["contentSameLine"] = static x => x with { MaxLineLength = 40, ParenthesisContentPosition = LinePosition.SameLine },
         ["closeSameLine"] = static x => x with { MaxLineLength = 40, ParenthesisClosePosition = LinePosition.SameLine },
+        ["insertsShort"] = static x => x with { MaxInsertLineLength = 24, BreakInsertStatements = BreakMode.IfLong },
+        ["insertsVertical"] = static x => x with { MaxInsertLineLength = 24, BreakInsertStatements = BreakMode.IfVertical },
+        ["insertsVerticalBelow"] = static x => SetLayout(x, BreakMode.IfWritten) with { MaxLineLength = 40, BreakInsertStatements = BreakMode.IfVertical, InsertColumnsPosition = LinePosition.NextLine, InsertValuesPosition = LinePosition.NextLine },
+        ["insertsLong"] = static x => SetLayout(x, BreakMode.IfWritten) with { MaxLineLength = 24, MaxInsertLineLength = 60, BreakInsertStatements = BreakMode.IfLong },
         ["insertsNever"] = static x => x with { MaxLineLength = 40, BreakInsertStatements = BreakMode.IfLong, BreakInsertLists = BreakMode.Never },
         ["parenthesesIfOr"] = static x => SetUsual(x) with { AddConditionParentheses = ConditionParentheses.IfOr },
         ["parentheses"] = static x => x with { MaxLineLength = 40, AddConditionParentheses = ConditionParentheses.Always }
@@ -241,10 +245,12 @@ public sealed class FormattingInvariantTests
     private static FormatterOptions SetUsual(FormatterOptions options) => options with
     {
         MaxLineLength = 120,
+        MaxInsertLineLength = 80,
         BreakJoinConditions = BreakMode.Always,
         BreakSubqueries = BreakMode.IfWritten,
         BreakCase = BreakMode.IfWritten,
         BreakParentheses = BreakMode.IfWritten,
+        BreakInsertStatements = BreakMode.IfVertical,
         ClauseBodyPosition = BodyPosition.NextLine,
         LimitValuePosition = LinePosition.NextLine,
         ParenthesisContentPosition = LinePosition.SameLine,

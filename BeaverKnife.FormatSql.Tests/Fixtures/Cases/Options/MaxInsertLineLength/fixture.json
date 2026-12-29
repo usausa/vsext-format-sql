@@ -1,0 +1,6 @@
+{
+  "options": {
+    "maxLineLength": 100,
+    "maxInsertLineLength": 60
+  }
+}

@@ -136,6 +136,11 @@ public static class SqlFormatter
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxLineLength, nameof(options));
         }
 
+        if (options.MaxInsertLineLength is { } maxInsertLineLength)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInsertLineLength, nameof(options));
+        }
+
         if (options is
             { BreakStatements: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfLong) } or
             { BreakListItems: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfLong) } or
@@ -144,7 +149,7 @@ public static class SqlFormatter
             { BreakSubqueries: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfLong) } or
             { BreakCase: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfMultiple or BreakMode.IfLong) } or
             { BreakParentheses: not (BreakMode.IfWritten or BreakMode.IfLong) } or
-            { BreakInsertStatements: not (BreakMode.IfWritten or BreakMode.IfLong) } or
+            { BreakInsertStatements: not (BreakMode.IfWritten or BreakMode.IfVertical or BreakMode.IfLong) } or
             { BreakInsertLists: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfLong or BreakMode.Never) } or
             { BreakDirectives: not (BreakMode.Always or BreakMode.IfWritten) })
         {

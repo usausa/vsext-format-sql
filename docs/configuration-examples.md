@@ -223,6 +223,26 @@ WHERE
 ORDER BY Name
 ```
 
+## maxInsertLineLength
+
+`"maxInsertLineLength": 50` sets the limit of the lines with the columns or the values of `INSERT`. The other lines use `maxLineLength`.
+
+```sql
+INSERT INTO Users (
+    Id,
+    Name,
+    Kind,
+    Status,
+    CreatedAt
+) VALUES (
+    1,
+    'A',
+    'A',
+    1,
+    '2026-01-01T00:00:00+09:00'
+)
+```
+
 ## keywordCase / functionCase / dataTypeCase / identifierCase
 
 Input:
@@ -596,6 +616,24 @@ OFFSET
 INSERT INTO Users (Id, Name) VALUES (1, 'A')
 ```
 
+`"breakInsertStatements": "ifVertical"` and `"maxLineLength": 40` keep the line when the columns and the values fit on two lines:
+
+```sql
+INSERT INTO Users (Id, Name) VALUES (1, 'A')
+```
+
+`"breakInsertStatements": "ifVertical"` and `"maxLineLength": 25`:
+
+```sql
+INSERT INTO Users (
+    Id,
+    Name
+) VALUES (
+    1,
+    'A'
+)
+```
+
 `"breakInsertStatements": "ifLong"` and `"maxLineLength": 40`:
 
 ```sql
@@ -617,7 +655,7 @@ INSERT INTO Users (
 
 ## breakInsertLists / insertColumnsPosition / insertValuesPosition
 
-`"breakInsertLists": "ifLong"` (default) breaks the columns and the values together when one of the lines exceeds `maxLineLength`. `never` keeps long lines.
+`"breakInsertLists": "ifLong"` (default) breaks the columns and the values together when one of the lines exceeds `maxLineLength` or `maxInsertLineLength`. `never` keeps long lines.
 
 `"breakInsertLists": "ifLong"` (default):
 

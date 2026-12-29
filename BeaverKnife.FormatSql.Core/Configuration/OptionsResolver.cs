@@ -87,6 +87,7 @@ public static class OptionsResolver
     private static readonly (string Name, BreakMode Value)[] InsertStatementModes =
     [
         ("ifWritten", BreakMode.IfWritten),
+        ("ifVertical", BreakMode.IfVertical),
         ("ifLong", BreakMode.IfLong)
     ];
 
@@ -138,6 +139,7 @@ public static class OptionsResolver
         [ConfigurationKeys.MaxBlankLines] = [JsonTokenType.Number, JsonTokenType.Null],
         [ConfigurationKeys.IndentComments] = [JsonTokenType.True, JsonTokenType.False],
         [ConfigurationKeys.MaxLineLength] = [JsonTokenType.Number, JsonTokenType.Null],
+        [ConfigurationKeys.MaxInsertLineLength] = [JsonTokenType.Number, JsonTokenType.Null],
         [ConfigurationKeys.KeywordCase] = [JsonTokenType.String],
         [ConfigurationKeys.FunctionCase] = [JsonTokenType.String],
         [ConfigurationKeys.DataTypeCase] = [JsonTokenType.String],
@@ -215,6 +217,7 @@ public static class OptionsResolver
             (ConfigurationKeys.MaxBlankLines, FormatNumber(options.MaxBlankLines)),
             (ConfigurationKeys.IndentComments, GetName(Booleans, options.IndentComments)),
             (ConfigurationKeys.MaxLineLength, FormatNumber(options.MaxLineLength)),
+            (ConfigurationKeys.MaxInsertLineLength, FormatNumber(options.MaxInsertLineLength)),
             (ConfigurationKeys.KeywordCase, GetName(LetterCases, options.KeywordCase)),
             (ConfigurationKeys.FunctionCase, GetName(LetterCases, options.FunctionCase)),
             (ConfigurationKeys.DataTypeCase, GetName(LetterCases, options.DataTypeCase)),
@@ -363,6 +366,7 @@ public static class OptionsResolver
             MaxBlankLines = ParseNullableNumber(values[ConfigurationKeys.MaxBlankLines], 0, diagnostics),
             IndentComments = ParseName(values[ConfigurationKeys.IndentComments], Booleans, defaults.IndentComments, diagnostics),
             MaxLineLength = ParseNullableNumber(values[ConfigurationKeys.MaxLineLength], 1, diagnostics),
+            MaxInsertLineLength = ParseNullableNumber(values[ConfigurationKeys.MaxInsertLineLength], 1, diagnostics),
             KeywordCase = ParseName(values[ConfigurationKeys.KeywordCase], LetterCases, defaults.KeywordCase, diagnostics),
             FunctionCase = ParseName(values[ConfigurationKeys.FunctionCase], LetterCases, defaults.FunctionCase, diagnostics),
             DataTypeCase = ParseName(values[ConfigurationKeys.DataTypeCase], LetterCases, defaults.DataTypeCase, diagnostics),
