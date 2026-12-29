@@ -253,8 +253,8 @@ Comments and trailing commas are allowed.
 | `casePosition` | `sameLine` | Position of `CASE` after a keyword or operator |
 | `breakParentheses` | `ifLong` | `ifWritten` or `ifLong`. Break other parentheses, such as arguments, `IN` lists and conditions, into lines |
 | `functionClosePosition` | `nextLine` | Position of `)` of function arguments that are broken into lines |
-| `parenthesisContentPosition` | `nextLine` | Position of the content of conditions in parentheses and `(CASE ... END)` that are broken into lines |
-| `parenthesisClosePosition` | `nextLine` | Position of `)` of the same parentheses |
+| `parenthesisContentPosition` | `nextLine` | Position of the content of conditions in parentheses and `(CASE ... END)` that are broken into lines. `ifMultiple` is `nextLine` for conditions joined by `AND` / `OR` and `sameLine` for the others |
+| `parenthesisClosePosition` | `nextLine` | Position of `)` of the same parentheses. `ifWritten` keeps the line break before `)` |
 | `alignParenthesisContent` | `false` | Align the lines of conditions in parentheses with the text after `(`, when `parenthesisContentPosition` is `sameLine` |
 | `addConditionParentheses` | `never` | Add parentheses to each condition joined by `AND` and `OR`: `never`, `ifOr` (only where the conditions are joined by `OR`) or `always`. Existing parentheses are kept |
 | `maxInsertLineLength` | `null` | Limit of the lines with the columns or the values of `INSERT`, used in place of `maxLineLength` (`null` for the same limit) |

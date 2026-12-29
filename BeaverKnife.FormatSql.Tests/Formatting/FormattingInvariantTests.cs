@@ -45,8 +45,12 @@ public sealed class FormattingInvariantTests
         ["usual"] = SetUsual,
         ["shortUsual"] = static x => SetUsual(x) with { MaxLineLength = 32, BreakInsertStatements = BreakMode.IfLong },
         ["usualTab"] = static x => SetUsual(x) with { IndentStyle = IndentStyle.Tab, TabWidth = 8, LogicalOperatorPosition = TokenPosition.Trailing },
-        ["contentSameLine"] = static x => x with { MaxLineLength = 40, ParenthesisContentPosition = LinePosition.SameLine },
-        ["closeSameLine"] = static x => x with { MaxLineLength = 40, ParenthesisClosePosition = LinePosition.SameLine },
+        ["usualAligned"] = static x => SetUsual(x) with { MaxLineLength = 32, ParenthesisContentPosition = ContentPosition.SameLine, ParenthesisClosePosition = EndPosition.SameLine, AlignParenthesisContent = true },
+        ["contentIfMultiple"] = static x => x with { MaxLineLength = 40, ParenthesisContentPosition = ContentPosition.IfMultiple },
+        ["closeIfWritten"] = static x => x with { MaxLineLength = 40, ParenthesisClosePosition = EndPosition.IfWritten },
+        ["closeIfWrittenAligned"] = static x => SetUsual(x) with { ParenthesisContentPosition = ContentPosition.SameLine, AlignParenthesisContent = true },
+        ["contentSameLine"] = static x => x with { MaxLineLength = 40, ParenthesisContentPosition = ContentPosition.SameLine },
+        ["closeSameLine"] = static x => x with { MaxLineLength = 40, ParenthesisClosePosition = EndPosition.SameLine },
         ["functionSameLine"] = static x => x with { MaxLineLength = 24, FunctionClosePosition = LinePosition.SameLine },
         ["insertsShort"] = static x => x with { MaxInsertLineLength = 24, BreakInsertStatements = BreakMode.IfLong },
         ["insertsMultiRowAlways"] = static x => x with { MaxInsertLineLength = 24, BreakInsertStatements = BreakMode.IfLong, BreakInsertLists = BreakMode.IfLong, BreakInsertMultiRowColumns = BreakMode.Always },
@@ -262,12 +266,11 @@ public sealed class FormattingInvariantTests
         LimitValuePosition = LinePosition.NextLine,
         InsertMultiRowColumnsPosition = LinePosition.NextLine,
         FunctionClosePosition = LinePosition.SameLine,
-        ParenthesisContentPosition = LinePosition.SameLine,
-        ParenthesisClosePosition = LinePosition.SameLine,
+        ParenthesisContentPosition = ContentPosition.IfMultiple,
+        ParenthesisClosePosition = EndPosition.IfWritten,
         DerivedTableClosePosition = ClosePosition.Inner,
         JoinOnPosition = TokenPosition.Trailing,
-        AlignColumnDefinitions = true,
-        AlignParenthesisContent = true
+        AlignColumnDefinitions = true
     };
 
     private static SqlNesting Read(string source)

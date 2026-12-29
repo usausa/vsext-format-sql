@@ -160,7 +160,7 @@ internal readonly ref struct GroupReader
 
     private bool IsHanging(int open, int end)
     {
-        if ((options.ParenthesisContentPosition == LinePosition.NextLine) && (options.ParenthesisClosePosition == LinePosition.NextLine))
+        if ((options.ParenthesisContentPosition == ContentPosition.NextLine) && (options.ParenthesisClosePosition == EndPosition.NextLine))
         {
             return false;
         }
@@ -185,7 +185,7 @@ internal readonly ref struct GroupReader
     private GroupTraits ReadHanging(int open, GroupTraits traits, GroupContent content, bool hasBreak)
     {
         var breaks = rules.ReadContent(open);
-        var isBelow = options.ParenthesisContentPosition == LinePosition.NextLine;
+        var isBelow = rules.IsContentBelow(breaks);
         var isWritten = places[open].HasFlag(BreakPlaces.Parenthesis) || (hasBreak && (options.BreakParentheses == BreakMode.IfWritten));
         traits |= GroupTraits.Hanging;
         traits |= content.IsMultiLine || (isWritten && (isBelow || breaks.IsMultiLine)) ? GroupTraits.MultiLine : GroupTraits.None;

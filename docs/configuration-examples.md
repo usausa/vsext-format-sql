@@ -706,6 +706,27 @@ WHERE
          OR Kind = 'B')
 ```
 
+`"parenthesisContentPosition": "ifMultiple"` and `"parenthesisClosePosition": "ifWritten"`:
+
+`ifMultiple` puts conditions joined by `AND` / `OR` on the next line. `ifWritten` keeps the line break before `)`.
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    (
+        Kind = 'A'
+        OR Kind = 'B'
+    )
+    AND (
+        Rank > 10
+        OR Price > 100)
+    AND (Id IN (
+        1,
+        2
+    ))
+```
+
 ## addConditionParentheses
 
 Existing parentheses are kept. Conditions that start with `NOT` or `EXISTS`, and conditions without a comparison, are not changed.

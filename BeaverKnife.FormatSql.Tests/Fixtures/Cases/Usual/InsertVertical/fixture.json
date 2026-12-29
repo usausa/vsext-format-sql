@@ -14,9 +14,8 @@
     "breakInsertMultiRowColumns": "never",
     "insertMultiRowColumnsPosition": "nextLine",
     "functionClosePosition": "sameLine",
-    "parenthesisContentPosition": "sameLine",
-    "parenthesisClosePosition": "sameLine",
-    "alignParenthesisContent": true,
+    "parenthesisContentPosition": "ifMultiple",
+    "parenthesisClosePosition": "ifWritten",
     "derivedTableClosePosition": "inner",
     "alignColumnDefinitions": true
   }

@@ -76,9 +76,9 @@ public sealed record FormatterOptions
 
     public LinePosition FunctionClosePosition { get; init; } = LinePosition.NextLine;
 
-    public LinePosition ParenthesisContentPosition { get; init; } = LinePosition.NextLine;
+    public ContentPosition ParenthesisContentPosition { get; init; } = ContentPosition.NextLine;
 
-    public LinePosition ParenthesisClosePosition { get; init; } = LinePosition.NextLine;
+    public EndPosition ParenthesisClosePosition { get; init; } = EndPosition.NextLine;
 
     public bool AlignParenthesisContent { get; init; }
 

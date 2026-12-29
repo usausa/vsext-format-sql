@@ -109,6 +109,20 @@ public static class OptionsResolver
         ("nextLine", LinePosition.NextLine)
     ];
 
+    private static readonly (string Name, ContentPosition Value)[] ContentPositions =
+    [
+        ("sameLine", ContentPosition.SameLine),
+        ("nextLine", ContentPosition.NextLine),
+        ("ifMultiple", ContentPosition.IfMultiple)
+    ];
+
+    private static readonly (string Name, EndPosition Value)[] EndPositions =
+    [
+        ("sameLine", EndPosition.SameLine),
+        ("nextLine", EndPosition.NextLine),
+        ("ifWritten", EndPosition.IfWritten)
+    ];
+
     private static readonly (string Name, TokenPosition Value)[] TokenPositions =
     [
         ("leading", TokenPosition.Leading),
@@ -245,8 +259,8 @@ public static class OptionsResolver
             (ConfigurationKeys.CasePosition, GetName(LinePositions, options.CasePosition)),
             (ConfigurationKeys.BreakParentheses, GetName(ParenthesisModes, options.BreakParentheses)),
             (ConfigurationKeys.FunctionClosePosition, GetName(LinePositions, options.FunctionClosePosition)),
-            (ConfigurationKeys.ParenthesisContentPosition, GetName(LinePositions, options.ParenthesisContentPosition)),
-            (ConfigurationKeys.ParenthesisClosePosition, GetName(LinePositions, options.ParenthesisClosePosition)),
+            (ConfigurationKeys.ParenthesisContentPosition, GetName(ContentPositions, options.ParenthesisContentPosition)),
+            (ConfigurationKeys.ParenthesisClosePosition, GetName(EndPositions, options.ParenthesisClosePosition)),
             (ConfigurationKeys.AlignParenthesisContent, GetName(Booleans, options.AlignParenthesisContent)),
             (ConfigurationKeys.AddConditionParentheses, GetName(ParenthesesModes, options.AddConditionParentheses)),
             (ConfigurationKeys.MaxInsertLineLength, FormatNumber(options.MaxInsertLineLength)),
@@ -397,8 +411,8 @@ public static class OptionsResolver
             CasePosition = ParseName(values[ConfigurationKeys.CasePosition], LinePositions, defaults.CasePosition, diagnostics),
             BreakParentheses = ParseName(values[ConfigurationKeys.BreakParentheses], ParenthesisModes, defaults.BreakParentheses, diagnostics),
             FunctionClosePosition = ParseName(values[ConfigurationKeys.FunctionClosePosition], LinePositions, defaults.FunctionClosePosition, diagnostics),
-            ParenthesisContentPosition = ParseName(values[ConfigurationKeys.ParenthesisContentPosition], LinePositions, defaults.ParenthesisContentPosition, diagnostics),
-            ParenthesisClosePosition = ParseName(values[ConfigurationKeys.ParenthesisClosePosition], LinePositions, defaults.ParenthesisClosePosition, diagnostics),
+            ParenthesisContentPosition = ParseName(values[ConfigurationKeys.ParenthesisContentPosition], ContentPositions, defaults.ParenthesisContentPosition, diagnostics),
+            ParenthesisClosePosition = ParseName(values[ConfigurationKeys.ParenthesisClosePosition], EndPositions, defaults.ParenthesisClosePosition, diagnostics),
             AlignParenthesisContent = ParseName(values[ConfigurationKeys.AlignParenthesisContent], Booleans, defaults.AlignParenthesisContent, diagnostics),
             AddConditionParentheses = ParseName(values[ConfigurationKeys.AddConditionParentheses], ParenthesesModes, defaults.AddConditionParentheses, diagnostics),
             MaxInsertLineLength = ParseNullableNumber(values[ConfigurationKeys.MaxInsertLineLength], 1, diagnostics),

@@ -147,7 +147,7 @@ internal ref partial struct StatementLayout
     {
         var traits = groups[open];
         groups[open] = traits | GroupTraits.MultiLine | (traits.HasFlag(GroupTraits.BelowWhenMultiLine) ? GroupTraits.Below : GroupTraits.None);
-        if (traits.HasFlag(GroupTraits.Hanging) && (options.ParenthesisContentPosition == LinePosition.SameLine))
+        if (traits.HasFlag(GroupTraits.Hanging) && (options.ParenthesisContentPosition == ContentPosition.SameLine))
         {
             SplitHanging(open);
             return;

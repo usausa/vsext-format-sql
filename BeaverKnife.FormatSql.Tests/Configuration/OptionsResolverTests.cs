@@ -122,8 +122,8 @@ public sealed class OptionsResolverTests
             CasePosition = LinePosition.NextLine,
             BreakParentheses = BreakMode.IfWritten,
             FunctionClosePosition = LinePosition.SameLine,
-            ParenthesisContentPosition = LinePosition.SameLine,
-            ParenthesisClosePosition = LinePosition.SameLine,
+            ParenthesisContentPosition = ContentPosition.SameLine,
+            ParenthesisClosePosition = EndPosition.SameLine,
             AlignParenthesisContent = true,
             AddConditionParentheses = ConditionParentheses.IfOr,
             MaxInsertLineLength = 100,
@@ -182,8 +182,8 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.CasePosition, "sameLine", "nextLine")]
     [InlineData(ConfigurationKeys.BreakParentheses, "ifWritten", "ifLong")]
     [InlineData(ConfigurationKeys.FunctionClosePosition, "sameLine", "nextLine")]
-    [InlineData(ConfigurationKeys.ParenthesisContentPosition, "sameLine", "nextLine")]
-    [InlineData(ConfigurationKeys.ParenthesisClosePosition, "sameLine", "nextLine")]
+    [InlineData(ConfigurationKeys.ParenthesisContentPosition, "sameLine", "nextLine", "ifMultiple")]
+    [InlineData(ConfigurationKeys.ParenthesisClosePosition, "sameLine", "nextLine", "ifWritten")]
     [InlineData(ConfigurationKeys.AddConditionParentheses, "never", "ifOr", "always")]
     [InlineData(ConfigurationKeys.BreakInsertStatements, "ifWritten", "ifLong")]
     [InlineData(ConfigurationKeys.BreakInsertLists, "always", "ifWritten", "ifLong", "never")]

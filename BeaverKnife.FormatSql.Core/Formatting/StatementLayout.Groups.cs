@@ -38,12 +38,18 @@ internal ref partial struct StatementLayout
         var end = nodes.FindStart(nesting.GetPartner(open)!.Value);
         var breaks = rules.ReadContent(open);
         var body = WriteLead(nodes.FindContent(open), end, indent);
-        IsLineStart |= (options.ParenthesisContentPosition == LinePosition.NextLine) || IsOwnLine(nodes.Read(body));
+        IsLineStart |= rules.IsContentBelow(breaks) || IsOwnLine(nodes.Read(body));
+        var canKeepClose = IsLineStart || breaks.HasSeparator;
         var contentIndent = IsLineStart ? indent + indentWidth : GetHangingIndent(open, breaks.HasSeparator);
         groupIndent = contentIndent;
         var conditionPlace = GetPlace(BreakPlaces.Condition, body, breaks);
         WriteCondition(body, end, contentIndent, breaks.IsSplit, false, conditionPlace, conditionPlace);
-        IsLineStart |= options.ParenthesisClosePosition == LinePosition.NextLine;
+        IsLineStart |= options.ParenthesisClosePosition switch
+        {
+            EndPosition.NextLine => true,
+            EndPosition.IfWritten => canKeepClose && nodes.HasLineBreak(end, nesting.GetPartner(open)!.Value + 1),
+            _ => false
+        };
         WriteStart(end, indent);
         groupIndent = indent;
     }
