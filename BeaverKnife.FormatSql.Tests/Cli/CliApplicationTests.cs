@@ -394,10 +394,52 @@ public sealed class CliApplicationTests
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
 
-        var result = await CliRunner.RunAsync(temp.Path, null, cancellation.Token, "format", "--write");
+        var result = await CliRunner.RunAsync(temp.Path, [], cancellation.Token, "format", "--write");
 
         Assert.Equal(130, result.ExitCode);
         Assert.Equal(Encoding.UTF8.GetBytes(Source), await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task CancellationStopsWaitingForStandardInput()
+    {
+        using var temp = new TempDirectory();
+        using var cancellation = new CancellationTokenSource();
+        var started = new TaskCompletionSource();
+        var closed = new TaskCompletionSource();
+        var task = CliRunner.RunAsync(
+            temp.Path,
+            () =>
+            {
+                started.SetResult();
+                closed.Task.Wait(CancellationToken.None);
+                return [];
+            },
+            cancellation.Token,
+            "check",
+            "-",
+            "--stdin-filename",
+            "Query.sql");
+        await started.Task.WaitAsync(TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+        await cancellation.CancelAsync();
+        var completed = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)).ConfigureAwait(true);
+        closed.SetResult();
+
+        Assert.Same(task, completed);
+        Assert.Equal(130, (await task.ConfigureAwait(true)).ExitCode);
+    }
+
+    [Fact]
+    public async Task UnexpectedExceptionIsInternalError()
+    {
+        using var temp = new TempDirectory();
+
+        var result = await CliRunner.RunAsync(temp.Path, static () => throw new InvalidOperationException("Failed to read."), TestContext.Current.CancellationToken, "check", "-", "--stdin-filename", "Query.sql");
+
+        Assert.Equal(2, result.ExitCode);
+        Assert.Empty(result.Output);
+        Assert.StartsWith("error SQLFORMAT900: System.InvalidOperationException: Failed to read.", result.Error, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -425,8 +467,45 @@ public sealed class CliApplicationTests
 
         var result = await CliRunner.RunAsync(temp.Path, "check", "Generated/Query.sql");
 
-        Assert.Equal(2, result.ExitCode);
+        Assert.Equal(0, result.ExitCode);
         Assert.Contains("warning SQLFORMAT401: The file is excluded by .format-sql.json.", result.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("No target files.", result.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ExcludedExplicitFileIsReportedWithExcludeOption()
+    {
+        using var temp = new TempDirectory();
+        temp.Write("Query.sql", Source);
+
+        var result = await CliRunner.RunAsync(temp.Path, "check", "Query.sql", "--exclude", "*.sql");
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Contains("warning SQLFORMAT401: The file is excluded by --exclude.", result.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ExcludedStandardInputIsReported()
+    {
+        using var temp = new TempDirectory();
+        temp.Write(ConfigurationKeys.FileName, """{ "exclude": [ "Generated" ] }""");
+
+        var result = await CliRunner.RunAsync(temp.Path, Encoding.UTF8.GetBytes(Source), TestContext.Current.CancellationToken, "check", "-", "--stdin-filename", "Generated/Query.sql");
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Contains("warning SQLFORMAT401: The file is excluded by .format-sql.json.", result.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ExcludedFileDoesNotHideMissingPath()
+    {
+        using var temp = new TempDirectory();
+        temp.Write(ConfigurationKeys.FileName, """{ "exclude": [ "Generated" ] }""");
+        temp.Write("Generated/Query.sql", Source);
+
+        var result = await CliRunner.RunAsync(temp.Path, "check", "Generated/Query.sql", "Missing.sql");
+
+        Assert.Equal(2, result.ExitCode);
     }
 
     [Fact]
