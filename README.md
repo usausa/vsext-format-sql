@@ -137,7 +137,7 @@ format-sql config show src/Query.sql
 | `--dry-run` | Report changes without writing files |
 | `--stdout` | Write the formatted text to stdout. Requires `-` as the path |
 | `--format <format>` | Report format: `text`, `json`, `diff` or `sarif`. `diff` is only available with `format --dry-run`, and `sarif` (SARIF 2.1.0) with `check` |
-| `--exclude <pattern>` | Glob pattern of paths to exclude |
+| `--exclude <pattern>` | Glob pattern of paths to exclude, relative to the current folder. `.git`, `bin` and `obj` in a folder are always skipped |
 | `--stdin-filename <path>` | Path used for configuration when reading from stdin (`-`) |
 
 `--stdout` writes the whole text in the input encoding (`encoding` when set) and writes diagnostics to stderr. Nothing is written to stdout on errors. An excluded file is written as is.
