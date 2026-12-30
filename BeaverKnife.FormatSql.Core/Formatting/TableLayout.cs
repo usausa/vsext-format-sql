@@ -3,7 +3,7 @@ namespace BeaverKnife.FormatSql.Core.Formatting;
 using BeaverKnife.FormatSql.Core.Options;
 using BeaverKnife.FormatSql.Core.Syntax;
 
-internal ref struct TableLayout
+internal readonly ref struct TableLayout
 {
     private const int ColumnCount = 4;
 
@@ -93,7 +93,7 @@ internal ref struct TableLayout
         _ => 1
     };
 
-    private readonly int? Measure(int start, int end)
+    private int? Measure(int start, int end)
     {
         var width = 0;
         for (var i = start; i < end; i++)
@@ -111,7 +111,7 @@ internal ref struct TableLayout
         return width;
     }
 
-    private readonly void Write()
+    private void Write()
     {
         Span<int> columns = stackalloc int[ColumnCount];
         CreateColumns(columns);
@@ -129,7 +129,7 @@ internal ref struct TableLayout
         }
     }
 
-    private readonly void CreateColumns(Span<int> columns)
+    private void CreateColumns(Span<int> columns)
     {
         Span<int> widths = stackalloc int[ColumnCount];
         widths.Fill(-1);

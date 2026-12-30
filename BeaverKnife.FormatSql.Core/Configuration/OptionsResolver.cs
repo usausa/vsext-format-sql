@@ -308,7 +308,7 @@ public static class OptionsResolver
         _ => OptionValueKind.Text
     };
 
-    private static void Apply(IReadOnlyList<ConfigurationEntry> entries, string? group, string path, Dictionary<string, ResolvedValue> values, List<GlobPattern> exclude, List<Diagnostic> diagnostics)
+    private static void Apply(IEnumerable<ConfigurationEntry> entries, string? group, string path, Dictionary<string, ResolvedValue> values, List<GlobPattern> exclude, List<Diagnostic> diagnostics)
     {
         var keys = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in entries)
