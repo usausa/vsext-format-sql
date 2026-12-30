@@ -249,7 +249,7 @@ public sealed class StatementLayoutTests
         var options = FormatterOptions.Default with { MaxLineLength = null };
 
         Assert.NotEqual(source, Format(source, options));
-        Assert.NotEqual(source, Format(source, options with { SubqueryOpenPosition = LinePosition.NextLine, CasePosition = LinePosition.NextLine, JoinOnPosition = TokenPosition.Trailing }));
+        Assert.NotEqual(source, Format(source, options with { SubqueryOpenPosition = LinePosition.NextLine, CaseExpressionPosition = LinePosition.NextLine, JoinOnPosition = TokenPosition.Trailing }));
     }
 
     private static string Format(string source, FormatterOptions options) => FormattingSource.Format(source, options);

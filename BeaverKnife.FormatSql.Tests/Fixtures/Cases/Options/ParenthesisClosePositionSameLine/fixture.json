@@ -1,6 +1,0 @@
-{
-  "options": {
-    "breakParentheses": "ifWritten",
-    "parenthesisClosePosition": "sameLine"
-  }
-}

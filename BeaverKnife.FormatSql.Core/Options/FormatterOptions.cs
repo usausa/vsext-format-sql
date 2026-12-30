@@ -20,9 +20,9 @@ public sealed record FormatterOptions
 
     public int? MaxBlankLines { get; init; } = 1;
 
-    public bool IndentComments { get; init; } = true;
-
     public int? MaxLineLength { get; init; } = 80;
+
+    public bool IndentComments { get; init; } = true;
 
     public LetterCase KeywordCase { get; init; } = LetterCase.Upper;
 
@@ -50,6 +50,22 @@ public sealed record FormatterOptions
 
     public TokenPosition LogicalOperatorPosition { get; init; } = TokenPosition.Leading;
 
+    public ConditionParentheses AddConditionParentheses { get; init; } = ConditionParentheses.Never;
+
+    public BreakMode BreakParentheses { get; init; } = BreakMode.IfLong;
+
+    public EndPosition FunctionArgumentsClosePosition { get; init; } = EndPosition.NextLine;
+
+    public ContentPosition ConditionParenthesisContentPosition { get; init; } = ContentPosition.NextLine;
+
+    public EndPosition ConditionParenthesisClosePosition { get; init; } = EndPosition.NextLine;
+
+    public bool AlignConditionParenthesisContent { get; init; }
+
+    public BreakMode BreakCaseExpressions { get; init; } = BreakMode.Always;
+
+    public LinePosition CaseExpressionPosition { get; init; } = LinePosition.SameLine;
+
     public BreakMode BreakJoinConditions { get; init; } = BreakMode.IfMultiline;
 
     public TokenPosition JoinOnPosition { get; init; } = TokenPosition.Leading;
@@ -62,27 +78,11 @@ public sealed record FormatterOptions
 
     public ClosePosition DerivedTableClosePosition { get; init; } = ClosePosition.Outer;
 
-    public LinePosition WithNamePosition { get; init; } = LinePosition.SameLine;
+    public LinePosition CteNamePosition { get; init; } = LinePosition.SameLine;
 
-    public bool IndentWithNames { get; init; } = true;
+    public bool IndentCteNames { get; init; } = true;
 
-    public bool IndentWithQueries { get; init; } = true;
-
-    public BreakMode BreakCase { get; init; } = BreakMode.Always;
-
-    public LinePosition CasePosition { get; init; } = LinePosition.SameLine;
-
-    public BreakMode BreakParentheses { get; init; } = BreakMode.IfLong;
-
-    public LinePosition FunctionClosePosition { get; init; } = LinePosition.NextLine;
-
-    public ContentPosition ParenthesisContentPosition { get; init; } = ContentPosition.NextLine;
-
-    public EndPosition ParenthesisClosePosition { get; init; } = EndPosition.NextLine;
-
-    public bool AlignParenthesisContent { get; init; }
-
-    public ConditionParentheses AddConditionParentheses { get; init; } = ConditionParentheses.Never;
+    public bool IndentCteQueries { get; init; } = true;
 
     public int? MaxInsertLineLength { get; init; }
 

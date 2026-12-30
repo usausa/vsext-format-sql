@@ -4,5 +4,5 @@ public enum ContentPosition
 {
     SameLine,
     NextLine,
-    IfMultiple
+    IfWritten
 }

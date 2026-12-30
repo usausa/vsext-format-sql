@@ -1,0 +1,8 @@
+{
+  "options": {
+    "breakParentheses": "ifWritten",
+    "conditionParenthesisContentPosition": "sameLine",
+    "conditionParenthesisClosePosition": "sameLine",
+    "alignConditionParenthesisContent": true
+  }
+}

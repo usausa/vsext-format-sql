@@ -6,7 +6,7 @@
 ## What is this?
 
 SQL formatter for Visual Studio 2026 and the command line, with support for 2-way SQL.  
-It changes only whitespace, line breaks and the case of keywords. The case of functions, data types and names, line endings, encoding and the end of the file are changed only by the settings. Aliases, `AS` and `;` are not added. Parentheses are added only by `addConditionParentheses`.
+It changes only whitespace, line breaks and the case of keywords. The case of functions, data types and names, line endings, encoding and the end of the file are changed only by the settings. Aliases, `AS` and `;` are not added. Parentheses are added only by `conditions.addParentheses`.
 
 ### 2-way SQL
 
@@ -163,6 +163,7 @@ Comments and trailing commas are allowed.
 ```json
 {
   "$schema": "https://raw.githubusercontent.com/usausa/vsext-format-sql/main/schemas/format-sql.schema.json",
+  "exclude": [ "Generated", "**/*.g.sql" ],
   "indentStyle": "space",
   "indentSize": 4,
   "tabWidth": 4,
@@ -170,54 +171,80 @@ Comments and trailing commas are allowed.
   "encoding": "utf-8-bom",
   "insertFinalNewline": true,
   "maxBlankLines": 1,
-  "indentComments": true,
   "maxLineLength": 80,
-  "keywordCase": "upper",
-  "functionCase": "preserve",
-  "dataTypeCase": "preserve",
-  "identifierCase": "preserve",
-  "extraKeywords": [ "TRUE", "FALSE" ],
-  "ignoredKeywords": [],
-  "breakStatements": "ifWritten",
-  "clauseBodyPosition": "ifMultiline",
-  "limitValuePosition": "sameLine",
-  "breakListItems": "always",
-  "commaPosition": "trailing",
-  "breakConditions": "always",
-  "logicalOperatorPosition": "leading",
-  "breakJoinConditions": "ifMultiline",
-  "joinOnPosition": "leading",
-  "indentJoins": false,
-  "breakSubqueries": "always",
-  "subqueryOpenPosition": "sameLine",
-  "derivedTableClosePosition": "outer",
-  "withNamePosition": "sameLine",
-  "indentWithNames": true,
-  "indentWithQueries": true,
-  "breakCase": "always",
-  "casePosition": "sameLine",
-  "breakParentheses": "ifLong",
-  "functionClosePosition": "nextLine",
-  "parenthesisContentPosition": "nextLine",
-  "parenthesisClosePosition": "nextLine",
-  "alignParenthesisContent": false,
-  "addConditionParentheses": "never",
-  "maxInsertLineLength": null,
-  "breakInsertStatements": "ifWritten",
-  "breakInsertLists": "ifLong",
-  "insertColumnsPosition": "sameLine",
-  "insertValuesPosition": "sameLine",
-  "breakInsertMultiRowColumns": "ifLong",
-  "insertMultiRowColumnsPosition": "sameLine",
-  "alignColumnDefinitions": false,
-  "breakDirectives": "always",
-  "indentDirectives": false,
-  "exclude": [ "Generated", "**/*.g.sql" ]
+  "indentComments": true,
+  "letterCase": {
+    "keywords": "upper",
+    "functions": "preserve",
+    "dataTypes": "preserve",
+    "identifiers": "preserve",
+    "extraKeywords": [ "TRUE", "FALSE" ],
+    "ignoredKeywords": []
+  },
+  "statements": {
+    "break": "ifWritten"
+  },
+  "clauses": {
+    "bodyPosition": "ifMultiline",
+    "limitValuePosition": "sameLine"
+  },
+  "lists": {
+    "break": "always",
+    "commaPosition": "trailing"
+  },
+  "conditions": {
+    "break": "always",
+    "logicalOperatorPosition": "leading",
+    "addParentheses": "never"
+  },
+  "parentheses": {
+    "break": "ifLong",
+    "functionArgumentsClosePosition": "nextLine",
+    "conditionContentPosition": "nextLine",
+    "conditionClosePosition": "nextLine",
+    "alignConditionContent": false
+  },
+  "caseExpressions": {
+    "break": "always",
+    "position": "sameLine"
+  },
+  "joins": {
+    "breakBeforeCondition": "ifMultiline",
+    "onPosition": "leading",
+    "indent": false
+  },
+  "subqueries": {
+    "break": "always",
+    "openPosition": "sameLine",
+    "derivedTableClosePosition": "outer"
+  },
+  "ctes": {
+    "namePosition": "sameLine",
+    "indentNames": true,
+    "indentQueries": true
+  },
+  "insert": {
+    "maxLineLength": null,
+    "breakSingleLineValuesStatements": "ifWritten",
+    "breakLists": "ifLong",
+    "columnsPosition": "sameLine",
+    "valuesPosition": "sameLine",
+    "breakMultiRowColumns": "ifLong",
+    "multiRowColumnsPosition": "sameLine"
+  },
+  "createTable": {
+    "alignColumnDefinitions": false
+  },
+  "directives": {
+    "break": "always",
+    "indent": false
+  }
 }
 ```
 
 | Key | Default | Description |
 |---|---|---|
+| `exclude` | `[]` | Glob patterns relative to the configuration file. A pattern without `/` matches a name at any level. `/Generated` matches only the one next to the configuration file |
 | `indentStyle` | `space` | `space` or `tab` |
 | `indentSize` | `4` | Indent size (1-100) |
 | `tabWidth` | `indentSize` | Tab width (1-100) |
@@ -225,62 +252,61 @@ Comments and trailing commas are allowed.
 | `encoding` | `null` | `utf-8`, `utf-8-bom`, `utf-16le` or `utf-16be`. Files are written in this encoding (`null` keeps the encoding). The encoding of documents open in Visual Studio is not changed |
 | `insertFinalNewline` | `null` | `true`: end the file with one line break, `false`: remove whitespace at the end of the file (`null` keeps the end of the file) |
 | `maxBlankLines` | `1` | Maximum number of consecutive blank lines (`null` for unlimited) |
-| `indentComments` | `true` | Move the other lines of multi-line comments by the same width as the start of the comment |
 | `maxLineLength` | `80` | Default limit of the line length. Break lines that exceed it at clauses, list items, conditions and parentheses (`null` for unlimited) |
-| `keywordCase` | `upper` | Case of keywords: `upper`, `lower` or `preserve` |
-| `functionCase` | `preserve` | Case of functions, such as `COUNT(...)` and `CURRENT_TIMESTAMP` |
-| `dataTypeCase` | `preserve` | Case of data types in `CAST`, `CONVERT`, `::` and `CREATE TABLE` |
-| `identifierCase` | `preserve` | Case of the other words, such as the names of tables, columns and aliases. Quoted names are not changed. Keep `preserve` when the database distinguishes the case of names |
-| `extraKeywords` | `[]` | Words that follow `keywordCase` in addition to the built-in keywords |
-| `ignoredKeywords` | `[]` | Words that follow `identifierCase` instead of `keywordCase` |
-| `breakStatements` | `ifWritten` | `always`, `ifWritten` or `ifLong`. Break statements into lines, with each clause on its own line |
-| `clauseBodyPosition` | `ifMultiline` | Position of the bodies of clauses, such as `SELECT`, `FROM` and `WHERE`: `sameLine`, `nextLine` or `ifMultiline`. `ifMultiline`: put bodies with line breaks outside parentheses on the next line |
-| `limitValuePosition` | `sameLine` | Position of the values of `LIMIT`, `OFFSET` and `FETCH NEXT` |
-| `breakListItems` | `always` | `always`, `ifWritten` or `ifLong`. Put each list item on its own line |
-| `commaPosition` | `trailing` | Put commas at the start (`leading`) or the end (`trailing`) of lines |
-| `breakConditions` | `always` | `always`, `ifWritten` or `ifLong`. Break conditions at each `AND` and `OR` |
-| `logicalOperatorPosition` | `leading` | Put `AND` and `OR` at the start (`leading`) or the end (`trailing`) of lines |
-| `breakJoinConditions` | `ifMultiline` | `always`, `ifWritten`, `ifMultiline` or `ifLong`. Break lines between the table and the condition of `JOIN`, and of `USING` in `MERGE` |
-| `joinOnPosition` | `leading` | Break `JOIN` conditions before `ON` (`leading`) or after `ON` (`trailing`) |
-| `indentJoins` | `false` | Indent `JOIN` from `FROM` |
-| `breakSubqueries` | `always` | `always`, `ifWritten` or `ifLong`. Break subqueries and the queries of `WITH` into lines |
-| `subqueryOpenPosition` | `sameLine` | Position of `(` of subqueries after a keyword or operator |
-| `derivedTableClosePosition` | `outer` | Indent `)` of subqueries in `FROM`, `JOIN` and `USING` like the line of `(` (`outer`) or like the content (`inner`) |
-| `withNamePosition` | `sameLine` | Position of the first name of `WITH` |
-| `indentWithNames` | `true` | Indent the names of `WITH` that are put on the next line |
-| `indentWithQueries` | `true` | Indent the statements of `WITH` from their names |
-| `breakCase` | `always` | `always`, `ifWritten`, `ifMultiple` or `ifLong`. Break `CASE` into lines. `ifMultiple`: `CASE` with two or more `WHEN` |
-| `casePosition` | `sameLine` | Position of `CASE` after a keyword or operator |
-| `breakParentheses` | `ifLong` | `ifWritten` or `ifLong`. Break other parentheses, such as arguments, `IN` lists and conditions, into lines |
-| `functionClosePosition` | `nextLine` | Position of `)` of function arguments that are broken into lines |
-| `parenthesisContentPosition` | `nextLine` | Position of the content of conditions in parentheses and `(CASE ... END)` that are broken into lines. `ifMultiple` is `nextLine` for conditions joined by `AND` / `OR` and `sameLine` for the others |
-| `parenthesisClosePosition` | `nextLine` | Position of `)` of the same parentheses. `ifWritten` keeps the line break before `)` |
-| `alignParenthesisContent` | `false` | Align the lines of conditions in parentheses with the text after `(`, when `parenthesisContentPosition` is `sameLine` |
-| `addConditionParentheses` | `never` | Add parentheses to each condition joined by `AND` and `OR`: `never`, `ifOr` (only where the conditions are joined by `OR`) or `always`. Existing parentheses are kept |
-| `maxInsertLineLength` | `null` | Limit of the lines with the columns or the values of `INSERT`, used in place of `maxLineLength` (`null` for the same limit) |
-| `breakInsertStatements` | `ifWritten` | `ifWritten` or `ifLong`. `ifWritten`: keep `INSERT ... VALUES` written on one line, even when it exceeds `maxLineLength`. Applies when `breakStatements` is `ifWritten` |
-| `breakInsertLists` | `ifLong` | `always`, `ifWritten`, `ifLong` or `never`. Put each column and value of `INSERT` on its own line, for one row and `INSERT ... SELECT` |
-| `insertColumnsPosition` | `sameLine` | Position of the column list of `INSERT`, for one row and `INSERT ... SELECT` |
-| `insertValuesPosition` | `sameLine` | Position of the values of `INSERT` with one row |
-| `breakInsertMultiRowColumns` | `ifLong` | `always`, `ifWritten`, `ifLong` or `never`. Put each column of `INSERT` on its own line when there are two or more rows. Each row stays on one line |
-| `insertMultiRowColumnsPosition` | `sameLine` | Position of the column list of `INSERT` with two or more rows |
-| `alignColumnDefinitions` | `false` | Align the column definitions of `CREATE TABLE` |
-| `breakDirectives` | `always` | `always` or `ifWritten`. Put each 2-way SQL directive on its own line |
-| `indentDirectives` | `false` | Indent 2-way SQL directives like the text after them. `false`: put them at the start of the line |
-| `exclude` | `[]` | Glob patterns relative to the configuration file. A pattern without `/` matches a name at any level. `/Generated` matches only the one next to the configuration file |
+| `indentComments` | `true` | Move the other lines of multi-line comments by the same width as the start of the comment |
+| `letterCase.keywords` | `upper` | Case of keywords: `upper`, `lower` or `preserve` |
+| `letterCase.functions` | `preserve` | Case of functions, such as `COUNT(...)` and `CURRENT_TIMESTAMP` |
+| `letterCase.dataTypes` | `preserve` | Case of data types in `CAST`, `CONVERT`, `::` and `CREATE TABLE` |
+| `letterCase.identifiers` | `preserve` | Case of the other words, such as the names of tables, columns and aliases. Quoted names are not changed. Keep `preserve` when the database distinguishes the case of names |
+| `letterCase.extraKeywords` | `[]` | Words that follow `letterCase.keywords` in addition to the built-in keywords |
+| `letterCase.ignoredKeywords` | `[]` | Words that follow `letterCase.identifiers` instead of `letterCase.keywords` |
+| `statements.break` | `ifWritten` | `always`, `ifWritten` or `ifLong`. Break statements into lines, with each clause on its own line |
+| `clauses.bodyPosition` | `ifMultiline` | Position of the bodies of clauses, such as `SELECT`, `FROM` and `WHERE`: `sameLine`, `nextLine` or `ifMultiline`. `ifMultiline`: put bodies with line breaks outside parentheses on the next line |
+| `clauses.limitValuePosition` | `sameLine` | Position of the values of `LIMIT`, `OFFSET` and `FETCH NEXT` |
+| `lists.break` | `always` | `always`, `ifWritten` or `ifLong`. Put each list item on its own line |
+| `lists.commaPosition` | `trailing` | Put commas at the start (`leading`) or the end (`trailing`) of lines |
+| `conditions.break` | `always` | `always`, `ifWritten` or `ifLong`. Break conditions at each `AND` and `OR` |
+| `conditions.logicalOperatorPosition` | `leading` | Put `AND` and `OR` at the start (`leading`) or the end (`trailing`) of lines |
+| `conditions.addParentheses` | `never` | Add parentheses to each condition joined by `AND` and `OR`: `never`, `ifOr` (only where the conditions are joined by `OR`) or `always`. Existing parentheses are kept |
+| `parentheses.break` | `ifLong` | `ifWritten` or `ifLong`. Break other parentheses, such as arguments, `IN` lists and conditions, into lines. Subqueries, the lists of `INSERT` and the columns of `CREATE TABLE` have their own settings |
+| `parentheses.functionArgumentsClosePosition` | `nextLine` | Position of `)` of function arguments that are broken into lines. `ifWritten` keeps the line break before `)` |
+| `parentheses.conditionContentPosition` | `nextLine` | Position of the content of conditions in parentheses and `(CASE ... END)` that are broken into lines. `ifWritten` keeps the line break after `(` |
+| `parentheses.conditionClosePosition` | `nextLine` | Position of `)` of the same parentheses. `ifWritten` keeps the line break before `)` |
+| `parentheses.alignConditionContent` | `false` | Align the lines of conditions in parentheses with the text after `(`, when the first condition is on the same line |
+| `caseExpressions.break` | `always` | `always`, `ifWritten`, `ifMultipleWhen` or `ifLong`. Break `CASE` into lines |
+| `caseExpressions.position` | `sameLine` | Position of `CASE` after a keyword or operator |
+| `joins.breakBeforeCondition` | `ifMultiline` | `always`, `ifWritten`, `ifMultiline` or `ifLong`. Break lines between the table and the condition of `JOIN`, and of `USING` in `MERGE` |
+| `joins.onPosition` | `leading` | Break `JOIN` conditions before `ON` (`leading`) or after `ON` (`trailing`) |
+| `joins.indent` | `false` | Indent `JOIN` from `FROM` |
+| `subqueries.break` | `always` | `always`, `ifWritten` or `ifLong`. Break subqueries and the queries of `WITH` into lines |
+| `subqueries.openPosition` | `sameLine` | Position of `(` of subqueries after a keyword or operator |
+| `subqueries.derivedTableClosePosition` | `outer` | Indent `)` of subqueries in `FROM`, `JOIN` and `USING` like the line of `(` (`outer`) or like the content (`inner`) |
+| `ctes.namePosition` | `sameLine` | Position of the first name of `WITH` |
+| `ctes.indentNames` | `true` | Indent the names of `WITH` that are put on the next line |
+| `ctes.indentQueries` | `true` | Indent the statements of `WITH` from their names |
+| `insert.maxLineLength` | `null` | Limit of the lines with the columns or the values of `INSERT`, used in place of `maxLineLength` (`null` for the same limit) |
+| `insert.breakSingleLineValuesStatements` | `ifWritten` | `ifWritten` or `ifLong`. Break `INSERT ... VALUES` written on one line, with any number of rows. `ifWritten`: keep it on one line, even when it exceeds `maxLineLength`. Applies when `statements.break` is `ifWritten` |
+| `insert.breakLists` | `ifLong` | `always`, `ifWritten`, `ifLong` or `never`. Put each column and value of `INSERT` on its own line, for one row and `INSERT ... SELECT` |
+| `insert.columnsPosition` | `sameLine` | Position of the column list of `INSERT`, for one row and `INSERT ... SELECT` |
+| `insert.valuesPosition` | `sameLine` | Position of the values of `INSERT` with one row |
+| `insert.breakMultiRowColumns` | `ifLong` | `always`, `ifWritten`, `ifLong` or `never`. Put each column of `INSERT` on its own line when there are two or more rows. Each row stays on one line |
+| `insert.multiRowColumnsPosition` | `sameLine` | Position of the column list of `INSERT` with two or more rows |
+| `createTable.alignColumnDefinitions` | `false` | Align the column definitions of `CREATE TABLE` |
+| `directives.break` | `always` | `always` or `ifWritten`. Put each 2-way SQL directive on its own line |
+| `directives.indent` | `false` | Indent 2-way SQL directives like the text after them. `false`: put them at the start of the line |
 
-The values of the `break...` keys decide when to break lines.
+The values of the `break` and `break...` keys decide when to break lines.
 
 | Value | Description |
 |---|---|
 | `always` | Always break |
 | `ifWritten` | Break when the input has a line break there |
-| `ifMultiple` | Break when there are two or more items |
+| `ifMultipleWhen` | Break `CASE` with two or more `WHEN` (`caseExpressions.break` only) |
 | `ifMultiline` | Break when the content has line breaks |
 | `ifLong` | Break only when needed, such as for `maxLineLength` and comments |
 | `never` | Break only when needed for comments and content with line breaks, even when the line exceeds `maxLineLength` |
 
-The values of the `...Position` keys without a description are `sameLine` and `nextLine`.
+The values of the `position` and `...Position` keys without a description are `sameLine` and `nextLine`.
 
 See [configuration examples](https://github.com/usausa/vsext-format-sql/blob/main/docs/configuration-examples.md) for the output of each setting, and for the settings of whole layouts.
 
@@ -307,7 +333,7 @@ To exclude whole files, use `exclude`.
 - 2-way SQL whose branches have different numbers of parentheses is not formatted (`SQLFORMAT100`).
 - Files with `#` comments of MySQL are not formatted (`SQLFORMAT101`).
 - SQLite and MySQL use the text of an expression without an alias as the column heading, so the heading changes together with the text.
-- Names spelled like keywords of other databases, such as a column named `Straight_Join` in SQL Server, can be changed by `keywordCase`. Add them to `ignoredKeywords`, or quote them, when the database distinguishes the case of names.
+- Names spelled like keywords of other databases, such as a column named `Straight_Join` in SQL Server, can be changed by `letterCase.keywords`. Add them to `letterCase.ignoredKeywords`, or quote them, when the database distinguishes the case of names.
 - Files other than UTF-8 and UTF-16 with BOM are not formatted, except documents open in Visual Studio.
 - Up to 16M characters per file.
 - The Visual Studio extension does not format a document after Save As (`SQLFORMAT301`). Reopen the solution to format it.

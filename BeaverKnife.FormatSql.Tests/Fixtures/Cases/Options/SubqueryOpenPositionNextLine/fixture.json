@@ -1,6 +1,6 @@
 {
   "options": {
     "subqueryOpenPosition": "nextLine",
-    "casePosition": "nextLine"
+    "caseExpressionPosition": "nextLine"
   }
 }

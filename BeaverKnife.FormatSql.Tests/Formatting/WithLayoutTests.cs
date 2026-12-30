@@ -12,7 +12,7 @@ public sealed class WithLayoutTests
     [InlineData(LinePosition.NextLine, "WITH RECURSIVE v AS (SELECT 1)\nSELECT a FROM v", "WITH RECURSIVE\n    v AS (\n        SELECT 1\n    )\nSELECT a\nFROM v")]
     public void NamesAreBroken(LinePosition mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { WithNamePosition = mode }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { CteNamePosition = mode }));
     }
 
     [Theory]
@@ -20,7 +20,7 @@ public sealed class WithLayoutTests
     [InlineData(LinePosition.NextLine, "WITH v AS (SELECT 1), w AS (SELECT 2)\nSELECT a FROM v", "WITH\nv AS (\n    SELECT 1\n),\nw AS (\n    SELECT 2\n)\nSELECT a\nFROM v")]
     public void NamesAreNotIndented(LinePosition mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { WithNamePosition = mode, IndentWithNames = false }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { CteNamePosition = mode, IndentCteNames = false }));
     }
 
     [Theory]
@@ -29,7 +29,7 @@ public sealed class WithLayoutTests
     [InlineData(LinePosition.SameLine, "WITH v AS (WITH w AS (SELECT 1) SELECT a FROM w)\nSELECT a FROM v", "WITH v AS (\nWITH w AS (\nSELECT 1\n)\nSELECT a\nFROM w\n)\nSELECT a\nFROM v")]
     public void QueriesAreNotIndented(LinePosition mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { WithNamePosition = mode, IndentWithQueries = false }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { CteNamePosition = mode, IndentCteQueries = false }));
     }
 
     [Theory]
@@ -92,7 +92,7 @@ public sealed class WithLayoutTests
     [InlineData(LinePosition.NextLine, "WITH\n-- b\nv AS (SELECT 1)\n-- c\nSELECT a FROM v", "WITH\n    -- b\n    v AS (\n        SELECT 1\n    )\n-- c\nSELECT a\nFROM v")]
     public void CommentsAreIndentedInWith(LinePosition mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { WithNamePosition = mode }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { CteNamePosition = mode }));
     }
 
     [Theory]

@@ -32,7 +32,7 @@ public sealed class FunctionLayoutTests
     [InlineData("CREATE INDEX i ON t (f(a,\nb))", "CREATE INDEX i ON t (\n    f(\n        a,\n        b)\n)")]
     public void FunctionsCloseBehindArguments(string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { FunctionClosePosition = LinePosition.SameLine, BreakParentheses = BreakMode.IfWritten, BreakSubqueries = BreakMode.IfWritten, BreakInsertLists = BreakMode.IfWritten }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { FunctionArgumentsClosePosition = EndPosition.SameLine, BreakParentheses = BreakMode.IfWritten, BreakSubqueries = BreakMode.IfWritten, BreakInsertLists = BreakMode.IfWritten }));
     }
 
     [Theory]
@@ -41,6 +41,32 @@ public sealed class FunctionLayoutTests
     [InlineData(18, "SELECT f(aaaaaaaaaa, g(bb, cc)) AS d", "SELECT f(\n    aaaaaaaaaa,\n    g(\n        bb,\n        cc)) AS d")]
     public void ClosingParenthesisIsMeasuredWithArguments(int maxLineLength, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { FunctionClosePosition = LinePosition.SameLine, MaxLineLength = maxLineLength }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { FunctionArgumentsClosePosition = EndPosition.SameLine, MaxLineLength = maxLineLength }));
+    }
+
+    [Theory]
+    [InlineData("SELECT f(a,\nb), g(\na,\nb\n)", "SELECT\n    f(\n        a,\n        b),\n    g(\n        a,\n        b\n    )")]
+    [InlineData("SELECT f(g(a,\nb\n), c)", "SELECT f(\n    g(\n        a,\n        b\n    ),\n    c)")]
+    [InlineData("SELECT f(g(a,\nb), c\n) AS d", "SELECT f(\n    g(\n        a,\n        b),\n    c\n) AS d")]
+    [InlineData("SELECT f(a,\nb /* c */\n)", "SELECT f(\n    a,\n    b /* c */\n)")]
+    [InlineData("SELECT f(a,\nb\n/* c */ )", "SELECT f(\n    a,\n    b\n    /* c */\n)")]
+    [InlineData("SELECT f(a,\nb -- c\n)", "SELECT f(\n    a,\n    b -- c\n)")]
+    [InlineData("SELECT a\nFROM t\nWHERE a IN (1,\n2)", "SELECT a\nFROM t\nWHERE a IN (\n    1,\n    2\n)")]
+    public void WrittenCloseIsKept(string source, string expected)
+    {
+        var options = FormatterOptions.Default with { FunctionArgumentsClosePosition = EndPosition.IfWritten, BreakParentheses = BreakMode.IfWritten };
+
+        Assert.Equal(expected, FormattingSource.Format(source, options));
+        Assert.Equal(expected, FormattingSource.Format(expected, options));
+    }
+
+    [Fact]
+    public void LongArgumentsWrittenOnOneLineCloseBehindArguments()
+    {
+        const string expected = "SELECT f(\n    aaaaaaaaaa,\n    bbbbbbbbbb)";
+        var options = FormatterOptions.Default with { FunctionArgumentsClosePosition = EndPosition.IfWritten, MaxLineLength = 24 };
+
+        Assert.Equal(expected, FormattingSource.Format("SELECT f(aaaaaaaaaa, bbbbbbbbbb)", options));
+        Assert.Equal(expected, FormattingSource.Format(expected, options));
     }
 }

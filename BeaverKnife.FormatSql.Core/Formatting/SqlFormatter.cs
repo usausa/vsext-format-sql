@@ -147,7 +147,7 @@ public static class SqlFormatter
             { BreakConditions: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfLong) } or
             { BreakJoinConditions: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfMultiline or BreakMode.IfLong) } or
             { BreakSubqueries: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfLong) } or
-            { BreakCase: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfMultiple or BreakMode.IfLong) } or
+            { BreakCaseExpressions: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfMultipleWhen or BreakMode.IfLong) } or
             { BreakParentheses: not (BreakMode.IfWritten or BreakMode.IfLong) } or
             { BreakInsertStatements: not (BreakMode.IfWritten or BreakMode.IfLong) } or
             { BreakInsertLists: not (BreakMode.Always or BreakMode.IfWritten or BreakMode.IfLong or BreakMode.Never) } or

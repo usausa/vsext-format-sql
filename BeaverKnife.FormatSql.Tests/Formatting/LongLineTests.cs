@@ -151,7 +151,7 @@ public sealed class LongLineTests
     [InlineData(32, LinePosition.SameLine, "SELECT CASE fff(aaaaaaaa, bbbbbbbb) END\nFROM t", "SELECT\n    CASE fff(aaaaaaaa, bbbbbbbb)\n    END\nFROM t")]
     public void CaseIsSplit(int maxLineLength, LinePosition before, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakCase = BreakMode.IfLong, CasePosition = before }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakCaseExpressions = BreakMode.IfLong, CaseExpressionPosition = before }));
     }
 
     [Theory]
@@ -295,7 +295,7 @@ public sealed class LongLineTests
             BreakConditions = BreakMode.IfWritten,
             BreakJoinConditions = BreakMode.IfWritten,
             BreakParentheses = BreakMode.IfWritten,
-            BreakCase = BreakMode.IfWritten,
+            BreakCaseExpressions = BreakMode.IfWritten,
             BreakSubqueries = BreakMode.IfWritten
         };
 
@@ -375,7 +375,7 @@ public sealed class LongLineTests
     [InlineData(30, BodyPosition.IfMultiline, BreakMode.Always, BreakMode.IfLong, BreakMode.IfWritten, "SELECT DISTINCT ON (a, b) CASE WHEN c = 1 THEN dddd END\nFROM t", "SELECT DISTINCT ON (a, b)\n    CASE\n        WHEN c = 1 THEN dddd\n    END\nFROM t")]
     public void LayoutIsDecidedAgain(int maxLineLength, BodyPosition bodies, BreakMode items, BreakMode parentheses, BreakMode cases, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, ClauseBodyPosition = bodies, BreakListItems = items, BreakParentheses = parentheses, BreakCase = cases }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, ClauseBodyPosition = bodies, BreakListItems = items, BreakParentheses = parentheses, BreakCaseExpressions = cases }));
     }
 
     [Theory]

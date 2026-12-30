@@ -3,7 +3,7 @@
     "maxLineLength": 120,
     "breakStatements": "always",
     "breakSubqueries": "always",
-    "breakCase": "ifMultiple",
+    "breakCaseExpressions": "ifMultipleWhen",
     "clauseBodyPosition": "nextLine",
     "breakJoinConditions": "always",
     "joinOnPosition": "trailing",

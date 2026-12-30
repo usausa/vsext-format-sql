@@ -7,7 +7,7 @@ using BeaverKnife.FormatSql.Core.Options;
 
 public sealed class OptionsResolverTests
 {
-    private static readonly string[] Names = ["always", "ifWritten", "ifMultiple", "ifMultiline", "ifLong", "never", "sameLine", "nextLine", "preserve", "multiline", "upper", "lower", "leading", "trailing", "outer", "inner"];
+    private static readonly string[] Names = ["always", "ifWritten", "ifMultipleWhen", "ifMultiline", "ifLong", "never", "sameLine", "nextLine", "preserve", "multiline", "upper", "lower", "leading", "trailing", "outer", "inner"];
 
     [Fact]
     public void DefaultsAreUsedWithoutSettings()
@@ -21,7 +21,7 @@ public sealed class OptionsResolverTests
         Assert.Null(result.ConfigurationPath);
         Assert.False(result.IsExcluded);
         Assert.All(result.Values, static x => Assert.Equal(OptionOrigin.Default, x.Origin));
-        Assert.Equal(ConfigurationKeys.All.Append(ConfigurationKeys.Exclude), result.Values.Select(static x => x.Key));
+        Assert.Equal(ConfigurationKeys.All, result.Values.Select(static x => x.Key));
     }
 
     [Fact]
@@ -31,6 +31,7 @@ public sealed class OptionsResolverTests
         temp.Write(ConfigurationKeys.FileName, """
             {
               "$schema": "https://example.com/format-sql.schema.json",
+              "exclude": [],
               "indentStyle": "tab",
               "indentSize": 2,
               "tabWidth": 8,
@@ -38,49 +39,74 @@ public sealed class OptionsResolverTests
               "encoding": "utf-8",
               "insertFinalNewline": true,
               "maxBlankLines": 2,
-              "indentComments": false,
               "maxLineLength": 120,
-              "keywordCase": "lower",
-              "functionCase": "upper",
-              "dataTypeCase": "lower",
-              "identifierCase": "upper",
-              "extraKeywords": [ "FALSE", "true" ],
-              "ignoredKeywords": [ "Output" ],
-              "breakStatements": "always",
-              "clauseBodyPosition": "nextLine",
-              "limitValuePosition": "nextLine",
-              "breakListItems": "ifLong",
-              "commaPosition": "leading",
-              "breakConditions": "ifWritten",
-              "logicalOperatorPosition": "trailing",
-              "breakJoinConditions": "ifLong",
-              "joinOnPosition": "trailing",
-              "indentJoins": true,
-              "breakSubqueries": "ifLong",
-              "subqueryOpenPosition": "nextLine",
-              "derivedTableClosePosition": "inner",
-              "withNamePosition": "nextLine",
-              "indentWithNames": false,
-              "indentWithQueries": false,
-              "breakCase": "ifMultiple",
-              "casePosition": "nextLine",
-              "breakParentheses": "ifWritten",
-              "functionClosePosition": "sameLine",
-              "parenthesisContentPosition": "sameLine",
-              "parenthesisClosePosition": "sameLine",
-              "alignParenthesisContent": true,
-              "addConditionParentheses": "ifOr",
-              "maxInsertLineLength": 100,
-              "breakInsertStatements": "ifLong",
-              "breakInsertLists": "never",
-              "insertColumnsPosition": "nextLine",
-              "insertValuesPosition": "nextLine",
-              "breakInsertMultiRowColumns": "ifWritten",
-              "insertMultiRowColumnsPosition": "nextLine",
-              "alignColumnDefinitions": true,
-              "breakDirectives": "ifWritten",
-              "indentDirectives": true,
-              "exclude": []
+              "indentComments": false,
+              "letterCase": {
+                "keywords": "lower",
+                "functions": "upper",
+                "dataTypes": "lower",
+                "identifiers": "upper",
+                "extraKeywords": [ "FALSE", "true" ],
+                "ignoredKeywords": [ "Output" ]
+              },
+              "statements": {
+                "break": "always"
+              },
+              "clauses": {
+                "bodyPosition": "nextLine",
+                "limitValuePosition": "nextLine"
+              },
+              "lists": {
+                "break": "ifLong",
+                "commaPosition": "leading"
+              },
+              "conditions": {
+                "break": "ifWritten",
+                "logicalOperatorPosition": "trailing",
+                "addParentheses": "ifOr"
+              },
+              "parentheses": {
+                "break": "ifWritten",
+                "functionArgumentsClosePosition": "sameLine",
+                "conditionContentPosition": "sameLine",
+                "conditionClosePosition": "sameLine",
+                "alignConditionContent": true
+              },
+              "caseExpressions": {
+                "break": "ifMultipleWhen",
+                "position": "nextLine"
+              },
+              "joins": {
+                "breakBeforeCondition": "ifLong",
+                "onPosition": "trailing",
+                "indent": true
+              },
+              "subqueries": {
+                "break": "ifLong",
+                "openPosition": "nextLine",
+                "derivedTableClosePosition": "inner"
+              },
+              "ctes": {
+                "namePosition": "nextLine",
+                "indentNames": false,
+                "indentQueries": false
+              },
+              "insert": {
+                "maxLineLength": 100,
+                "breakSingleLineValuesStatements": "ifLong",
+                "breakLists": "never",
+                "columnsPosition": "nextLine",
+                "valuesPosition": "nextLine",
+                "breakMultiRowColumns": "ifWritten",
+                "multiRowColumnsPosition": "nextLine"
+              },
+              "createTable": {
+                "alignColumnDefinitions": true
+              },
+              "directives": {
+                "break": "ifWritten",
+                "indent": true
+              }
             }
             """);
 
@@ -96,8 +122,8 @@ public sealed class OptionsResolverTests
             Encoding = FileEncoding.Utf8,
             InsertFinalNewline = true,
             MaxBlankLines = 2,
-            IndentComments = false,
             MaxLineLength = 120,
+            IndentComments = false,
             KeywordCase = LetterCase.Lower,
             FunctionCase = LetterCase.Upper,
             DataTypeCase = LetterCase.Lower,
@@ -109,23 +135,23 @@ public sealed class OptionsResolverTests
             CommaPosition = TokenPosition.Leading,
             BreakConditions = BreakMode.IfWritten,
             LogicalOperatorPosition = TokenPosition.Trailing,
+            AddConditionParentheses = ConditionParentheses.IfOr,
+            BreakParentheses = BreakMode.IfWritten,
+            FunctionArgumentsClosePosition = EndPosition.SameLine,
+            ConditionParenthesisContentPosition = ContentPosition.SameLine,
+            ConditionParenthesisClosePosition = EndPosition.SameLine,
+            AlignConditionParenthesisContent = true,
+            BreakCaseExpressions = BreakMode.IfMultipleWhen,
+            CaseExpressionPosition = LinePosition.NextLine,
             BreakJoinConditions = BreakMode.IfLong,
             JoinOnPosition = TokenPosition.Trailing,
             IndentJoins = true,
             BreakSubqueries = BreakMode.IfLong,
             SubqueryOpenPosition = LinePosition.NextLine,
             DerivedTableClosePosition = ClosePosition.Inner,
-            WithNamePosition = LinePosition.NextLine,
-            IndentWithNames = false,
-            IndentWithQueries = false,
-            BreakCase = BreakMode.IfMultiple,
-            CasePosition = LinePosition.NextLine,
-            BreakParentheses = BreakMode.IfWritten,
-            FunctionClosePosition = LinePosition.SameLine,
-            ParenthesisContentPosition = ContentPosition.SameLine,
-            ParenthesisClosePosition = EndPosition.SameLine,
-            AlignParenthesisContent = true,
-            AddConditionParentheses = ConditionParentheses.IfOr,
+            CteNamePosition = LinePosition.NextLine,
+            IndentCteNames = false,
+            IndentCteQueries = false,
             MaxInsertLineLength = 100,
             BreakInsertStatements = BreakMode.IfLong,
             BreakInsertLists = BreakMode.Never,
@@ -172,19 +198,19 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.CommaPosition, "leading", "trailing")]
     [InlineData(ConfigurationKeys.BreakConditions, "always", "ifWritten", "ifLong")]
     [InlineData(ConfigurationKeys.LogicalOperatorPosition, "leading", "trailing")]
+    [InlineData(ConfigurationKeys.AddConditionParentheses, "never", "ifOr", "always")]
+    [InlineData(ConfigurationKeys.BreakParentheses, "ifWritten", "ifLong")]
+    [InlineData(ConfigurationKeys.FunctionArgumentsClosePosition, "sameLine", "nextLine", "ifWritten")]
+    [InlineData(ConfigurationKeys.ConditionParenthesisContentPosition, "sameLine", "nextLine", "ifWritten")]
+    [InlineData(ConfigurationKeys.ConditionParenthesisClosePosition, "sameLine", "nextLine", "ifWritten")]
+    [InlineData(ConfigurationKeys.BreakCaseExpressions, "always", "ifWritten", "ifMultipleWhen", "ifLong")]
+    [InlineData(ConfigurationKeys.CaseExpressionPosition, "sameLine", "nextLine")]
     [InlineData(ConfigurationKeys.BreakJoinConditions, "always", "ifWritten", "ifMultiline", "ifLong")]
     [InlineData(ConfigurationKeys.JoinOnPosition, "leading", "trailing")]
     [InlineData(ConfigurationKeys.BreakSubqueries, "always", "ifWritten", "ifLong")]
     [InlineData(ConfigurationKeys.SubqueryOpenPosition, "sameLine", "nextLine")]
     [InlineData(ConfigurationKeys.DerivedTableClosePosition, "outer", "inner")]
-    [InlineData(ConfigurationKeys.WithNamePosition, "sameLine", "nextLine")]
-    [InlineData(ConfigurationKeys.BreakCase, "always", "ifWritten", "ifMultiple", "ifLong")]
-    [InlineData(ConfigurationKeys.CasePosition, "sameLine", "nextLine")]
-    [InlineData(ConfigurationKeys.BreakParentheses, "ifWritten", "ifLong")]
-    [InlineData(ConfigurationKeys.FunctionClosePosition, "sameLine", "nextLine")]
-    [InlineData(ConfigurationKeys.ParenthesisContentPosition, "sameLine", "nextLine", "ifMultiple")]
-    [InlineData(ConfigurationKeys.ParenthesisClosePosition, "sameLine", "nextLine", "ifWritten")]
-    [InlineData(ConfigurationKeys.AddConditionParentheses, "never", "ifOr", "always")]
+    [InlineData(ConfigurationKeys.CteNamePosition, "sameLine", "nextLine")]
     [InlineData(ConfigurationKeys.BreakInsertStatements, "ifWritten", "ifLong")]
     [InlineData(ConfigurationKeys.BreakInsertLists, "always", "ifWritten", "ifLong", "never")]
     [InlineData(ConfigurationKeys.InsertColumnsPosition, "sameLine", "nextLine")]
@@ -195,10 +221,10 @@ public sealed class OptionsResolverTests
     public void OnlyNamesOfKeyAreApplied(string key, params string[] names)
     {
         using var temp = new TempDirectory();
-        var type = OptionProperty.Get(key).PropertyType;
+        var type = OptionProperty.Get(key)!.PropertyType;
         foreach (var name in Names)
         {
-            temp.Write(ConfigurationKeys.FileName, $$"""{ "{{key}}": "{{name}}" }""");
+            temp.Write(ConfigurationKeys.FileName, OptionProperty.CreateJson(key, $"\"{name}\""));
 
             var result = OptionsResolver.Resolve(temp.Combine("Query.sql"));
 
@@ -208,17 +234,17 @@ public sealed class OptionsResolverTests
 
     [Theory]
     [InlineData(ConfigurationKeys.IndentComments)]
-    [InlineData(ConfigurationKeys.AlignColumnDefinitions)]
-    [InlineData(ConfigurationKeys.AlignParenthesisContent)]
+    [InlineData(ConfigurationKeys.AlignConditionParenthesisContent)]
     [InlineData(ConfigurationKeys.IndentJoins)]
-    [InlineData(ConfigurationKeys.IndentWithNames)]
-    [InlineData(ConfigurationKeys.IndentWithQueries)]
+    [InlineData(ConfigurationKeys.IndentCteNames)]
+    [InlineData(ConfigurationKeys.IndentCteQueries)]
+    [InlineData(ConfigurationKeys.AlignColumnDefinitions)]
     [InlineData(ConfigurationKeys.IndentDirectives)]
     public void BooleansAreApplied(string key)
     {
         using var temp = new TempDirectory();
-        temp.Write("True/" + ConfigurationKeys.FileName, $$"""{ "{{key}}": true }""");
-        temp.Write("False/" + ConfigurationKeys.FileName, $$"""{ "{{key}}": false }""");
+        temp.Write("True/" + ConfigurationKeys.FileName, OptionProperty.CreateJson(key, "true"));
+        temp.Write("False/" + ConfigurationKeys.FileName, OptionProperty.CreateJson(key, "false"));
 
         Assert.Equal(OptionProperty.CreateOptions(key, true), OptionsResolver.Resolve(temp.Combine("True/Query.sql")).Options);
         Assert.Equal(OptionProperty.CreateOptions(key, false), OptionsResolver.Resolve(temp.Combine("False/Query.sql")).Options);
@@ -237,7 +263,7 @@ public sealed class OptionsResolverTests
     public void NullableNumbersAreApplied(string key, string value, int? expected)
     {
         using var temp = new TempDirectory();
-        temp.Write(ConfigurationKeys.FileName, $$"""{ "{{key}}": {{value}} }""");
+        temp.Write(ConfigurationKeys.FileName, OptionProperty.CreateJson(key, value));
 
         var result = OptionsResolver.Resolve(temp.Combine("Query.sql"));
 
@@ -251,13 +277,13 @@ public sealed class OptionsResolverTests
     public void WordsAreApplied(string key)
     {
         using var temp = new TempDirectory();
-        var config = temp.Write(ConfigurationKeys.FileName, $$"""{ "{{key}}": [ "go", "Go", "\u540d\u524d", "_a$1#@" ] }""");
+        var config = temp.Write(ConfigurationKeys.FileName, OptionProperty.CreateJson(key, """[ "go", "Go", "\u540d\u524d", "_a$1#@" ]"""));
 
         var result = OptionsResolver.Resolve(temp.Combine("Query.sql"));
 
         Assert.Empty(result.Diagnostics);
         string[] expected = ["go", "Go", "\u540d\u524d", "_a$1#@"];
-        Assert.Equal(expected, OptionProperty.Get(key).GetValue(result.Options));
+        Assert.Equal(expected, OptionProperty.Get(key)!.GetValue(result.Options));
         var value = Assert.Single(result.Values, x => x.Key == key);
         Assert.Equal(("[\"go\", \"Go\", \"\u540d\u524d\", \"_a$1#@\"]", OptionOrigin.File, config, 1), (value.Value, value.Origin, value.Path, value.Line));
         Assert.Equal(expected, value.Items);
@@ -272,18 +298,21 @@ public sealed class OptionsResolverTests
 
         string[] expected =
         [
-            "space", "4", "4", "null", "null", "null",
-            "1", "true", "80",
+            "[]",
+            "space", "4", "4", "null", "null", "null", "1", "80", "true",
             "upper", "preserve", "preserve", "preserve", "[]", "[]",
-            "ifWritten", "ifMultiline", "sameLine", "always", "trailing", "always", "leading",
+            "ifWritten",
+            "ifMultiline", "sameLine",
+            "always", "trailing",
+            "always", "leading", "never",
+            "ifLong", "nextLine", "nextLine", "nextLine", "false",
+            "always", "sameLine",
             "ifMultiline", "leading", "false",
             "always", "sameLine", "outer",
             "sameLine", "true", "true",
-            "always", "sameLine",
-            "ifLong", "nextLine", "nextLine", "nextLine", "false", "never",
             "null", "ifWritten", "ifLong", "sameLine", "sameLine", "ifLong", "sameLine",
             "false",
-            "always", "false", "[]"
+            "always", "false"
         ];
         Assert.Equal(expected, result.Values.Select(static x => x.Value));
     }
@@ -328,6 +357,25 @@ public sealed class OptionsResolverTests
     }
 
     [Fact]
+    public void GroupsAreRead()
+    {
+        using var temp = new TempDirectory();
+        var config = temp.Write(ConfigurationKeys.FileName, "{\n  \"joins\": {},\n  \"insert\": {\n    // comment\n    \"maxLineLength\": 100,\n  },\n  \"maxLineLength\": 120\n}\n");
+
+        var result = OptionsResolver.Resolve(temp.Combine("Query.sql"));
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal(FormatterOptions.Default with { MaxInsertLineLength = 100, MaxLineLength = 120 }, result.Options);
+        ResolvedValue[] expected =
+        [
+            new(ConfigurationKeys.MaxLineLength, "120", OptionOrigin.File, config, 7) { Kind = OptionValueKind.Number },
+            new(ConfigurationKeys.MaxInsertLineLength, "100", OptionOrigin.File, config, 5) { Kind = OptionValueKind.Number }
+        ];
+        Assert.Equal(expected, result.Values.Where(static x => x.Origin == OptionOrigin.File));
+        Assert.Equal(ConfigurationKeys.All, result.Values.Select(static x => x.Key));
+    }
+
+    [Fact]
     public void OriginIsReported()
     {
         using var temp = new TempDirectory();
@@ -340,6 +388,11 @@ public sealed class OptionsResolverTests
     }
 
     [Theory]
+    [InlineData(ConfigurationKeys.Schema, "1")]
+    [InlineData(ConfigurationKeys.Exclude, "\"obj\"")]
+    [InlineData(ConfigurationKeys.Exclude, "[1]")]
+    [InlineData(ConfigurationKeys.Exclude, "[\"\"]")]
+    [InlineData(ConfigurationKeys.Exclude, "null")]
     [InlineData(ConfigurationKeys.IndentStyle, "\"spaces\"")]
     [InlineData(ConfigurationKeys.IndentStyle, "\"Space\"")]
     [InlineData(ConfigurationKeys.IndentStyle, "null")]
@@ -362,16 +415,12 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.MaxBlankLines, "-1")]
     [InlineData(ConfigurationKeys.MaxBlankLines, "\"1\"")]
     [InlineData(ConfigurationKeys.MaxBlankLines, "2147483648")]
-    [InlineData(ConfigurationKeys.IndentComments, "\"true\"")]
-    [InlineData(ConfigurationKeys.IndentComments, "null")]
     [InlineData(ConfigurationKeys.MaxLineLength, "0")]
     [InlineData(ConfigurationKeys.MaxLineLength, "1.5")]
     [InlineData(ConfigurationKeys.MaxLineLength, "\"80\"")]
     [InlineData(ConfigurationKeys.MaxLineLength, "2147483648")]
-    [InlineData(ConfigurationKeys.MaxInsertLineLength, "0")]
-    [InlineData(ConfigurationKeys.MaxInsertLineLength, "1.5")]
-    [InlineData(ConfigurationKeys.MaxInsertLineLength, "\"80\"")]
-    [InlineData(ConfigurationKeys.MaxInsertLineLength, "2147483648")]
+    [InlineData(ConfigurationKeys.IndentComments, "\"true\"")]
+    [InlineData(ConfigurationKeys.IndentComments, "null")]
     [InlineData(ConfigurationKeys.KeywordCase, "\"Upper\"")]
     [InlineData(ConfigurationKeys.KeywordCase, "null")]
     [InlineData(ConfigurationKeys.FunctionCase, "\"capitalize\"")]
@@ -386,27 +435,26 @@ public sealed class OptionsResolverTests
     [InlineData(ConfigurationKeys.IgnoredKeywords, "[ \"dbo.Name\" ]")]
     [InlineData(ConfigurationKeys.BreakStatements, "\"ifMultiline\"")]
     [InlineData(ConfigurationKeys.BreakStatements, "true")]
+    [InlineData(ConfigurationKeys.ClauseBodyPosition, "\"always\"")]
+    [InlineData(ConfigurationKeys.CommaPosition, "\"end\"")]
+    [InlineData(ConfigurationKeys.AddConditionParentheses, "true")]
+    [InlineData(ConfigurationKeys.AddConditionParentheses, "\"ifLong\"")]
     [InlineData(ConfigurationKeys.BreakParentheses, "\"always\"")]
+    [InlineData(ConfigurationKeys.ConditionParenthesisContentPosition, "\"ifMultiline\"")]
+    [InlineData(ConfigurationKeys.IndentJoins, "1")]
+    [InlineData(ConfigurationKeys.MaxInsertLineLength, "0")]
+    [InlineData(ConfigurationKeys.MaxInsertLineLength, "1.5")]
+    [InlineData(ConfigurationKeys.MaxInsertLineLength, "\"80\"")]
+    [InlineData(ConfigurationKeys.MaxInsertLineLength, "2147483648")]
     [InlineData(ConfigurationKeys.BreakInsertStatements, "\"always\"")]
     [InlineData(ConfigurationKeys.BreakInsertLists, "\"preserve\"")]
     [InlineData(ConfigurationKeys.BreakInsertMultiRowColumns, "\"preserve\"")]
-    [InlineData(ConfigurationKeys.AddConditionParentheses, "true")]
-    [InlineData(ConfigurationKeys.AddConditionParentheses, "\"ifLong\"")]
-    [InlineData(ConfigurationKeys.ClauseBodyPosition, "\"always\"")]
-    [InlineData(ConfigurationKeys.ParenthesisContentPosition, "\"ifMultiline\"")]
     [InlineData(ConfigurationKeys.AlignColumnDefinitions, "\"always\"")]
-    [InlineData(ConfigurationKeys.CommaPosition, "\"end\"")]
-    [InlineData(ConfigurationKeys.IndentJoins, "1")]
     [InlineData(ConfigurationKeys.BreakDirectives, "\"never\"")]
-    [InlineData(ConfigurationKeys.Exclude, "\"obj\"")]
-    [InlineData(ConfigurationKeys.Exclude, "[1]")]
-    [InlineData(ConfigurationKeys.Exclude, "[\"\"]")]
-    [InlineData(ConfigurationKeys.Exclude, "null")]
-    [InlineData(ConfigurationKeys.Schema, "1")]
     public void InvalidValueIsConfigurationError(string key, string value)
     {
         using var temp = new TempDirectory();
-        var config = temp.Write(ConfigurationKeys.FileName, $"{{\n  // comment\n  \"{key}\": {value}\n}}\n");
+        var config = temp.Write(ConfigurationKeys.FileName, "// comment\n\n" + OptionProperty.CreateJson(key, value));
 
         var result = OptionsResolver.Resolve(temp.Combine("Query.sql"));
 
@@ -426,6 +474,20 @@ public sealed class OptionsResolverTests
     [InlineData("{\n  \"indentSize\": 2,\n  \"indentSize\": 3\n}", 3, "Duplicate key 'indentSize'.")]
     [InlineData("{\n  \"indentSize\": 2\n  \"tabWidth\": 3\n}", 3, "The configuration file is not valid JSON.")]
     [InlineData("[]", 1, "The configuration file must contain a JSON object.")]
+    [InlineData("{\n  \"insert\": {\n    \"foo\": 1\n  }\n}", 3, "Unknown key 'insert.foo'.")]
+    [InlineData("{\n  \"insert\": {\n    \"$schema\": \"\"\n  }\n}", 3, "Unknown key 'insert.$schema'.")]
+    [InlineData("{\n  \"insert\": {\n    \"indentSize\": 2\n  }\n}", 3, "Unknown key 'insert.indentSize'.")]
+    [InlineData("{\n  \"inserts\": {\n    \"maxLineLength\": 1\n  }\n}", 2, "Unknown key 'inserts'.")]
+    [InlineData("{\n  \"insert.maxLineLength\": 1\n}", 2, "Unknown key 'insert.maxLineLength'.")]
+    [InlineData("{\n  \"breakParentheses\": \"ifLong\"\n}", 2, "Unknown key 'breakParentheses'.")]
+    [InlineData("{\n  \"insert\": {\n    \"maxLineLength\": 1,\n    \"max\\u004cineLength\": 2\n  }\n}", 4, "Duplicate key 'insert.maxLineLength'.")]
+    [InlineData("{\n  \"insert\": {},\n  \"insert\": {\n    \"foo\": 1\n  }\n}", 3, "Duplicate key 'insert'.")]
+    [InlineData("{\n  \"insert\": null\n}", 2, "Invalid value 'null' for 'insert'.")]
+    [InlineData("{\n  \"insert\": \"always\"\n}", 2, "Invalid value 'always' for 'insert'.")]
+    [InlineData("{\n  \"insert\": []\n}", 2, "Invalid value '[]' for 'insert'.")]
+    [InlineData("{\n  \"insert\": {\n    \"maxLineLength\": { \"foo\": 1 }\n  }\n}", 3, "Invalid value '{...}' for 'insert.maxLineLength'.")]
+    [InlineData("{\n  \"indentSize\": { \"foo\": 1 }\n}", 2, "Invalid value '{...}' for 'indentSize'.")]
+    [InlineData("{\n  \"insert\": {\n    \"maxLineLength\": 1\n    \"foo\": 1\n  }\n}", 4, "The configuration file is not valid JSON.")]
     public void InvalidFileIsConfigurationError(string content, int line, string message)
     {
         using var temp = new TempDirectory();

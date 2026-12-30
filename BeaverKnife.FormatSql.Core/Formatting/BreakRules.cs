@@ -115,8 +115,12 @@ internal readonly ref struct BreakRules
         return ReadBody(start, nodes.FindTail(start, nodes.FindStart(nesting.GetPartner(open)!.Value)), true, options.BreakConditions, false, true);
     }
 
-    public bool IsContentBelow(BodyBreaks breaks) =>
-        (options.ParenthesisContentPosition == ContentPosition.NextLine) || ((options.ParenthesisContentPosition == ContentPosition.IfMultiple) && breaks.HasSeparator);
+    public bool IsContentBelow(int open, BodyBreaks breaks) => options.ConditionParenthesisContentPosition switch
+    {
+        ContentPosition.NextLine => true,
+        ContentPosition.IfWritten => nodes.HasLineBreak(open + 1, nodes.Read(nodes.FindContent(open)).Main + 1) || (breaks.HasSeparator && !nodes.HasLineBreak(open + 1, nesting.GetPartner(open)!.Value + 1)),
+        _ => false
+    };
 
     public BodyBreaks ReadBody(int start, int end, bool isCondition) => ReadBody(start, end, isCondition, isCondition ? options.BreakConditions : options.BreakListItems, false, false);
 

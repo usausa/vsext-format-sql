@@ -6,6 +6,12 @@
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
+    "exclude": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "pattern": "\\S" },
+      "default": [],
+      "description": "Glob patterns relative to the configuration file."
+    },
     "indentStyle": { "enum": [ "space", "tab" ], "default": "space" },
     "indentSize": { "type": "integer", "minimum": 1, "maximum": 100, "default": 4 },
     "tabWidth": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Defaults to indentSize when indentSize is set, otherwise 4." },
@@ -13,53 +19,125 @@
     "encoding": { "enum": [ "utf-8", "utf-8-bom", "utf-16le", "utf-16be", null ], "default": null, "description": "Encoding of files written by the .NET tool. null keeps the encoding. Visual Studio keeps the encoding of the document." },
     "insertFinalNewline": { "type": [ "boolean", "null" ], "default": null, "description": "true ends the file with one line break, false removes whitespace at the end of the file. null keeps the end of the file." },
     "maxBlankLines": { "type": [ "integer", "null" ], "minimum": 0, "maximum": 2147483647, "default": 1, "description": "Maximum number of consecutive blank lines. null keeps all blank lines." },
-    "indentComments": { "type": "boolean", "default": true, "description": "Move the second and following lines of multi-line comments by the same width as /*." },
     "maxLineLength": { "type": [ "integer", "null" ], "minimum": 1, "maximum": 2147483647, "default": 80, "description": "Default limit of the line length. Break lines that exceed this length at clauses, list items, conditions and parentheses. null for unlimited." },
-    "keywordCase": { "enum": [ "upper", "lower", "preserve" ], "default": "upper", "description": "Case of keywords." },
-    "functionCase": { "enum": [ "upper", "lower", "preserve" ], "default": "preserve", "description": "Case of functions, such as COUNT(...) and CURRENT_TIMESTAMP." },
-    "dataTypeCase": { "enum": [ "upper", "lower", "preserve" ], "default": "preserve", "description": "Case of data types in CAST, CONVERT, :: and CREATE TABLE." },
-    "identifierCase": { "enum": [ "upper", "lower", "preserve" ], "default": "preserve", "description": "Case of the other words, such as the names of tables, columns and aliases, TRUE and FALSE. Quoted names are not changed." },
-    "extraKeywords": { "type": "array", "items": { "type": "string", "pattern": "^(?:[A-Za-z_]|[^\\u0000-\\u007F])(?:[0-9A-Za-z_$#@]|[^\\u0000-\\u007F])*$" }, "default": [], "description": "Words that follow keywordCase in addition to the built-in keywords. One word per item." },
-    "ignoredKeywords": { "type": "array", "items": { "type": "string", "pattern": "^(?:[A-Za-z_]|[^\\u0000-\\u007F])(?:[0-9A-Za-z_$#@]|[^\\u0000-\\u007F])*$" }, "default": [], "description": "Words that follow identifierCase instead of keywordCase. One word per item." },
-    "breakStatements": { "enum": [ "always", "ifWritten", "ifLong" ], "default": "ifWritten", "description": "Break statements into lines, with each clause on its own line. ifWritten does so when the statement has a line break, ifLong when it exceeds maxLineLength." },
-    "clauseBodyPosition": { "enum": [ "sameLine", "nextLine", "ifMultiline" ], "default": "ifMultiline", "description": "Position of the bodies of clauses, such as SELECT, FROM and WHERE. ifMultiline uses the next line when the body has line breaks outside parentheses." },
-    "limitValuePosition": { "enum": [ "sameLine", "nextLine" ], "default": "sameLine", "description": "Position of the values of LIMIT, OFFSET and FETCH NEXT." },
-    "breakListItems": { "enum": [ "always", "ifWritten", "ifLong" ], "default": "always", "description": "Put each list item on its own line. ifWritten does so when there is a line break next to a comma." },
-    "commaPosition": { "enum": [ "leading", "trailing" ], "default": "trailing", "description": "Put commas at the start (leading) or the end (trailing) of lines." },
-    "breakConditions": { "enum": [ "always", "ifWritten", "ifLong" ], "default": "always", "description": "Break conditions at each AND and OR. ifWritten does so when there is a line break next to one of them." },
-    "logicalOperatorPosition": { "enum": [ "leading", "trailing" ], "default": "leading", "description": "Put AND and OR at the start (leading) or the end (trailing) of lines." },
-    "breakJoinConditions": { "enum": [ "always", "ifWritten", "ifMultiline", "ifLong" ], "default": "ifMultiline", "description": "Break lines between the table and the condition of JOIN, and of USING in MERGE. ifMultiline does so when the condition has line breaks." },
-    "joinOnPosition": { "enum": [ "leading", "trailing" ], "default": "leading", "description": "Break JOIN conditions before ON (leading) or after ON (trailing)." },
-    "indentJoins": { "type": "boolean", "default": false, "description": "Indent JOIN from FROM." },
-    "breakSubqueries": { "enum": [ "always", "ifWritten", "ifLong" ], "default": "always", "description": "Break subqueries into lines. ifWritten does so when the subquery has a line break." },
-    "subqueryOpenPosition": { "enum": [ "sameLine", "nextLine" ], "default": "sameLine", "description": "Position of the opening parenthesis of subqueries that have line breaks, after a keyword or an operator." },
-    "derivedTableClosePosition": { "enum": [ "outer", "inner" ], "default": "outer", "description": "Indent the closing parenthesis of subqueries in FROM, JOIN and USING like the line of the opening parenthesis (outer) or like the content (inner)." },
-    "withNamePosition": { "enum": [ "sameLine", "nextLine" ], "default": "sameLine", "description": "Position of the first name of WITH." },
-    "indentWithNames": { "type": "boolean", "default": true, "description": "Indent the names of WITH that are put on the next line." },
-    "indentWithQueries": { "type": "boolean", "default": true, "description": "Indent the statements of WITH from their names." },
-    "breakCase": { "enum": [ "always", "ifWritten", "ifMultiple", "ifLong" ], "default": "always", "description": "Break CASE into lines. ifWritten does so when it has a line break, ifMultiple when it has two or more WHEN." },
-    "casePosition": { "enum": [ "sameLine", "nextLine" ], "default": "sameLine", "description": "Position of CASE that has line breaks, after a keyword or an operator." },
-    "breakParentheses": { "enum": [ "ifWritten", "ifLong" ], "default": "ifLong", "description": "Break other parentheses, such as arguments, IN lists and conditions, into lines. ifWritten does so when they have a line break." },
-    "functionClosePosition": { "enum": [ "sameLine", "nextLine" ], "default": "nextLine", "description": "Position of the closing parenthesis of function arguments that have line breaks." },
-    "parenthesisContentPosition": { "enum": [ "sameLine", "nextLine", "ifMultiple" ], "default": "nextLine", "description": "Position of the content of conditions in parentheses that have line breaks. ifMultiple puts it on the next line when it has AND or OR." },
-    "parenthesisClosePosition": { "enum": [ "sameLine", "nextLine", "ifWritten" ], "default": "nextLine", "description": "Position of the closing parenthesis of conditions that have line breaks. ifWritten keeps the line break before it." },
-    "alignParenthesisContent": { "type": "boolean", "default": false, "description": "Align the lines of conditions in parentheses with the text after the opening parenthesis. It is used when the content is on the same line." },
-    "addConditionParentheses": { "enum": [ "never", "ifOr", "always" ], "default": "never", "description": "Add parentheses to each condition joined by AND and OR. ifOr adds them only where the conditions are joined by OR. Existing parentheses are kept." },
-    "maxInsertLineLength": { "type": [ "integer", "null" ], "minimum": 1, "maximum": 2147483647, "default": null, "description": "Limit of the lines with the columns or the values of INSERT, used in place of maxLineLength. null for the same limit as maxLineLength." },
-    "breakInsertStatements": { "enum": [ "ifWritten", "ifLong" ], "default": "ifWritten", "description": "Break INSERT ... VALUES written on one line. ifWritten keeps it on one line even when it exceeds maxLineLength. Applies when breakStatements is ifWritten." },
-    "breakInsertLists": { "enum": [ "always", "ifWritten", "ifLong", "never" ], "default": "ifLong", "description": "Put each column and value of INSERT on its own line, for one row and INSERT ... SELECT. The columns and the values are broken together." },
-    "insertColumnsPosition": { "enum": [ "sameLine", "nextLine" ], "default": "sameLine", "description": "Position of the column list of INSERT, for one row and INSERT ... SELECT." },
-    "insertValuesPosition": { "enum": [ "sameLine", "nextLine" ], "default": "sameLine", "description": "Position of the values of INSERT that has one row. More rows are put on the next line." },
-    "breakInsertMultiRowColumns": { "enum": [ "always", "ifWritten", "ifLong", "never" ], "default": "ifLong", "description": "Put each column of INSERT that has two or more rows on its own line. Each row stays on one line." },
-    "insertMultiRowColumnsPosition": { "enum": [ "sameLine", "nextLine" ], "default": "sameLine", "description": "Position of the column list of INSERT that has two or more rows." },
-    "alignColumnDefinitions": { "type": "boolean", "default": false, "description": "Align the column definitions of CREATE TABLE." },
-    "breakDirectives": { "enum": [ "always", "ifWritten" ], "default": "always", "description": "Put each 2-way SQL directive on its own line." },
-    "indentDirectives": { "type": "boolean", "default": false, "description": "Indent 2-way SQL directives like the text after them. false puts them at the start of the line." },
-    "exclude": {
-      "type": "array",
-      "items": { "type": "string", "minLength": 1, "pattern": "\\S" },
-      "default": [],
-      "description": "Glob patterns relative to the configuration file."
+    "indentComments": { "type": "boolean", "default": true, "description": "Move the second and following lines of multi-line comments by the same width as /*." },
+    "letterCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "keywords": { "enum": [ "upper", "lower", "preserve" ], "default": "upper", "description": "Case of keywords." },
+        "functions": { "enum": [ "upper", "lower", "preserve" ], "default": "preserve", "description": "Case of functions, such as COUNT(...) and CURRENT_TIMESTAMP." },
+        "dataTypes": { "enum": [ "upper", "lower", "preserve" ], "default": "preserve", "description": "Case of data types in CAST, CONVERT, :: and CREATE TABLE." },
+        "identifiers": { "enum": [ "upper", "lower", "preserve" ], "default": "preserve", "description": "Case of the other words, such as the names of tables, columns and aliases, TRUE and FALSE. Quoted names are not changed." },
+        "extraKeywords": { "type": "array", "items": { "type": "string", "pattern": "^(?:[A-Za-z_]|[^\\u0000-\\u007F])(?:[0-9A-Za-z_$#@]|[^\\u0000-\\u007F])*$" }, "default": [], "description": "Words that follow letterCase.keywords in addition to the built-in keywords. One word per item." },
+        "ignoredKeywords": { "type": "array", "items": { "type": "string", "pattern": "^(?:[A-Za-z_]|[^\\u0000-\\u007F])(?:[0-9A-Za-z_$#@]|[^\\u0000-\\u007F])*$" }, "default": [], "description": "Words that follow letterCase.identifiers instead of letterCase.keywords. One word per item." }
+      }
+    },
+    "statements": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "break": { "enum": [ "always", "ifWritten", "ifLong" ], "default": "ifWritten", "description": "Break statements into lines, with each clause on its own line. ifWritten does so when the statement has a line break, ifLong when it exceeds maxLineLength." }
+      }
+    },
+    "clauses": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bodyPosition": { "enum": [ "sameLine", "nextLine", "ifMultiline" ], "default": "ifMultiline", "description": "Position of the bodies of clauses, such as SELECT, FROM and WHERE. ifMultiline uses the next line when the body has line breaks outside parentheses." },
+        "limitValuePosition": { "enum": [ "sameLine", "nextLine" ], "default": "sameLine", "description": "Position of the values of LIMIT, OFFSET and FETCH NEXT." }
+      }
+    },
+    "lists": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "break": { "enum": [ "always", "ifWritten", "ifLong" ], "default": "always", "description": "Put each list item on its own line. ifWritten does so when there is a line break next to a comma." },
+        "commaPosition": { "enum": [ "leading", "trailing" ], "default": "trailing", "description": "Put commas at the start (leading) or the end (trailing) of lines." }
+      }
+    },
+    "conditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "break": { "enum": [ "always", "ifWritten", "ifLong" ], "default": "always", "description": "Break conditions at each AND and OR. ifWritten does so when there is a line break next to one of them." },
+        "logicalOperatorPosition": { "enum": [ "leading", "trailing" ], "default": "leading", "description": "Put AND and OR at the start (leading) or the end (trailing) of lines." },
+        "addParentheses": { "enum": [ "never", "ifOr", "always" ], "default": "never", "description": "Add parentheses to each condition joined by AND and OR. ifOr adds them only where the conditions are joined by OR. Existing parentheses are kept." }
+      }
+    },
+    "parentheses": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "break": { "enum": [ "ifWritten", "ifLong" ], "default": "ifLong", "description": "Break other parentheses, such as arguments, IN lists and conditions, into lines. Subqueries, the lists of INSERT and the columns of CREATE TABLE have their own settings. ifWritten does so when they have a line break." },
+        "functionArgumentsClosePosition": { "enum": [ "sameLine", "nextLine", "ifWritten" ], "default": "nextLine", "description": "Position of the closing parenthesis of function arguments that have line breaks. ifWritten keeps the line break before it." },
+        "conditionContentPosition": { "enum": [ "sameLine", "nextLine", "ifWritten" ], "default": "nextLine", "description": "Position of the content of conditions in parentheses and (CASE ... END) that have line breaks. ifWritten keeps the line break before it." },
+        "conditionClosePosition": { "enum": [ "sameLine", "nextLine", "ifWritten" ], "default": "nextLine", "description": "Position of the closing parenthesis of conditions in parentheses and (CASE ... END) that have line breaks. ifWritten keeps the line break before it." },
+        "alignConditionContent": { "type": "boolean", "default": false, "description": "Align the lines of conditions in parentheses with the text after the opening parenthesis. It is used when the first condition is on the same line." }
+      }
+    },
+    "caseExpressions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "break": { "enum": [ "always", "ifWritten", "ifMultipleWhen", "ifLong" ], "default": "always", "description": "Break CASE into lines. ifWritten does so when it has a line break, ifMultipleWhen when it has two or more WHEN." },
+        "position": { "enum": [ "sameLine", "nextLine" ], "default": "sameLine", "description": "Position of CASE that has line breaks, after a keyword or an operator." }
+      }
+    },
+    "joins": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "breakBeforeCondition": { "enum": [ "always", "ifWritten", "ifMultiline", "ifLong" ], "default": "ifMultiline", "description": "Break lines between the table and the condition of JOIN, and of USING in MERGE. ifMultiline does so when the condition has line breaks." },
+        "onPosition": { "enum": [ "leading", "trailing" ], "default": "leading", "description": "Break JOIN conditions before ON (leading) or after ON (trailing)." },
+        "indent": { "type": "boolean", "default": false, "description": "Indent JOIN from FROM." }
+      }
+    },
+    "subqueries": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "break": { "enum": [ "always", "ifWritten", "ifLong" ], "default": "always", "description": "Break subqueries into lines. ifWritten does so when the subquery has a line break." },
+        "openPosition": { "enum": [ "sameLine", "nextLine" ], "default": "sameLine", "description": "Position of the opening parenthesis of subqueries that have line breaks, after a keyword or an operator." },
+        "derivedTableClosePosition": { "enum": [ "outer", "inner" ], "default": "outer", "description": "Indent the closing parenthesis of subqueries in FROM, JOIN and USING like the line of the opening parenthesis (outer) or like the content (inner)." }
+      }
+    },
+    "ctes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "namePosition": { "enum": [ "sameLine", "nextLine" ], "default": "sameLine", "description": "Position of the first name of WITH." },
+        "indentNames": { "type": "boolean", "default": true, "description": "Indent the names of WITH that are put on the next line." },
+        "indentQueries": { "type": "boolean", "default": true, "description": "Indent the statements of WITH from their names." }
+      }
+    },
+    "insert": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxLineLength": { "type": [ "integer", "null" ], "minimum": 1, "maximum": 2147483647, "default": null, "description": "Limit of the lines with the columns or the values of INSERT, used in place of maxLineLength. null for the same limit as maxLineLength." },
+        "breakSingleLineValuesStatements": { "enum": [ "ifWritten", "ifLong" ], "default": "ifWritten", "description": "Break INSERT ... VALUES written on one line, with any number of rows. ifWritten keeps it on one line even when it exceeds maxLineLength. Applies when statements.break is ifWritten." },
+        "breakLists": { "enum": [ "always", "ifWritten", "ifLong", "never" ], "default": "ifLong", "description": "Put each column and value of INSERT on its own line, for one row and INSERT ... SELECT. The columns and the values are broken together." },
+        "columnsPosition": { "enum": [ "sameLine", "nextLine" ], "default": "sameLine", "description": "Position of the column list of INSERT, for one row and INSERT ... SELECT." },
+        "valuesPosition": { "enum": [ "sameLine", "nextLine" ], "default": "sameLine", "description": "Position of the values of INSERT that has one row. More rows are put on the next line." },
+        "breakMultiRowColumns": { "enum": [ "always", "ifWritten", "ifLong", "never" ], "default": "ifLong", "description": "Put each column of INSERT that has two or more rows on its own line. Each row stays on one line." },
+        "multiRowColumnsPosition": { "enum": [ "sameLine", "nextLine" ], "default": "sameLine", "description": "Position of the column list of INSERT that has two or more rows." }
+      }
+    },
+    "createTable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "alignColumnDefinitions": { "type": "boolean", "default": false, "description": "Align the column definitions of CREATE TABLE." }
+      }
+    },
+    "directives": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "break": { "enum": [ "always", "ifWritten" ], "default": "always", "description": "Put each 2-way SQL directive on its own line." },
+        "indent": { "type": "boolean", "default": false, "description": "Indent 2-way SQL directives like the text after them. false puts them at the start of the line." }
+      }
     }
   }
 }

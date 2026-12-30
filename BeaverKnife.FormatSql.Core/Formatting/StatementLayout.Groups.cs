@@ -16,7 +16,7 @@ internal ref partial struct StatementLayout
         var indent = groupIndent;
         var end = nodes.FindStart(nesting.GetPartner(open)!.Value);
         var body = WriteGroupHead(open, end, indent);
-        if (groups[open].HasFlag(GroupTraits.Function) && (options.FunctionClosePosition == LinePosition.SameLine))
+        if (groups[open].HasFlag(GroupTraits.Function) && !IsFunctionCloseBelow(end, nesting.GetPartner(open)!.Value))
         {
             IsLineStart = true;
             WriteParenthesis(open, body, end, indent + indentWidth);
@@ -32,19 +32,26 @@ internal ref partial struct StatementLayout
         groupIndent = indent;
     }
 
+    private readonly bool IsFunctionCloseBelow(int end, int close) => options.FunctionArgumentsClosePosition switch
+    {
+        EndPosition.NextLine => true,
+        EndPosition.IfWritten => nodes.HasLineBreak(end, close + 1),
+        _ => false
+    };
+
     private void WriteHanging(int open)
     {
         var indent = groupIndent;
         var end = nodes.FindStart(nesting.GetPartner(open)!.Value);
         var breaks = rules.ReadContent(open);
         var body = WriteLead(nodes.FindContent(open), end, indent);
-        IsLineStart |= rules.IsContentBelow(breaks) || IsOwnLine(nodes.Read(body));
+        IsLineStart |= rules.IsContentBelow(open, breaks) || IsOwnLine(nodes.Read(body));
         var canKeepClose = IsLineStart || breaks.HasSeparator;
         var contentIndent = IsLineStart ? indent + indentWidth : GetHangingIndent(open, breaks.HasSeparator);
         groupIndent = contentIndent;
         var conditionPlace = GetPlace(BreakPlaces.Condition, body, breaks);
         WriteCondition(body, end, contentIndent, breaks.IsSplit, false, conditionPlace, conditionPlace);
-        IsLineStart |= options.ParenthesisClosePosition switch
+        IsLineStart |= options.ConditionParenthesisClosePosition switch
         {
             EndPosition.NextLine => true,
             EndPosition.IfWritten => canKeepClose && nodes.HasLineBreak(end, nesting.GetPartner(open)!.Value + 1),
@@ -61,10 +68,10 @@ internal ref partial struct StatementLayout
             return groupIndent;
         }
 
-        return options.AlignParenthesisContent && (lineStart is { } start) && (lineLength.FindColumn(start, open + 1, lineIndent) is { } column) ? column : groupIndent + indentWidth;
+        return options.AlignConditionParenthesisContent && (lineStart is { } start) && (lineLength.FindColumn(start, open + 1, lineIndent) is { } column) ? column : groupIndent + indentWidth;
     }
 
-    private readonly bool IsContentIndented(int open) => options.IndentWithQueries || !groups[open].HasFlag(GroupTraits.CommonTable);
+    private readonly bool IsContentIndented(int open) => options.IndentCteQueries || !groups[open].HasFlag(GroupTraits.CommonTable);
 
     private int WriteGroupHead(int open, int end, int indent)
     {

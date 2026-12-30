@@ -4,7 +4,11 @@ public static class ConfigurationKeys
 {
     public const string FileName = ".format-sql.json";
 
+    public const char Separator = '.';
+
     public const string Schema = "$schema";
+
+    public const string Exclude = "exclude";
 
     public const string IndentStyle = "indentStyle";
 
@@ -20,94 +24,93 @@ public static class ConfigurationKeys
 
     public const string MaxBlankLines = "maxBlankLines";
 
-    public const string IndentComments = "indentComments";
-
     public const string MaxLineLength = "maxLineLength";
 
-    public const string KeywordCase = "keywordCase";
+    public const string IndentComments = "indentComments";
 
-    public const string FunctionCase = "functionCase";
+    public const string KeywordCase = "letterCase.keywords";
 
-    public const string DataTypeCase = "dataTypeCase";
+    public const string FunctionCase = "letterCase.functions";
 
-    public const string IdentifierCase = "identifierCase";
+    public const string DataTypeCase = "letterCase.dataTypes";
 
-    public const string ExtraKeywords = "extraKeywords";
+    public const string IdentifierCase = "letterCase.identifiers";
 
-    public const string IgnoredKeywords = "ignoredKeywords";
+    public const string ExtraKeywords = "letterCase.extraKeywords";
 
-    public const string BreakStatements = "breakStatements";
+    public const string IgnoredKeywords = "letterCase.ignoredKeywords";
 
-    public const string ClauseBodyPosition = "clauseBodyPosition";
+    public const string BreakStatements = "statements.break";
 
-    public const string LimitValuePosition = "limitValuePosition";
+    public const string ClauseBodyPosition = "clauses.bodyPosition";
 
-    public const string BreakListItems = "breakListItems";
+    public const string LimitValuePosition = "clauses.limitValuePosition";
 
-    public const string CommaPosition = "commaPosition";
+    public const string BreakListItems = "lists.break";
 
-    public const string BreakConditions = "breakConditions";
+    public const string CommaPosition = "lists.commaPosition";
 
-    public const string LogicalOperatorPosition = "logicalOperatorPosition";
+    public const string BreakConditions = "conditions.break";
 
-    public const string BreakJoinConditions = "breakJoinConditions";
+    public const string LogicalOperatorPosition = "conditions.logicalOperatorPosition";
 
-    public const string JoinOnPosition = "joinOnPosition";
+    public const string AddConditionParentheses = "conditions.addParentheses";
 
-    public const string IndentJoins = "indentJoins";
+    public const string BreakParentheses = "parentheses.break";
 
-    public const string BreakSubqueries = "breakSubqueries";
+    public const string FunctionArgumentsClosePosition = "parentheses.functionArgumentsClosePosition";
 
-    public const string SubqueryOpenPosition = "subqueryOpenPosition";
+    public const string ConditionParenthesisContentPosition = "parentheses.conditionContentPosition";
 
-    public const string DerivedTableClosePosition = "derivedTableClosePosition";
+    public const string ConditionParenthesisClosePosition = "parentheses.conditionClosePosition";
 
-    public const string WithNamePosition = "withNamePosition";
+    public const string AlignConditionParenthesisContent = "parentheses.alignConditionContent";
 
-    public const string IndentWithNames = "indentWithNames";
+    public const string BreakCaseExpressions = "caseExpressions.break";
 
-    public const string IndentWithQueries = "indentWithQueries";
+    public const string CaseExpressionPosition = "caseExpressions.position";
 
-    public const string BreakCase = "breakCase";
+    public const string BreakJoinConditions = "joins.breakBeforeCondition";
 
-    public const string CasePosition = "casePosition";
+    public const string JoinOnPosition = "joins.onPosition";
 
-    public const string BreakParentheses = "breakParentheses";
+    public const string IndentJoins = "joins.indent";
 
-    public const string FunctionClosePosition = "functionClosePosition";
+    public const string BreakSubqueries = "subqueries.break";
 
-    public const string ParenthesisContentPosition = "parenthesisContentPosition";
+    public const string SubqueryOpenPosition = "subqueries.openPosition";
 
-    public const string ParenthesisClosePosition = "parenthesisClosePosition";
+    public const string DerivedTableClosePosition = "subqueries.derivedTableClosePosition";
 
-    public const string AlignParenthesisContent = "alignParenthesisContent";
+    public const string CteNamePosition = "ctes.namePosition";
 
-    public const string AddConditionParentheses = "addConditionParentheses";
+    public const string IndentCteNames = "ctes.indentNames";
 
-    public const string MaxInsertLineLength = "maxInsertLineLength";
+    public const string IndentCteQueries = "ctes.indentQueries";
 
-    public const string BreakInsertStatements = "breakInsertStatements";
+    public const string MaxInsertLineLength = "insert.maxLineLength";
 
-    public const string BreakInsertLists = "breakInsertLists";
+    public const string BreakInsertStatements = "insert.breakSingleLineValuesStatements";
 
-    public const string InsertColumnsPosition = "insertColumnsPosition";
+    public const string BreakInsertLists = "insert.breakLists";
 
-    public const string InsertValuesPosition = "insertValuesPosition";
+    public const string InsertColumnsPosition = "insert.columnsPosition";
 
-    public const string BreakInsertMultiRowColumns = "breakInsertMultiRowColumns";
+    public const string InsertValuesPosition = "insert.valuesPosition";
 
-    public const string InsertMultiRowColumnsPosition = "insertMultiRowColumnsPosition";
+    public const string BreakInsertMultiRowColumns = "insert.breakMultiRowColumns";
 
-    public const string AlignColumnDefinitions = "alignColumnDefinitions";
+    public const string InsertMultiRowColumnsPosition = "insert.multiRowColumnsPosition";
 
-    public const string BreakDirectives = "breakDirectives";
+    public const string AlignColumnDefinitions = "createTable.alignColumnDefinitions";
 
-    public const string IndentDirectives = "indentDirectives";
+    public const string BreakDirectives = "directives.break";
 
-    public const string Exclude = "exclude";
+    public const string IndentDirectives = "directives.indent";
 
     public static IReadOnlyList<string> All { get; } =
     [
+        Exclude,
         IndentStyle,
         IndentSize,
         TabWidth,
@@ -115,8 +118,8 @@ public static class ConfigurationKeys
         Encoding,
         InsertFinalNewline,
         MaxBlankLines,
-        IndentComments,
         MaxLineLength,
+        IndentComments,
         KeywordCase,
         FunctionCase,
         DataTypeCase,
@@ -130,23 +133,23 @@ public static class ConfigurationKeys
         CommaPosition,
         BreakConditions,
         LogicalOperatorPosition,
+        AddConditionParentheses,
+        BreakParentheses,
+        FunctionArgumentsClosePosition,
+        ConditionParenthesisContentPosition,
+        ConditionParenthesisClosePosition,
+        AlignConditionParenthesisContent,
+        BreakCaseExpressions,
+        CaseExpressionPosition,
         BreakJoinConditions,
         JoinOnPosition,
         IndentJoins,
         BreakSubqueries,
         SubqueryOpenPosition,
         DerivedTableClosePosition,
-        WithNamePosition,
-        IndentWithNames,
-        IndentWithQueries,
-        BreakCase,
-        CasePosition,
-        BreakParentheses,
-        FunctionClosePosition,
-        ParenthesisContentPosition,
-        ParenthesisClosePosition,
-        AlignParenthesisContent,
-        AddConditionParentheses,
+        CteNamePosition,
+        IndentCteNames,
+        IndentCteQueries,
         MaxInsertLineLength,
         BreakInsertStatements,
         BreakInsertLists,
@@ -158,4 +161,8 @@ public static class ConfigurationKeys
         BreakDirectives,
         IndentDirectives
     ];
+
+    private static HashSet<string> Groups { get; } = All.Where(static x => x.Contains(Separator, StringComparison.Ordinal)).Select(static x => x[..x.IndexOf(Separator, StringComparison.Ordinal)]).ToHashSet(StringComparer.Ordinal);
+
+    public static bool IsGroup(string key) => Groups.Contains(key);
 }

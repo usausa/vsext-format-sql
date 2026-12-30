@@ -1,9 +1,0 @@
-{
-  "options": {
-    "breakParentheses": "ifWritten",
-    "breakSubqueries": "ifWritten",
-    "breakCase": "ifWritten",
-    "parenthesisContentPosition": "ifMultiple",
-    "parenthesisClosePosition": "sameLine"
-  }
-}

@@ -76,7 +76,7 @@ public sealed class CliApplicationTests
     public async Task UnformattedFileIsFormatted()
     {
         using var temp = new TempDirectory();
-        temp.Write(ConfigurationKeys.FileName, """{ "keywordCase": "lower" }""");
+        temp.Write(ConfigurationKeys.FileName, """{ "letterCase": { "keywords": "lower" } }""");
         var path = temp.Write("Query.sql", "SELECT  1;\n");
 
         var check = await CliRunner.RunAsync(temp.Path, "check");

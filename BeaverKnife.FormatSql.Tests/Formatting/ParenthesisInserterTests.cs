@@ -12,7 +12,7 @@ public sealed class ParenthesisInserterTests
         BreakConditions = BreakMode.IfLong,
         BreakJoinConditions = BreakMode.IfLong,
         BreakSubqueries = BreakMode.IfLong,
-        BreakCase = BreakMode.IfLong,
+        BreakCaseExpressions = BreakMode.IfLong,
         BreakParentheses = BreakMode.IfLong,
         BreakDirectives = BreakMode.IfWritten
     };

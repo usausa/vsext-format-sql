@@ -13,7 +13,7 @@ internal ref partial struct StatementLayout
         GetKeptPlace(options.BreakJoinConditions, BreakPlaces.Join) |
         GetKeptPlace(options.BreakParentheses, BreakPlaces.Parenthesis) |
         GetKeptPlace(options.BreakSubqueries, BreakPlaces.Subquery) |
-        GetKeptPlace(options.BreakCase, BreakPlaces.Case) |
+        GetKeptPlace(options.BreakCaseExpressions, BreakPlaces.Case) |
         GetKeptPlace(options.BreakInsertLists, BreakPlaces.Insert) |
         GetKeptPlace(options.BreakInsertMultiRowColumns, BreakPlaces.Insert);
 
@@ -147,7 +147,7 @@ internal ref partial struct StatementLayout
     {
         var traits = groups[open];
         groups[open] = traits | GroupTraits.MultiLine | (traits.HasFlag(GroupTraits.BelowWhenMultiLine) ? GroupTraits.Below : GroupTraits.None);
-        if (traits.HasFlag(GroupTraits.Hanging) && (options.ParenthesisContentPosition == ContentPosition.SameLine))
+        if (traits.HasFlag(GroupTraits.Hanging) && !rules.IsContentBelow(open, rules.ReadContent(open)))
         {
             SplitHanging(open);
             return;

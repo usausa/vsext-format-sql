@@ -12,7 +12,7 @@ public sealed class FormattingInvariantTests
         ["always"] = static x => SetLayout(x, BreakMode.Always),
         ["never"] = static x => SetLayout(x, BreakMode.IfLong),
         ["preserve"] = static x => SetLayout(x, BreakMode.IfWritten) with { MaxBlankLines = null },
-        ["multiline"] = static x => SetLayout(x, BreakMode.Always) with { BreakCase = BreakMode.IfMultiple, BreakJoinConditions = BreakMode.IfMultiline, ClauseBodyPosition = BodyPosition.IfMultiline },
+        ["multiline"] = static x => SetLayout(x, BreakMode.Always) with { BreakCaseExpressions = BreakMode.IfMultipleWhen, BreakJoinConditions = BreakMode.IfMultiline, ClauseBodyPosition = BodyPosition.IfMultiline },
         ["innerClose"] = static x => x with { DerivedTableClosePosition = ClosePosition.Inner, IndentJoins = true, SubqueryOpenPosition = LinePosition.NextLine },
         ["leadingCommas"] = static x => x with { CommaPosition = TokenPosition.Leading, JoinOnPosition = TokenPosition.Leading },
         ["trailingOperators"] = static x => x with { LogicalOperatorPosition = TokenPosition.Trailing, JoinOnPosition = TokenPosition.Trailing },
@@ -40,18 +40,20 @@ public sealed class FormattingInvariantTests
         ["inlineDirectives"] = static x => x with { BreakDirectives = BreakMode.IfWritten },
         ["indentDirectives"] = static x => x with { IndentDirectives = true },
         ["indentInlineDirectives"] = static x => SetLayout(x, BreakMode.IfWritten) with { IndentDirectives = true, CommaPosition = TokenPosition.Leading },
-        ["withNames"] = static x => SetLayout(x, BreakMode.Always) with { IndentWithNames = false, IndentWithQueries = false },
-        ["withQueries"] = static x => SetLayout(x, BreakMode.IfWritten) with { IndentWithQueries = false },
+        ["withNames"] = static x => SetLayout(x, BreakMode.Always) with { IndentCteNames = false, IndentCteQueries = false },
+        ["withQueries"] = static x => SetLayout(x, BreakMode.IfWritten) with { IndentCteQueries = false },
         ["usual"] = SetUsual,
         ["shortUsual"] = static x => SetUsual(x) with { MaxLineLength = 32, BreakInsertStatements = BreakMode.IfLong },
         ["usualTab"] = static x => SetUsual(x) with { IndentStyle = IndentStyle.Tab, TabWidth = 8, LogicalOperatorPosition = TokenPosition.Trailing },
-        ["usualAligned"] = static x => SetUsual(x) with { MaxLineLength = 32, ParenthesisContentPosition = ContentPosition.SameLine, ParenthesisClosePosition = EndPosition.SameLine, AlignParenthesisContent = true },
-        ["contentIfMultiple"] = static x => x with { MaxLineLength = 40, ParenthesisContentPosition = ContentPosition.IfMultiple },
-        ["closeIfWritten"] = static x => x with { MaxLineLength = 40, ParenthesisClosePosition = EndPosition.IfWritten },
-        ["closeIfWrittenAligned"] = static x => SetUsual(x) with { ParenthesisContentPosition = ContentPosition.SameLine, AlignParenthesisContent = true },
-        ["contentSameLine"] = static x => x with { MaxLineLength = 40, ParenthesisContentPosition = ContentPosition.SameLine },
-        ["closeSameLine"] = static x => x with { MaxLineLength = 40, ParenthesisClosePosition = EndPosition.SameLine },
-        ["functionSameLine"] = static x => x with { MaxLineLength = 24, FunctionClosePosition = LinePosition.SameLine },
+        ["usualAligned"] = static x => SetUsual(x) with { MaxLineLength = 32, ConditionParenthesisContentPosition = ContentPosition.SameLine, ConditionParenthesisClosePosition = EndPosition.SameLine },
+        ["contentIfWritten"] = static x => x with { MaxLineLength = 40, ConditionParenthesisContentPosition = ContentPosition.IfWritten },
+        ["contentIfWrittenShort"] = static x => SetUsual(x) with { MaxLineLength = 32, BreakConditions = BreakMode.IfLong, AlignConditionParenthesisContent = false },
+        ["closeIfWritten"] = static x => x with { MaxLineLength = 40, ConditionParenthesisClosePosition = EndPosition.IfWritten },
+        ["closeIfWrittenAligned"] = static x => SetUsual(x) with { ConditionParenthesisContentPosition = ContentPosition.SameLine },
+        ["contentSameLine"] = static x => x with { MaxLineLength = 40, ConditionParenthesisContentPosition = ContentPosition.SameLine },
+        ["closeSameLine"] = static x => x with { MaxLineLength = 40, ConditionParenthesisClosePosition = EndPosition.SameLine },
+        ["functionSameLine"] = static x => x with { MaxLineLength = 24, FunctionArgumentsClosePosition = EndPosition.SameLine },
+        ["functionIfWritten"] = static x => x with { MaxLineLength = 24, FunctionArgumentsClosePosition = EndPosition.IfWritten },
         ["insertsShort"] = static x => x with { MaxInsertLineLength = 24, BreakInsertStatements = BreakMode.IfLong },
         ["insertsMultiRowAlways"] = static x => x with { MaxInsertLineLength = 24, BreakInsertStatements = BreakMode.IfLong, BreakInsertLists = BreakMode.IfLong, BreakInsertMultiRowColumns = BreakMode.Always },
         ["insertsMultiRowWritten"] = static x => x with { MaxInsertLineLength = 24, BreakInsertStatements = BreakMode.IfLong, BreakInsertLists = BreakMode.IfLong, BreakInsertMultiRowColumns = BreakMode.IfWritten },
@@ -232,7 +234,7 @@ public sealed class FormattingInvariantTests
             BreakConditions = mode,
             BreakJoinConditions = mode,
             BreakSubqueries = mode,
-            BreakCase = mode,
+            BreakCaseExpressions = mode,
             BreakParentheses = mode == BreakMode.IfWritten ? BreakMode.IfWritten : BreakMode.IfLong,
             BreakInsertStatements = mode == BreakMode.IfWritten ? BreakMode.IfWritten : BreakMode.IfLong,
             BreakInsertLists = mode,
@@ -240,13 +242,13 @@ public sealed class FormattingInvariantTests
             BreakDirectives = mode == BreakMode.IfWritten ? BreakMode.IfWritten : BreakMode.Always,
             ClauseBodyPosition = mode == BreakMode.Always ? BodyPosition.NextLine : BodyPosition.SameLine,
             LimitValuePosition = position,
-            FunctionClosePosition = position,
+            FunctionArgumentsClosePosition = position == LinePosition.NextLine ? EndPosition.NextLine : EndPosition.SameLine,
             InsertColumnsPosition = position,
             InsertValuesPosition = position,
             InsertMultiRowColumnsPosition = position,
-            WithNamePosition = position,
+            CteNamePosition = position,
             SubqueryOpenPosition = position,
-            CasePosition = position,
+            CaseExpressionPosition = position,
             AlignColumnDefinitions = mode == BreakMode.Always
         };
     }
@@ -257,7 +259,7 @@ public sealed class FormattingInvariantTests
         MaxInsertLineLength = 80,
         BreakJoinConditions = BreakMode.Always,
         BreakSubqueries = BreakMode.IfWritten,
-        BreakCase = BreakMode.IfWritten,
+        BreakCaseExpressions = BreakMode.IfWritten,
         BreakParentheses = BreakMode.IfWritten,
         BreakInsertStatements = BreakMode.IfLong,
         BreakInsertLists = BreakMode.Always,
@@ -265,9 +267,10 @@ public sealed class FormattingInvariantTests
         ClauseBodyPosition = BodyPosition.NextLine,
         LimitValuePosition = LinePosition.NextLine,
         InsertMultiRowColumnsPosition = LinePosition.NextLine,
-        FunctionClosePosition = LinePosition.SameLine,
-        ParenthesisContentPosition = ContentPosition.IfMultiple,
-        ParenthesisClosePosition = EndPosition.IfWritten,
+        FunctionArgumentsClosePosition = EndPosition.IfWritten,
+        ConditionParenthesisContentPosition = ContentPosition.IfWritten,
+        ConditionParenthesisClosePosition = EndPosition.IfWritten,
+        AlignConditionParenthesisContent = true,
         DerivedTableClosePosition = ClosePosition.Inner,
         JoinOnPosition = TokenPosition.Trailing,
         AlignColumnDefinitions = true
@@ -390,7 +393,7 @@ public sealed class FormattingInvariantTests
             foreach (var statement in statements.Where(x => (i >= x.BodyStart) && (i < x.End) && !kept.Contains(x)))
             {
                 var isAligned = (statement.Kind == SqlStatementKind.CreateTable) && options.AlignColumnDefinitions;
-                Assert.True((actual is "" or " ") || (isAligned && (actual.Trim(' ').Length == 0)) || (actual.StartsWith('\n') && (actual.TrimStart('\n').Replace(indent, string.Empty, StringComparison.Ordinal).Trim(options.AlignParenthesisContent ? ' ' : '\n').Length == 0)));
+                Assert.True((actual is "" or " ") || (isAligned && (actual.Trim(' ').Length == 0)) || (actual.StartsWith('\n') && (actual.TrimStart('\n').Replace(indent, string.Empty, StringComparison.Ordinal).Trim(options.AlignConditionParenthesisContent ? ' ' : '\n').Length == 0)));
             }
         }
     }

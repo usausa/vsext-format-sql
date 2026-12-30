@@ -93,13 +93,13 @@ public sealed class GroupLayoutTests
     [InlineData(BreakMode.IfLong, "SELECT CASE\nWHEN a = 1 THEN 2\nELSE 3\nEND\nFROM t", "SELECT CASE WHEN a = 1 THEN 2 ELSE 3 END\nFROM t")]
     [InlineData(BreakMode.IfLong, "SELECT CASE WHEN a = 1 THEN 2 -- b\nELSE 3 END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN 2 -- b\n        ELSE 3\n    END\nFROM t")]
     [InlineData(BreakMode.IfLong, "SELECT CASE WHEN a IN (SELECT 1) THEN 2 END\nFROM t", "SELECT\n    CASE\n        WHEN a IN (\n            SELECT 1\n        ) THEN 2\n    END\nFROM t")]
-    [InlineData(BreakMode.IfMultiple, "SELECT CASE\nWHEN a = 1 THEN 2 END, CASE WHEN b = 1 THEN 2 WHEN c = 1 THEN 3 END\nFROM t", "SELECT\n    CASE WHEN a = 1 THEN 2 END,\n    CASE\n        WHEN b = 1 THEN 2\n        WHEN c = 1 THEN 3\n    END\nFROM t")]
-    [InlineData(BreakMode.IfMultiple, "SELECT CASE WHEN a = 1 THEN CASE WHEN b = 1 THEN 2 WHEN c = 1 THEN 3 END END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN CASE\n            WHEN b = 1 THEN 2\n            WHEN c = 1 THEN 3\n        END\n    END\nFROM t")]
+    [InlineData(BreakMode.IfMultipleWhen, "SELECT CASE\nWHEN a = 1 THEN 2 END, CASE WHEN b = 1 THEN 2 WHEN c = 1 THEN 3 END\nFROM t", "SELECT\n    CASE WHEN a = 1 THEN 2 END,\n    CASE\n        WHEN b = 1 THEN 2\n        WHEN c = 1 THEN 3\n    END\nFROM t")]
+    [InlineData(BreakMode.IfMultipleWhen, "SELECT CASE WHEN a = 1 THEN CASE WHEN b = 1 THEN 2 WHEN c = 1 THEN 3 END END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN CASE\n            WHEN b = 1 THEN 2\n            WHEN c = 1 THEN 3\n        END\n    END\nFROM t")]
     [InlineData(BreakMode.IfWritten, "SELECT CASE WHEN a = 1 THEN 2 END, CASE\nWHEN b = 1 THEN 2 END\nFROM t", "SELECT\n    CASE WHEN a = 1 THEN 2 END,\n    CASE\n        WHEN b = 1 THEN 2\n    END\nFROM t")]
     [InlineData(BreakMode.IfWritten, "SELECT CASE WHEN a = 1 THEN f(\n2) END\nFROM t", "SELECT\n    CASE\n        WHEN a = 1 THEN f(2)\n    END\nFROM t")]
     public void CaseIsBroken(BreakMode mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakCase = mode }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakCaseExpressions = mode }));
     }
 
     [Theory]
@@ -110,14 +110,14 @@ public sealed class GroupLayoutTests
     [InlineData(LinePosition.NextLine, "SELECT SUM(a) OVER (PARTITION BY b ORDER BY c + CASE WHEN d = 1 THEN 2 END)\nFROM t", "SELECT SUM(a) OVER (\n    PARTITION BY b\n    ORDER BY c +\n        CASE\n            WHEN d = 1 THEN 2\n        END\n)\nFROM t")]
     public void CaseMovesBelowPreviousWord(LinePosition mode, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { CasePosition = mode }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { CaseExpressionPosition = mode }));
     }
 
     [Theory]
     [InlineData(BreakMode.IfLong, LinePosition.NextLine, "SELECT a\nFROM t\nWHERE b =\nCASE WHEN c = 1 THEN 2 END AND d IN\n(SELECT 1)", "SELECT a\nFROM t\nWHERE\n    b = CASE WHEN c = 1 THEN 2 END\n    AND d IN (SELECT 1)")]
     public void OneLineGroupsFollowInput(BreakMode mode, LinePosition before, string source, string expected)
     {
-        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakCase = mode, BreakSubqueries = mode, CasePosition = before, SubqueryOpenPosition = before }));
+        Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakCaseExpressions = mode, BreakSubqueries = mode, CaseExpressionPosition = before, SubqueryOpenPosition = before }));
     }
 
     [Theory]

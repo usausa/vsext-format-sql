@@ -141,7 +141,7 @@ internal readonly ref struct GroupReader
         {
             BreakMode.Always => true,
             BreakMode.IfWritten => hasBreak,
-            BreakMode.IfMultiple => HasManyBranches(open + 1, close),
+            BreakMode.IfMultipleWhen => HasManyBranches(open + 1, close),
             _ => false
         };
     }
@@ -160,7 +160,7 @@ internal readonly ref struct GroupReader
 
     private bool IsHanging(int open, int end)
     {
-        if ((options.ParenthesisContentPosition == ContentPosition.NextLine) && (options.ParenthesisClosePosition == EndPosition.NextLine))
+        if ((options.ConditionParenthesisContentPosition == ContentPosition.NextLine) && (options.ConditionParenthesisClosePosition == EndPosition.NextLine))
         {
             return false;
         }
@@ -185,7 +185,7 @@ internal readonly ref struct GroupReader
     private GroupTraits ReadHanging(int open, GroupTraits traits, GroupContent content, bool hasBreak)
     {
         var breaks = rules.ReadContent(open);
-        var isBelow = rules.IsContentBelow(breaks);
+        var isBelow = rules.IsContentBelow(open, breaks);
         var isWritten = places[open].HasFlag(BreakPlaces.Parenthesis) || (hasBreak && (options.BreakParentheses == BreakMode.IfWritten));
         traits |= GroupTraits.Hanging;
         traits |= content.IsMultiLine || (isWritten && (isBelow || breaks.IsMultiLine)) ? GroupTraits.MultiLine : GroupTraits.None;
@@ -335,7 +335,7 @@ internal readonly ref struct GroupReader
     {
         if (traits.HasFlag(GroupTraits.Case))
         {
-            return options.BreakCase;
+            return options.BreakCaseExpressions;
         }
 
         if (traits.HasFlag(GroupTraits.Subquery))
@@ -374,7 +374,7 @@ internal readonly ref struct GroupReader
             return GroupTraits.None;
         }
 
-        var openPosition = traits.HasFlag(GroupTraits.Case) ? options.CasePosition : options.SubqueryOpenPosition;
+        var openPosition = traits.HasFlag(GroupTraits.Case) ? options.CaseExpressionPosition : options.SubqueryOpenPosition;
         if ((openPosition == LinePosition.SameLine) || !(position.IsBehindRange || (position.IsFirst ? position.IsTableClause : IsBeforeGroup(tokens[position.Previous]))))
         {
             return GroupTraits.None;

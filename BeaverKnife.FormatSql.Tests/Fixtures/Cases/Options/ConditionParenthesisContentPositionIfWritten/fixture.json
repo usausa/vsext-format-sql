@@ -1,0 +1,9 @@
+{
+  "options": {
+    "breakParentheses": "ifWritten",
+    "breakSubqueries": "ifWritten",
+    "breakCaseExpressions": "ifWritten",
+    "conditionParenthesisContentPosition": "ifWritten",
+    "conditionParenthesisClosePosition": "sameLine"
+  }
+}

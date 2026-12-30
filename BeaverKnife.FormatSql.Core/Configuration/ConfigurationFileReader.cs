@@ -73,25 +73,33 @@ internal static class ConfigurationFileReader
 
     private static List<ConfigurationEntry> Parse(ReadOnlySpan<byte> content, string path, List<Diagnostic> diagnostics)
     {
-        var entries = new List<ConfigurationEntry>();
         var reader = new Utf8JsonReader(content, ReaderOptions);
         if (!reader.Read() || (reader.TokenType != JsonTokenType.StartObject))
         {
             diagnostics.Add(CreateError(DiagnosticCodes.InvalidConfiguration, "The configuration file must contain a JSON object.", path, 1));
-            return entries;
+            return [];
         }
 
+        var entries = ReadMembers(ref reader, content, true);
+        if (reader.Read())
+        {
+            diagnostics.Add(CreateError(DiagnosticCodes.InvalidConfiguration, "Unexpected content after the JSON object.", path, GetLine(content, reader.TokenStartIndex)));
+        }
+
+        return entries;
+    }
+
+    private static List<ConfigurationEntry> ReadMembers(ref Utf8JsonReader reader, ReadOnlySpan<byte> content, bool isRoot)
+    {
+        var entries = new List<ConfigurationEntry>();
         while (reader.Read() && (reader.TokenType == JsonTokenType.PropertyName))
         {
             var key = reader.GetString()!;
             var line = GetLine(content, reader.TokenStartIndex);
             reader.Read();
-            entries.Add(ReadValue(ref reader, key, line));
-        }
-
-        if (reader.Read())
-        {
-            diagnostics.Add(CreateError(DiagnosticCodes.InvalidConfiguration, "Unexpected content after the JSON object.", path, GetLine(content, reader.TokenStartIndex)));
+            entries.Add(isRoot && (reader.TokenType == JsonTokenType.StartObject)
+                ? new ConfigurationEntry(key, JsonTokenType.None, "{...}", null, line) { Members = ReadMembers(ref reader, content, false) }
+                : ReadValue(ref reader, key, line));
         }
 
         return entries;

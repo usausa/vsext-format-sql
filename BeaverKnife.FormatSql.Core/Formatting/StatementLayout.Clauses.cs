@@ -7,10 +7,10 @@ internal ref partial struct StatementLayout
 {
     private void WriteNames(int body, int tail, int indent)
     {
-        var isBelow = options.WithNamePosition == LinePosition.NextLine;
+        var isBelow = options.CteNamePosition == LinePosition.NextLine;
         IsLineStart |= isBelow;
         var breaks = rules.ReadBody(body, tail, false);
-        WriteList(body, tail, isBelow && options.IndentWithNames ? indent + indentWidth : indent, breaks.IsSplit, KeptBreaks.None, GetPlace(BreakPlaces.List, body, breaks));
+        WriteList(body, tail, isBelow && options.IndentCteNames ? indent + indentWidth : indent, breaks.IsSplit, KeptBreaks.None, GetPlace(BreakPlaces.List, body, breaks));
     }
 
     private void WriteTarget(int body, int tail, int indent)

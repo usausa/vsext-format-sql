@@ -45,7 +45,7 @@ internal sealed class ScriptLayout
         groups = new GroupTraits[nesting.Tokens.Length];
         places = new BreakPlaces[nesting.Tokens.Length];
         queries = new SqlQueries(nesting);
-        keywordLists = WordCase.NeedsRoles(options) || (options.FunctionClosePosition == LinePosition.SameLine) ? new KeywordLists(options.ExtraKeywords, options.IgnoredKeywords) : null;
+        keywordLists = WordCase.NeedsRoles(options) || (options.FunctionArgumentsClosePosition != EndPosition.NextLine) ? new KeywordLists(options.ExtraKeywords, options.IgnoredKeywords) : null;
     }
 
     public ReadOnlySpan<TokenGap> Gaps => gaps;

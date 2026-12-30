@@ -37,14 +37,26 @@ Gives the same layout regardless of the line breaks in the input. Only line brea
 ```json
 {
   "maxLineLength": 120,
-  "breakStatements": "always",
-  "breakCase": "ifMultiple",
-  "clauseBodyPosition": "nextLine",
-  "breakJoinConditions": "always",
-  "joinOnPosition": "trailing",
-  "limitValuePosition": "nextLine",
-  "breakInsertLists": "always",
-  "alignColumnDefinitions": true
+  "statements": {
+    "break": "always"
+  },
+  "clauses": {
+    "bodyPosition": "nextLine",
+    "limitValuePosition": "nextLine"
+  },
+  "caseExpressions": {
+    "break": "ifMultipleWhen"
+  },
+  "joins": {
+    "breakBeforeCondition": "always",
+    "onPosition": "trailing"
+  },
+  "insert": {
+    "breakLists": "always"
+  },
+  "createTable": {
+    "alignColumnDefinitions": true
+  }
 }
 ```
 
@@ -84,9 +96,15 @@ INSERT INTO Users (
 
 ```json
 {
-  "clauseBodyPosition": "sameLine",
-  "commaPosition": "leading",
-  "indentJoins": true
+  "clauses": {
+    "bodyPosition": "sameLine"
+  },
+  "lists": {
+    "commaPosition": "leading"
+  },
+  "joins": {
+    "indent": true
+  }
 }
 ```
 
@@ -106,19 +124,31 @@ Breaks subqueries, `CASE` and parentheses where the input has line breaks, and k
 ```json
 {
   "maxLineLength": 120,
-  "breakJoinConditions": "always",
-  "breakSubqueries": "ifWritten",
-  "breakCase": "ifWritten",
-  "breakParentheses": "ifWritten",
-  "clauseBodyPosition": "nextLine",
-  "limitValuePosition": "nextLine",
-  "functionClosePosition": "sameLine",
-  "parenthesisContentPosition": "sameLine",
-  "parenthesisClosePosition": "sameLine",
-  "derivedTableClosePosition": "inner",
-  "joinOnPosition": "trailing",
-  "alignColumnDefinitions": true,
-  "alignParenthesisContent": true
+  "clauses": {
+    "bodyPosition": "nextLine",
+    "limitValuePosition": "nextLine"
+  },
+  "parentheses": {
+    "break": "ifWritten",
+    "functionArgumentsClosePosition": "sameLine",
+    "conditionContentPosition": "sameLine",
+    "conditionClosePosition": "sameLine",
+    "alignConditionContent": true
+  },
+  "caseExpressions": {
+    "break": "ifWritten"
+  },
+  "joins": {
+    "breakBeforeCondition": "always",
+    "onPosition": "trailing"
+  },
+  "subqueries": {
+    "break": "ifWritten",
+    "derivedTableClosePosition": "inner"
+  },
+  "createTable": {
+    "alignColumnDefinitions": true
+  }
 }
 ```
 
@@ -172,6 +202,30 @@ LIMIT
 
 `1` reduces consecutive blank lines to 1. `0` removes them, and `null` keeps them.
 
+## maxLineLength
+
+`"maxLineLength": 80` (default) breaks lines that exceed 80 characters.
+
+Input:
+
+```sql
+SELECT Id, Name FROM Users WHERE Status = 1 AND Kind = 'A' AND Name LIKE 'A%' ORDER BY Name
+```
+
+Result:
+
+```sql
+SELECT
+    Id,
+    Name
+FROM Users
+WHERE
+    Status = 1
+    AND Kind = 'A'
+    AND Name LIKE 'A%'
+ORDER BY Name
+```
+
 ## indentComments
 
 Multi-line comments move as a block. `false` moves only the first line.
@@ -200,31 +254,7 @@ WHERE
     AND Kind = 'A'
 ```
 
-## maxLineLength
-
-`"maxLineLength": 80` (default) breaks lines that exceed 80 characters.
-
-Input:
-
-```sql
-SELECT Id, Name FROM Users WHERE Status = 1 AND Kind = 'A' AND Name LIKE 'A%' ORDER BY Name
-```
-
-Result:
-
-```sql
-SELECT
-    Id,
-    Name
-FROM Users
-WHERE
-    Status = 1
-    AND Kind = 'A'
-    AND Name LIKE 'A%'
-ORDER BY Name
-```
-
-## keywordCase / functionCase / dataTypeCase / identifierCase
+## letterCase.keywords / letterCase.functions / letterCase.dataTypes / letterCase.identifiers
 
 Input:
 
@@ -232,25 +262,25 @@ Input:
 select Count(*), cast(Price as Integer) from Users where Deleted = false
 ```
 
-`"keywordCase": "upper"` (default):
+`"letterCase": { "keywords": "upper" }` (default):
 
 ```sql
 SELECT Count(*), cast(Price AS Integer) FROM Users WHERE Deleted = false
 ```
 
-`"functionCase": "upper"` and `"dataTypeCase": "upper"`:
+`"letterCase": { "functions": "upper", "dataTypes": "upper" }`:
 
 ```sql
 SELECT COUNT(*), CAST(Price AS INTEGER) FROM Users WHERE Deleted = false
 ```
 
-`"keywordCase": "lower"` and `"identifierCase": "lower"`:
+`"letterCase": { "keywords": "lower", "identifiers": "lower" }`:
 
 ```sql
 select Count(*), cast(price as Integer) from users where deleted = false
 ```
 
-## extraKeywords / ignoredKeywords
+## letterCase.extraKeywords / letterCase.ignoredKeywords
 
 Input:
 
@@ -258,19 +288,19 @@ Input:
 select Id from Users where Deleted = false order by Id
 ```
 
-`"extraKeywords": [ "TRUE", "FALSE" ]`:
+`"letterCase": { "extraKeywords": [ "TRUE", "FALSE" ] }`:
 
 ```sql
 SELECT Id FROM Users WHERE Deleted = FALSE ORDER BY Id
 ```
 
-`"ignoredKeywords": [ "ORDER", "BY" ]`:
+`"letterCase": { "ignoredKeywords": [ "ORDER", "BY" ] }`:
 
 ```sql
 SELECT Id FROM Users WHERE Deleted = false order by Id
 ```
 
-## breakStatements
+## statements.break
 
 Input:
 
@@ -278,7 +308,7 @@ Input:
 SELECT Id, Name FROM Users WHERE Status = 1
 ```
 
-`"breakStatements": "always"`:
+`"statements": { "break": "always" }`:
 
 ```sql
 SELECT
@@ -288,11 +318,11 @@ FROM Users
 WHERE Status = 1
 ```
 
-`"breakStatements": "ifLong"` puts statements that fit in `maxLineLength` on one line.
+`"statements": { "break": "ifLong" }` puts statements that fit in `maxLineLength` on one line.
 
-## clauseBodyPosition
+## clauses.bodyPosition
 
-`"clauseBodyPosition": "ifMultiline"` (default):
+`"clauses": { "bodyPosition": "ifMultiline" }` (default):
 
 ```sql
 SELECT
@@ -302,7 +332,7 @@ FROM Users
 WHERE Status = 1
 ```
 
-`"clauseBodyPosition": "nextLine"`:
+`"clauses": { "bodyPosition": "nextLine" }`:
 
 ```sql
 SELECT
@@ -314,7 +344,7 @@ WHERE
     Status = 1
 ```
 
-`"clauseBodyPosition": "sameLine"`:
+`"clauses": { "bodyPosition": "sameLine" }`:
 
 ```sql
 SELECT Id,
@@ -323,9 +353,9 @@ FROM Users
 WHERE Status = 1
 ```
 
-## limitValuePosition
+## clauses.limitValuePosition
 
-`"limitValuePosition": "nextLine"`:
+`"clauses": { "limitValuePosition": "nextLine" }`:
 
 ```sql
 SELECT Id
@@ -337,9 +367,9 @@ OFFSET
     0
 ```
 
-## breakListItems / breakConditions
+## lists.break / conditions.break
 
-`"breakListItems": "ifLong"` and `"breakConditions": "ifLong"`:
+`"lists": { "break": "ifLong" }` and `"conditions": { "break": "ifLong" }`:
 
 ```sql
 SELECT Id, Name
@@ -347,9 +377,9 @@ FROM Users
 WHERE Status = 1 AND Deleted = 0
 ```
 
-## commaPosition / logicalOperatorPosition
+## lists.commaPosition / conditions.logicalOperatorPosition
 
-`"commaPosition": "leading"`:
+`"lists": { "commaPosition": "leading" }`:
 
 ```sql
 SELECT
@@ -358,7 +388,7 @@ SELECT
 FROM Users
 ```
 
-`"logicalOperatorPosition": "trailing"`:
+`"conditions": { "logicalOperatorPosition": "trailing" }`:
 
 ```sql
 SELECT Id
@@ -368,9 +398,227 @@ WHERE
     Deleted = 0
 ```
 
-## breakJoinConditions / joinOnPosition
+## conditions.addParentheses
 
-`"breakJoinConditions": "ifMultiline"` (default):
+Existing parentheses are kept. Conditions that start with `NOT` or `EXISTS`, and conditions without a comparison, are not changed.
+
+`"conditions": { "addParentheses": "never" }` (default):
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    IsActive = 1
+    AND (Value1 > 0 OR Value2 > 0)
+```
+
+`"conditions": { "addParentheses": "ifOr" }`:
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    IsActive = 1
+    AND ((Value1 > 0) OR (Value2 > 0))
+```
+
+`"conditions": { "addParentheses": "always" }`:
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    (IsActive = 1)
+    AND ((Value1 > 0) OR (Value2 > 0))
+```
+
+## parentheses.break
+
+Input:
+
+```sql
+SELECT Id
+FROM Users
+WHERE Kind IN (
+    'A',
+    'B'
+)
+```
+
+`"parentheses": { "break": "ifLong" }` (default):
+
+```sql
+SELECT Id
+FROM Users
+WHERE Kind IN ('A', 'B')
+```
+
+`"parentheses": { "break": "ifWritten" }`:
+
+```sql
+SELECT Id
+FROM Users
+WHERE Kind IN (
+    'A',
+    'B'
+)
+```
+
+## parentheses.functionArgumentsClosePosition
+
+The results below are with `"parentheses": { "break": "ifWritten" }`.
+
+`"parentheses": { "functionArgumentsClosePosition": "nextLine" }` (default):
+
+```sql
+SELECT
+    Id,
+    COALESCE(
+        Name,
+        'A'
+    ) AS Name
+FROM Users
+```
+
+`"parentheses": { "functionArgumentsClosePosition": "sameLine" }`:
+
+```sql
+SELECT
+    Id,
+    COALESCE(
+        Name,
+        'A') AS Name
+FROM Users
+```
+
+`"parentheses": { "functionArgumentsClosePosition": "ifWritten" }`:
+
+The line break before `)` is kept.
+
+```sql
+SELECT
+    COALESCE(
+        Name,
+        'A') AS Name,
+    GREATEST(
+        Rank,
+        Price
+    ) AS Score
+FROM Users
+```
+
+`)` is put on the next line when the last argument has a line comment or a directive line behind it.
+
+## parentheses.conditionContentPosition / parentheses.conditionClosePosition / parentheses.alignConditionContent
+
+These keys are for conditions in parentheses and `(CASE ... END)`. The content of the other parentheses, such as arguments and `IN` lists, is put on the next line.
+
+The results below are with `"parentheses": { "break": "ifWritten" }`.
+
+`"parentheses": { "conditionContentPosition": "nextLine", "conditionClosePosition": "nextLine" }` (default):
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    Status = 1
+    AND (
+        Kind = 'A'
+        OR Kind = 'B'
+    )
+```
+
+`"parentheses": { "conditionContentPosition": "sameLine" }`:
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    Status = 1
+    AND (Kind = 'A'
+        OR Kind = 'B'
+    )
+```
+
+`"parentheses": { "conditionContentPosition": "sameLine", "conditionClosePosition": "sameLine" }`:
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    Status = 1
+    AND (Kind = 'A'
+        OR Kind = 'B')
+```
+
+`"parentheses": { "conditionContentPosition": "sameLine", "conditionClosePosition": "sameLine", "alignConditionContent": true }`:
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    Status = 1
+    AND (Kind = 'A'
+         OR Kind = 'B')
+```
+
+`"parentheses": { "conditionContentPosition": "ifWritten", "conditionClosePosition": "ifWritten", "alignConditionContent": true }`:
+
+The line breaks after `(` and before `)` are kept.
+
+```sql
+SELECT Id
+FROM Users
+WHERE
+    (
+        Kind = 'A'
+        OR Kind = 'B'
+    )
+    AND (Rank > 10
+         OR Price > 100)
+```
+
+## caseExpressions.break / caseExpressions.position
+
+`"caseExpressions": { "break": "always" }` (default):
+
+```sql
+UPDATE Users
+SET
+    Rank = CASE
+        WHEN Status = 1 THEN 10
+        ELSE 0
+    END
+```
+
+`"caseExpressions": { "break": "ifMultipleWhen" }`:
+
+```sql
+SELECT
+    CASE WHEN Status = 1 THEN 'A' ELSE 'B' END AS Kind,
+    CASE
+        WHEN Rank > 20 THEN 'A'
+        WHEN Rank > 10 THEN 'B'
+        ELSE 'C'
+    END AS Grade
+FROM Users
+```
+
+`"caseExpressions": { "position": "nextLine" }`:
+
+```sql
+UPDATE Users
+SET
+    Rank =
+        CASE
+            WHEN Status = 1 THEN 10
+            ELSE 0
+        END
+```
+
+## joins.breakBeforeCondition / joins.onPosition
+
+`"joins": { "breakBeforeCondition": "ifMultiline" }` (default):
 
 ```sql
 SELECT u.Id
@@ -381,7 +629,7 @@ LEFT JOIN Orders o
     AND o.Deleted = 0
 ```
 
-`"breakJoinConditions": "always"`:
+`"joins": { "breakBeforeCondition": "always" }`:
 
 ```sql
 SELECT u.Id
@@ -393,7 +641,7 @@ LEFT JOIN Orders o
     AND o.Deleted = 0
 ```
 
-`"breakJoinConditions": "always"` and `"joinOnPosition": "trailing"`:
+`"joins": { "breakBeforeCondition": "always", "onPosition": "trailing" }`:
 
 ```sql
 SELECT u.Id
@@ -405,7 +653,7 @@ LEFT JOIN Orders o ON
     AND o.Deleted = 0
 ```
 
-`"breakJoinConditions": "ifLong"`:
+`"joins": { "breakBeforeCondition": "ifLong" }`:
 
 ```sql
 SELECT u.Id
@@ -415,9 +663,9 @@ LEFT JOIN Orders o ON o.UserId = u.Id
     AND o.Deleted = 0
 ```
 
-## indentJoins
+## joins.indent
 
-`"indentJoins": true`:
+`"joins": { "indent": true }`:
 
 ```sql
 SELECT u.Id
@@ -425,7 +673,7 @@ FROM Users u
     INNER JOIN Members m ON m.UserId = u.Id
 ```
 
-## breakSubqueries
+## subqueries.break
 
 Input:
 
@@ -436,7 +684,7 @@ FROM (
 WHERE Id IN (SELECT UserId FROM Members)
 ```
 
-`"breakSubqueries": "always"` (default):
+`"subqueries": { "break": "always" }` (default):
 
 ```sql
 SELECT Id
@@ -451,7 +699,7 @@ WHERE Id IN (
 )
 ```
 
-`"breakSubqueries": "ifWritten"`:
+`"subqueries": { "break": "ifWritten" }`:
 
 ```sql
 SELECT Id
@@ -463,7 +711,7 @@ FROM (
 WHERE Id IN (SELECT UserId FROM Members)
 ```
 
-`"breakSubqueries": "ifLong"`:
+`"subqueries": { "break": "ifLong" }`:
 
 ```sql
 SELECT Id
@@ -471,9 +719,9 @@ FROM (SELECT * FROM Users WHERE Status = 1) t
 WHERE Id IN (SELECT UserId FROM Members)
 ```
 
-## subqueryOpenPosition
+## subqueries.openPosition
 
-`"subqueryOpenPosition": "nextLine"`:
+`"subqueries": { "openPosition": "nextLine" }`:
 
 ```sql
 SELECT Id
@@ -487,9 +735,9 @@ WHERE
         )
 ```
 
-## derivedTableClosePosition
+## subqueries.derivedTableClosePosition
 
-`"derivedTableClosePosition": "inner"`:
+`"subqueries": { "derivedTableClosePosition": "inner" }`:
 
 ```sql
 SELECT u.Id
@@ -501,9 +749,9 @@ INNER JOIN (
     ) o ON o.UserId = u.Id
 ```
 
-## withNamePosition / indentWithNames / indentWithQueries
+## ctes.namePosition / ctes.indentNames / ctes.indentQueries
 
-`"withNamePosition": "sameLine"` (default):
+`"ctes": { "namePosition": "sameLine" }` (default):
 
 ```sql
 WITH a AS (
@@ -519,7 +767,7 @@ FROM a
 INNER JOIN b ON b.UserId = a.Id
 ```
 
-`"withNamePosition": "nextLine"`:
+`"ctes": { "namePosition": "nextLine" }`:
 
 ```sql
 WITH
@@ -531,7 +779,7 @@ SELECT Id
 FROM a
 ```
 
-`"withNamePosition": "nextLine"` and `"indentWithNames": false`:
+`"ctes": { "namePosition": "nextLine", "indentNames": false }`:
 
 ```sql
 WITH
@@ -543,7 +791,7 @@ SELECT Id
 FROM a
 ```
 
-`"indentWithQueries": false`:
+`"ctes": { "indentQueries": false }`:
 
 ```sql
 WITH a AS (
@@ -554,216 +802,9 @@ SELECT Id
 FROM a
 ```
 
-## breakCase / casePosition
+## insert.maxLineLength
 
-`"breakCase": "always"` (default):
-
-```sql
-UPDATE Users
-SET
-    Rank = CASE
-        WHEN Status = 1 THEN 10
-        ELSE 0
-    END
-```
-
-`"breakCase": "ifMultiple"`:
-
-```sql
-SELECT
-    CASE WHEN Status = 1 THEN 'A' ELSE 'B' END AS Kind,
-    CASE
-        WHEN Rank > 20 THEN 'A'
-        WHEN Rank > 10 THEN 'B'
-        ELSE 'C'
-    END AS Grade
-FROM Users
-```
-
-`"casePosition": "nextLine"`:
-
-```sql
-UPDATE Users
-SET
-    Rank =
-        CASE
-            WHEN Status = 1 THEN 10
-            ELSE 0
-        END
-```
-
-## breakParentheses
-
-Input:
-
-```sql
-SELECT Id
-FROM Users
-WHERE Kind IN (
-    'A',
-    'B'
-)
-```
-
-`"breakParentheses": "ifLong"` (default):
-
-```sql
-SELECT Id
-FROM Users
-WHERE Kind IN ('A', 'B')
-```
-
-`"breakParentheses": "ifWritten"`:
-
-```sql
-SELECT Id
-FROM Users
-WHERE Kind IN (
-    'A',
-    'B'
-)
-```
-
-## functionClosePosition
-
-The results below are with `"breakParentheses": "ifWritten"`.
-
-`"functionClosePosition": "nextLine"` (default):
-
-```sql
-SELECT
-    Id,
-    COALESCE(
-        Name,
-        'A'
-    ) AS Name
-FROM Users
-```
-
-`"functionClosePosition": "sameLine"`:
-
-```sql
-SELECT
-    Id,
-    COALESCE(
-        Name,
-        'A') AS Name
-FROM Users
-```
-
-`)` is put on the next line when the last argument has a line comment or a directive line behind it.
-
-## parenthesisContentPosition / parenthesisClosePosition / alignParenthesisContent
-
-These keys are for conditions in parentheses and `(CASE ... END)`. The content of the other parentheses, such as arguments and `IN` lists, is put on the next line.
-
-The results below are with `"breakParentheses": "ifWritten"`.
-
-`"parenthesisContentPosition": "nextLine"` and `"parenthesisClosePosition": "nextLine"` (default):
-
-```sql
-SELECT Id
-FROM Users
-WHERE
-    Status = 1
-    AND (
-        Kind = 'A'
-        OR Kind = 'B'
-    )
-```
-
-`"parenthesisContentPosition": "sameLine"`:
-
-```sql
-SELECT Id
-FROM Users
-WHERE
-    Status = 1
-    AND (Kind = 'A'
-        OR Kind = 'B'
-    )
-```
-
-`"parenthesisContentPosition": "sameLine"` and `"parenthesisClosePosition": "sameLine"`:
-
-```sql
-SELECT Id
-FROM Users
-WHERE
-    Status = 1
-    AND (Kind = 'A'
-        OR Kind = 'B')
-```
-
-`"parenthesisContentPosition": "sameLine"`, `"parenthesisClosePosition": "sameLine"` and `"alignParenthesisContent": true`:
-
-```sql
-SELECT Id
-FROM Users
-WHERE
-    Status = 1
-    AND (Kind = 'A'
-         OR Kind = 'B')
-```
-
-`"parenthesisContentPosition": "ifMultiple"` and `"parenthesisClosePosition": "ifWritten"`:
-
-`ifMultiple` puts conditions joined by `AND` / `OR` on the next line. `ifWritten` keeps the line break before `)`.
-
-```sql
-SELECT Id
-FROM Users
-WHERE
-    (
-        Kind = 'A'
-        OR Kind = 'B'
-    )
-    AND (
-        Rank > 10
-        OR Price > 100)
-    AND (Id IN (
-        1,
-        2
-    ))
-```
-
-## addConditionParentheses
-
-Existing parentheses are kept. Conditions that start with `NOT` or `EXISTS`, and conditions without a comparison, are not changed.
-
-`"addConditionParentheses": "never"` (default):
-
-```sql
-SELECT Id
-FROM Users
-WHERE
-    IsActive = 1
-    AND (Value1 > 0 OR Value2 > 0)
-```
-
-`"addConditionParentheses": "ifOr"`:
-
-```sql
-SELECT Id
-FROM Users
-WHERE
-    IsActive = 1
-    AND ((Value1 > 0) OR (Value2 > 0))
-```
-
-`"addConditionParentheses": "always"`:
-
-```sql
-SELECT Id
-FROM Users
-WHERE
-    (IsActive = 1)
-    AND ((Value1 > 0) OR (Value2 > 0))
-```
-
-## maxInsertLineLength
-
-`"maxInsertLineLength": 50` sets the limit of the lines with the columns or the values of `INSERT`. The other lines use `maxLineLength`.
+`"insert": { "maxLineLength": 50 }` sets the limit of the lines with the columns or the values of `INSERT`. The other lines use `maxLineLength`.
 
 ```sql
 INSERT INTO Users (
@@ -781,22 +822,22 @@ INSERT INTO Users (
 )
 ```
 
-## breakInsertStatements
+## insert.breakSingleLineValuesStatements
 
-`"breakInsertStatements": "ifWritten"` (default) and `"maxLineLength": 40`:
+`"insert": { "breakSingleLineValuesStatements": "ifWritten" }` (default) and `"maxLineLength": 40`:
 
 ```sql
 INSERT INTO Users (Id, Name) VALUES (1, 'A')
 ```
 
-`"breakInsertStatements": "ifLong"` and `"maxLineLength": 40`:
+`"insert": { "breakSingleLineValuesStatements": "ifLong" }` and `"maxLineLength": 40`:
 
 ```sql
 INSERT INTO Users (Id, Name)
 VALUES (1, 'A')
 ```
 
-`"breakInsertStatements": "ifLong"`, `"breakInsertLists": "always"` and `"maxLineLength": 40`:
+`"insert": { "breakSingleLineValuesStatements": "ifLong", "breakLists": "always" }` and `"maxLineLength": 40`:
 
 ```sql
 INSERT INTO Users (
@@ -808,18 +849,18 @@ INSERT INTO Users (
 )
 ```
 
-## breakInsertLists / insertColumnsPosition / insertValuesPosition
+## insert.breakLists / insert.columnsPosition / insert.valuesPosition
 
-`"breakInsertLists": "ifLong"` (default) breaks the columns and the values together when one of the lines exceeds `maxLineLength` or `maxInsertLineLength`. `never` keeps long lines.
+`"insert": { "breakLists": "ifLong" }` (default) breaks the columns and the values together when one of the lines exceeds `maxLineLength` or `insert.maxLineLength`. `never` keeps long lines.
 
-`"breakInsertLists": "ifLong"` (default):
+`"insert": { "breakLists": "ifLong" }` (default):
 
 ```sql
 INSERT INTO Users (Id, Name)
 VALUES (1, 'A')
 ```
 
-`"breakInsertLists": "ifLong"` and `"maxLineLength": 50`:
+`"insert": { "breakLists": "ifLong" }` and `"maxLineLength": 50`:
 
 ```sql
 INSERT INTO Users (
@@ -837,7 +878,7 @@ INSERT INTO Users (
 )
 ```
 
-`"breakInsertLists": "always"`:
+`"insert": { "breakLists": "always" }`:
 
 ```sql
 INSERT INTO Users (
@@ -849,7 +890,7 @@ INSERT INTO Users (
 )
 ```
 
-`"insertColumnsPosition": "nextLine"`:
+`"insert": { "columnsPosition": "nextLine" }`:
 
 ```sql
 INSERT INTO Users
@@ -857,7 +898,7 @@ INSERT INTO Users
 VALUES (1, 'A')
 ```
 
-`"insertValuesPosition": "nextLine"`:
+`"insert": { "valuesPosition": "nextLine" }`:
 
 ```sql
 INSERT INTO Users (Id, Name)
@@ -865,11 +906,11 @@ VALUES
     (1, 'A')
 ```
 
-## breakInsertMultiRowColumns / insertMultiRowColumnsPosition
+## insert.breakMultiRowColumns / insert.multiRowColumnsPosition
 
 Two or more rows are put one on each line. These keys are for their columns.
 
-`"breakInsertMultiRowColumns": "never"`:
+`"insert": { "breakMultiRowColumns": "never" }`:
 
 ```sql
 INSERT INTO Users (Id, Name)
@@ -878,7 +919,7 @@ VALUES
     (2, 'B')
 ```
 
-`"breakInsertMultiRowColumns": "always"`:
+`"insert": { "breakMultiRowColumns": "always" }`:
 
 ```sql
 INSERT INTO Users (
@@ -890,7 +931,7 @@ VALUES
     (2, 'B')
 ```
 
-`"insertMultiRowColumnsPosition": "nextLine"`:
+`"insert": { "multiRowColumnsPosition": "nextLine" }`:
 
 ```sql
 INSERT INTO Users
@@ -900,9 +941,9 @@ VALUES
     (2, 'B')
 ```
 
-## alignColumnDefinitions
+## createTable.alignColumnDefinitions
 
-`"alignColumnDefinitions": false` (default):
+`"createTable": { "alignColumnDefinitions": false }` (default):
 
 ```sql
 CREATE TABLE Users (
@@ -913,7 +954,7 @@ CREATE TABLE Users (
 );
 ```
 
-`"alignColumnDefinitions": true`:
+`"createTable": { "alignColumnDefinitions": true }`:
 
 ```sql
 CREATE TABLE Users (
@@ -924,9 +965,9 @@ CREATE TABLE Users (
 );
 ```
 
-## breakDirectives / indentDirectives
+## directives.break / directives.indent
 
-`"breakDirectives": "ifWritten"`:
+`"directives": { "break": "ifWritten" }`:
 
 ```sql
 SELECT Id
@@ -937,7 +978,7 @@ WHERE
 ORDER BY Id
 ```
 
-`"indentDirectives": true`:
+`"directives": { "indent": true }`:
 
 ```sql
 SELECT Id

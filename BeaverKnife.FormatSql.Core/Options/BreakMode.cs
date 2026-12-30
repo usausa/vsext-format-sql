@@ -4,7 +4,7 @@ public enum BreakMode
 {
     Always,
     IfWritten,
-    IfMultiple,
+    IfMultipleWhen,
     IfMultiline,
     IfLong,
     Never

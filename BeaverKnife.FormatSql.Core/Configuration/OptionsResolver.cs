@@ -59,7 +59,7 @@ public static class OptionsResolver
     [
         ("always", BreakMode.Always),
         ("ifWritten", BreakMode.IfWritten),
-        ("ifMultiple", BreakMode.IfMultiple),
+        ("ifMultipleWhen", BreakMode.IfMultipleWhen),
         ("ifLong", BreakMode.IfLong)
     ];
 
@@ -113,7 +113,7 @@ public static class OptionsResolver
     [
         ("sameLine", ContentPosition.SameLine),
         ("nextLine", ContentPosition.NextLine),
-        ("ifMultiple", ContentPosition.IfMultiple)
+        ("ifWritten", ContentPosition.IfWritten)
     ];
 
     private static readonly (string Name, EndPosition Value)[] EndPositions =
@@ -150,8 +150,8 @@ public static class OptionsResolver
         [ConfigurationKeys.Encoding] = [JsonTokenType.String, JsonTokenType.Null],
         [ConfigurationKeys.InsertFinalNewline] = [JsonTokenType.True, JsonTokenType.False, JsonTokenType.Null],
         [ConfigurationKeys.MaxBlankLines] = [JsonTokenType.Number, JsonTokenType.Null],
-        [ConfigurationKeys.IndentComments] = [JsonTokenType.True, JsonTokenType.False],
         [ConfigurationKeys.MaxLineLength] = [JsonTokenType.Number, JsonTokenType.Null],
+        [ConfigurationKeys.IndentComments] = [JsonTokenType.True, JsonTokenType.False],
         [ConfigurationKeys.KeywordCase] = [JsonTokenType.String],
         [ConfigurationKeys.FunctionCase] = [JsonTokenType.String],
         [ConfigurationKeys.DataTypeCase] = [JsonTokenType.String],
@@ -165,23 +165,23 @@ public static class OptionsResolver
         [ConfigurationKeys.CommaPosition] = [JsonTokenType.String],
         [ConfigurationKeys.BreakConditions] = [JsonTokenType.String],
         [ConfigurationKeys.LogicalOperatorPosition] = [JsonTokenType.String],
+        [ConfigurationKeys.AddConditionParentheses] = [JsonTokenType.String],
+        [ConfigurationKeys.BreakParentheses] = [JsonTokenType.String],
+        [ConfigurationKeys.FunctionArgumentsClosePosition] = [JsonTokenType.String],
+        [ConfigurationKeys.ConditionParenthesisContentPosition] = [JsonTokenType.String],
+        [ConfigurationKeys.ConditionParenthesisClosePosition] = [JsonTokenType.String],
+        [ConfigurationKeys.AlignConditionParenthesisContent] = [JsonTokenType.True, JsonTokenType.False],
+        [ConfigurationKeys.BreakCaseExpressions] = [JsonTokenType.String],
+        [ConfigurationKeys.CaseExpressionPosition] = [JsonTokenType.String],
         [ConfigurationKeys.BreakJoinConditions] = [JsonTokenType.String],
         [ConfigurationKeys.JoinOnPosition] = [JsonTokenType.String],
         [ConfigurationKeys.IndentJoins] = [JsonTokenType.True, JsonTokenType.False],
         [ConfigurationKeys.BreakSubqueries] = [JsonTokenType.String],
         [ConfigurationKeys.SubqueryOpenPosition] = [JsonTokenType.String],
         [ConfigurationKeys.DerivedTableClosePosition] = [JsonTokenType.String],
-        [ConfigurationKeys.WithNamePosition] = [JsonTokenType.String],
-        [ConfigurationKeys.IndentWithNames] = [JsonTokenType.True, JsonTokenType.False],
-        [ConfigurationKeys.IndentWithQueries] = [JsonTokenType.True, JsonTokenType.False],
-        [ConfigurationKeys.BreakCase] = [JsonTokenType.String],
-        [ConfigurationKeys.CasePosition] = [JsonTokenType.String],
-        [ConfigurationKeys.BreakParentheses] = [JsonTokenType.String],
-        [ConfigurationKeys.FunctionClosePosition] = [JsonTokenType.String],
-        [ConfigurationKeys.ParenthesisContentPosition] = [JsonTokenType.String],
-        [ConfigurationKeys.ParenthesisClosePosition] = [JsonTokenType.String],
-        [ConfigurationKeys.AlignParenthesisContent] = [JsonTokenType.True, JsonTokenType.False],
-        [ConfigurationKeys.AddConditionParentheses] = [JsonTokenType.String],
+        [ConfigurationKeys.CteNamePosition] = [JsonTokenType.String],
+        [ConfigurationKeys.IndentCteNames] = [JsonTokenType.True, JsonTokenType.False],
+        [ConfigurationKeys.IndentCteQueries] = [JsonTokenType.True, JsonTokenType.False],
         [ConfigurationKeys.MaxInsertLineLength] = [JsonTokenType.Number, JsonTokenType.Null],
         [ConfigurationKeys.BreakInsertStatements] = [JsonTokenType.String],
         [ConfigurationKeys.BreakInsertLists] = [JsonTokenType.String],
@@ -206,11 +206,11 @@ public static class OptionsResolver
         var configurationPath = ConfigurationFileReader.Find(fullPath);
         if (configurationPath is not null)
         {
-            ApplyFile(configurationPath, values, exclude, diagnostics);
+            Apply(ConfigurationFileReader.Read(configurationPath, diagnostics), null, configurationPath, values, exclude, diagnostics);
         }
 
         var options = CreateOptions(values, diagnostics);
-        var resolved = ConfigurationKeys.All.Append(ConfigurationKeys.Exclude).Select(x => values[x]).ToList();
+        var resolved = ConfigurationKeys.All.Select(x => values[x]).ToList();
         return new ResolvedConfiguration(diagnostics.Count == 0 ? options : null, resolved, OrderByLine(diagnostics))
         {
             ConfigurationPath = configurationPath,
@@ -224,6 +224,7 @@ public static class OptionsResolver
         var options = FormatterOptions.Default;
         var defaults = new (string Key, string Value)[]
         {
+            (ConfigurationKeys.Exclude, EmptyList),
             (ConfigurationKeys.IndentStyle, GetName(IndentStyles, options.IndentStyle)),
             (ConfigurationKeys.IndentSize, FormatNumber(options.IndentSize)),
             (ConfigurationKeys.TabWidth, FormatNumber(options.TabWidth)),
@@ -231,8 +232,8 @@ public static class OptionsResolver
             (ConfigurationKeys.Encoding, Null),
             (ConfigurationKeys.InsertFinalNewline, Null),
             (ConfigurationKeys.MaxBlankLines, FormatNumber(options.MaxBlankLines)),
-            (ConfigurationKeys.IndentComments, GetName(Booleans, options.IndentComments)),
             (ConfigurationKeys.MaxLineLength, FormatNumber(options.MaxLineLength)),
+            (ConfigurationKeys.IndentComments, GetName(Booleans, options.IndentComments)),
             (ConfigurationKeys.KeywordCase, GetName(LetterCases, options.KeywordCase)),
             (ConfigurationKeys.FunctionCase, GetName(LetterCases, options.FunctionCase)),
             (ConfigurationKeys.DataTypeCase, GetName(LetterCases, options.DataTypeCase)),
@@ -246,23 +247,23 @@ public static class OptionsResolver
             (ConfigurationKeys.CommaPosition, GetName(TokenPositions, options.CommaPosition)),
             (ConfigurationKeys.BreakConditions, GetName(StatementModes, options.BreakConditions)),
             (ConfigurationKeys.LogicalOperatorPosition, GetName(TokenPositions, options.LogicalOperatorPosition)),
+            (ConfigurationKeys.AddConditionParentheses, GetName(ParenthesesModes, options.AddConditionParentheses)),
+            (ConfigurationKeys.BreakParentheses, GetName(ParenthesisModes, options.BreakParentheses)),
+            (ConfigurationKeys.FunctionArgumentsClosePosition, GetName(EndPositions, options.FunctionArgumentsClosePosition)),
+            (ConfigurationKeys.ConditionParenthesisContentPosition, GetName(ContentPositions, options.ConditionParenthesisContentPosition)),
+            (ConfigurationKeys.ConditionParenthesisClosePosition, GetName(EndPositions, options.ConditionParenthesisClosePosition)),
+            (ConfigurationKeys.AlignConditionParenthesisContent, GetName(Booleans, options.AlignConditionParenthesisContent)),
+            (ConfigurationKeys.BreakCaseExpressions, GetName(CaseModes, options.BreakCaseExpressions)),
+            (ConfigurationKeys.CaseExpressionPosition, GetName(LinePositions, options.CaseExpressionPosition)),
             (ConfigurationKeys.BreakJoinConditions, GetName(JoinModes, options.BreakJoinConditions)),
             (ConfigurationKeys.JoinOnPosition, GetName(TokenPositions, options.JoinOnPosition)),
             (ConfigurationKeys.IndentJoins, GetName(Booleans, options.IndentJoins)),
             (ConfigurationKeys.BreakSubqueries, GetName(StatementModes, options.BreakSubqueries)),
             (ConfigurationKeys.SubqueryOpenPosition, GetName(LinePositions, options.SubqueryOpenPosition)),
             (ConfigurationKeys.DerivedTableClosePosition, GetName(ClosePositions, options.DerivedTableClosePosition)),
-            (ConfigurationKeys.WithNamePosition, GetName(LinePositions, options.WithNamePosition)),
-            (ConfigurationKeys.IndentWithNames, GetName(Booleans, options.IndentWithNames)),
-            (ConfigurationKeys.IndentWithQueries, GetName(Booleans, options.IndentWithQueries)),
-            (ConfigurationKeys.BreakCase, GetName(CaseModes, options.BreakCase)),
-            (ConfigurationKeys.CasePosition, GetName(LinePositions, options.CasePosition)),
-            (ConfigurationKeys.BreakParentheses, GetName(ParenthesisModes, options.BreakParentheses)),
-            (ConfigurationKeys.FunctionClosePosition, GetName(LinePositions, options.FunctionClosePosition)),
-            (ConfigurationKeys.ParenthesisContentPosition, GetName(ContentPositions, options.ParenthesisContentPosition)),
-            (ConfigurationKeys.ParenthesisClosePosition, GetName(EndPositions, options.ParenthesisClosePosition)),
-            (ConfigurationKeys.AlignParenthesisContent, GetName(Booleans, options.AlignParenthesisContent)),
-            (ConfigurationKeys.AddConditionParentheses, GetName(ParenthesesModes, options.AddConditionParentheses)),
+            (ConfigurationKeys.CteNamePosition, GetName(LinePositions, options.CteNamePosition)),
+            (ConfigurationKeys.IndentCteNames, GetName(Booleans, options.IndentCteNames)),
+            (ConfigurationKeys.IndentCteQueries, GetName(Booleans, options.IndentCteQueries)),
             (ConfigurationKeys.MaxInsertLineLength, FormatNumber(options.MaxInsertLineLength)),
             (ConfigurationKeys.BreakInsertStatements, GetName(InsertStatementModes, options.BreakInsertStatements)),
             (ConfigurationKeys.BreakInsertLists, GetName(InsertModes, options.BreakInsertLists)),
@@ -272,8 +273,7 @@ public static class OptionsResolver
             (ConfigurationKeys.InsertMultiRowColumnsPosition, GetName(LinePositions, options.InsertMultiRowColumnsPosition)),
             (ConfigurationKeys.AlignColumnDefinitions, GetName(Booleans, options.AlignColumnDefinitions)),
             (ConfigurationKeys.BreakDirectives, GetName(DirectiveModes, options.BreakDirectives)),
-            (ConfigurationKeys.IndentDirectives, GetName(Booleans, options.IndentDirectives)),
-            (ConfigurationKeys.Exclude, EmptyList)
+            (ConfigurationKeys.IndentDirectives, GetName(Booleans, options.IndentDirectives))
         };
 
         return defaults.ToDictionary(
@@ -308,14 +308,29 @@ public static class OptionsResolver
         _ => OptionValueKind.Text
     };
 
-    private static void ApplyFile(string path, Dictionary<string, ResolvedValue> values, List<GlobPattern> exclude, List<Diagnostic> diagnostics)
+    private static void Apply(IReadOnlyList<ConfigurationEntry> entries, string? group, string path, Dictionary<string, ResolvedValue> values, List<GlobPattern> exclude, List<Diagnostic> diagnostics)
     {
         var keys = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var entry in ConfigurationFileReader.Read(path, diagnostics))
+        foreach (var item in entries)
         {
+            var entry = group is null ? item : item with { Key = group + ConfigurationKeys.Separator + item.Key };
             if (!keys.Add(entry.Key))
             {
                 diagnostics.Add(ConfigurationFileReader.CreateError(DiagnosticCodes.InvalidConfiguration, $"Duplicate key '{entry.Key}'.", path, entry.Line));
+                continue;
+            }
+
+            if ((group is null) && ConfigurationKeys.IsGroup(entry.Key))
+            {
+                if (entry.Members is { } members)
+                {
+                    Apply(members, entry.Key, path, values, exclude, diagnostics);
+                }
+                else
+                {
+                    diagnostics.Add(CreateInvalidValue(entry, path));
+                }
+
                 continue;
             }
 
@@ -342,7 +357,7 @@ public static class OptionsResolver
                 continue;
             }
 
-            if (!ValueKinds.TryGetValue(entry.Key, out var kinds))
+            if (((group is null) && entry.Key.Contains(ConfigurationKeys.Separator, StringComparison.Ordinal)) || !ValueKinds.TryGetValue(entry.Key, out var kinds))
             {
                 diagnostics.Add(ConfigurationFileReader.CreateError(DiagnosticCodes.InvalidConfiguration, $"Unknown key '{entry.Key}'.", path, entry.Line));
                 continue;
@@ -383,8 +398,8 @@ public static class OptionsResolver
             Encoding = ParseNullableName(values[ConfigurationKeys.Encoding], Encodings, diagnostics),
             InsertFinalNewline = ParseNullableName(values[ConfigurationKeys.InsertFinalNewline], Booleans, diagnostics),
             MaxBlankLines = ParseNullableNumber(values[ConfigurationKeys.MaxBlankLines], 0, diagnostics),
-            IndentComments = ParseName(values[ConfigurationKeys.IndentComments], Booleans, defaults.IndentComments, diagnostics),
             MaxLineLength = ParseNullableNumber(values[ConfigurationKeys.MaxLineLength], 1, diagnostics),
+            IndentComments = ParseName(values[ConfigurationKeys.IndentComments], Booleans, defaults.IndentComments, diagnostics),
             KeywordCase = ParseName(values[ConfigurationKeys.KeywordCase], LetterCases, defaults.KeywordCase, diagnostics),
             FunctionCase = ParseName(values[ConfigurationKeys.FunctionCase], LetterCases, defaults.FunctionCase, diagnostics),
             DataTypeCase = ParseName(values[ConfigurationKeys.DataTypeCase], LetterCases, defaults.DataTypeCase, diagnostics),
@@ -398,23 +413,23 @@ public static class OptionsResolver
             CommaPosition = ParseName(values[ConfigurationKeys.CommaPosition], TokenPositions, defaults.CommaPosition, diagnostics),
             BreakConditions = ParseName(values[ConfigurationKeys.BreakConditions], StatementModes, defaults.BreakConditions, diagnostics),
             LogicalOperatorPosition = ParseName(values[ConfigurationKeys.LogicalOperatorPosition], TokenPositions, defaults.LogicalOperatorPosition, diagnostics),
+            AddConditionParentheses = ParseName(values[ConfigurationKeys.AddConditionParentheses], ParenthesesModes, defaults.AddConditionParentheses, diagnostics),
+            BreakParentheses = ParseName(values[ConfigurationKeys.BreakParentheses], ParenthesisModes, defaults.BreakParentheses, diagnostics),
+            FunctionArgumentsClosePosition = ParseName(values[ConfigurationKeys.FunctionArgumentsClosePosition], EndPositions, defaults.FunctionArgumentsClosePosition, diagnostics),
+            ConditionParenthesisContentPosition = ParseName(values[ConfigurationKeys.ConditionParenthesisContentPosition], ContentPositions, defaults.ConditionParenthesisContentPosition, diagnostics),
+            ConditionParenthesisClosePosition = ParseName(values[ConfigurationKeys.ConditionParenthesisClosePosition], EndPositions, defaults.ConditionParenthesisClosePosition, diagnostics),
+            AlignConditionParenthesisContent = ParseName(values[ConfigurationKeys.AlignConditionParenthesisContent], Booleans, defaults.AlignConditionParenthesisContent, diagnostics),
+            BreakCaseExpressions = ParseName(values[ConfigurationKeys.BreakCaseExpressions], CaseModes, defaults.BreakCaseExpressions, diagnostics),
+            CaseExpressionPosition = ParseName(values[ConfigurationKeys.CaseExpressionPosition], LinePositions, defaults.CaseExpressionPosition, diagnostics),
             BreakJoinConditions = ParseName(values[ConfigurationKeys.BreakJoinConditions], JoinModes, defaults.BreakJoinConditions, diagnostics),
             JoinOnPosition = ParseName(values[ConfigurationKeys.JoinOnPosition], TokenPositions, defaults.JoinOnPosition, diagnostics),
             IndentJoins = ParseName(values[ConfigurationKeys.IndentJoins], Booleans, defaults.IndentJoins, diagnostics),
             BreakSubqueries = ParseName(values[ConfigurationKeys.BreakSubqueries], StatementModes, defaults.BreakSubqueries, diagnostics),
             SubqueryOpenPosition = ParseName(values[ConfigurationKeys.SubqueryOpenPosition], LinePositions, defaults.SubqueryOpenPosition, diagnostics),
             DerivedTableClosePosition = ParseName(values[ConfigurationKeys.DerivedTableClosePosition], ClosePositions, defaults.DerivedTableClosePosition, diagnostics),
-            WithNamePosition = ParseName(values[ConfigurationKeys.WithNamePosition], LinePositions, defaults.WithNamePosition, diagnostics),
-            IndentWithNames = ParseName(values[ConfigurationKeys.IndentWithNames], Booleans, defaults.IndentWithNames, diagnostics),
-            IndentWithQueries = ParseName(values[ConfigurationKeys.IndentWithQueries], Booleans, defaults.IndentWithQueries, diagnostics),
-            BreakCase = ParseName(values[ConfigurationKeys.BreakCase], CaseModes, defaults.BreakCase, diagnostics),
-            CasePosition = ParseName(values[ConfigurationKeys.CasePosition], LinePositions, defaults.CasePosition, diagnostics),
-            BreakParentheses = ParseName(values[ConfigurationKeys.BreakParentheses], ParenthesisModes, defaults.BreakParentheses, diagnostics),
-            FunctionClosePosition = ParseName(values[ConfigurationKeys.FunctionClosePosition], LinePositions, defaults.FunctionClosePosition, diagnostics),
-            ParenthesisContentPosition = ParseName(values[ConfigurationKeys.ParenthesisContentPosition], ContentPositions, defaults.ParenthesisContentPosition, diagnostics),
-            ParenthesisClosePosition = ParseName(values[ConfigurationKeys.ParenthesisClosePosition], EndPositions, defaults.ParenthesisClosePosition, diagnostics),
-            AlignParenthesisContent = ParseName(values[ConfigurationKeys.AlignParenthesisContent], Booleans, defaults.AlignParenthesisContent, diagnostics),
-            AddConditionParentheses = ParseName(values[ConfigurationKeys.AddConditionParentheses], ParenthesesModes, defaults.AddConditionParentheses, diagnostics),
+            CteNamePosition = ParseName(values[ConfigurationKeys.CteNamePosition], LinePositions, defaults.CteNamePosition, diagnostics),
+            IndentCteNames = ParseName(values[ConfigurationKeys.IndentCteNames], Booleans, defaults.IndentCteNames, diagnostics),
+            IndentCteQueries = ParseName(values[ConfigurationKeys.IndentCteQueries], Booleans, defaults.IndentCteQueries, diagnostics),
             MaxInsertLineLength = ParseNullableNumber(values[ConfigurationKeys.MaxInsertLineLength], 1, diagnostics),
             BreakInsertStatements = ParseName(values[ConfigurationKeys.BreakInsertStatements], InsertStatementModes, defaults.BreakInsertStatements, diagnostics),
             BreakInsertLists = ParseName(values[ConfigurationKeys.BreakInsertLists], InsertModes, defaults.BreakInsertLists, diagnostics),
