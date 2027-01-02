@@ -98,6 +98,15 @@ public sealed class StatementReaderTests
     [InlineData("SELECT 1\r\nEXCEPT\r\nSELECT 2", "SELECT 1\r\nEXCEPT\r\nSELECT 2")]
     [InlineData("SELECT 1\r\nMINUS\r\nSELECT 2", "SELECT 1\r\nMINUS\r\nSELECT 2")]
     [InlineData("INSERT INTO t\r\nSELECT 1\r\nSELECT 2", "INSERT INTO t\r\nSELECT 1|SELECT 2")]
+    [InlineData("SELECT 1 FROM t JOIN u ON\r\nIF(a, b, c) = 1\r\nSELECT 2", "SELECT 1 FROM t JOIN u ON\r\nIF(a, b, c) = 1|SELECT 2")]
+    [InlineData("SELECT 1 FROM t JOIN u ON -- a\r\nTRUNCATE(a, 0) = 1", "SELECT 1 FROM t JOIN u ON -- a\r\nTRUNCATE(a, 0) = 1")]
+    [InlineData("MERGE INTO t USING u ON\r\nINSERT(a, 1, 2, 'b') = c", "MERGE INTO t USING u ON\r\nINSERT(a, 1, 2, 'b') = c")]
+    [InlineData("SELECT 1 WHERE a XOR\r\nIF(a, b, c)", "SELECT 1 WHERE a XOR\r\nIF(a, b, c)")]
+    [InlineData("SELECT 1 WHERE a DIV\r\nIF(a, b, c) = 1", "SELECT 1 WHERE a DIV\r\nIF(a, b, c) = 1")]
+    [InlineData("SELECT 1 WHERE a MOD\r\nIF(a, b, c) = 1", "SELECT 1 WHERE a MOD\r\nIF(a, b, c) = 1")]
+    [InlineData("SELECT 1 WHERE a REGEXP\r\nIF(a, b, c)", "SELECT 1 WHERE a REGEXP\r\nIF(a, b, c)")]
+    [InlineData("SELECT 1 WHERE a RLIKE\r\nIF(a, b, c)", "SELECT 1 WHERE a RLIKE\r\nIF(a, b, c)")]
+    [InlineData("SELECT 1 WHERE a ILIKE\r\nIF(a, b, c)", "SELECT 1 WHERE a ILIKE\r\nIF(a, b, c)")]
     [InlineData("INSERT INTO t (a)\r\nSELECT 1\r\nSELECT 2", "INSERT INTO t (a)\r\nSELECT 1|SELECT 2")]
     [InlineData("INSERT INTO t WITH (TABLOCK)\r\nSELECT 1\r\nSELECT 2", "INSERT INTO t WITH (TABLOCK)\r\nSELECT 1|SELECT 2")]
     [InlineData("INSERT INTO t\r\n(SELECT 1)\r\nSELECT 2", "INSERT INTO t\r\n(SELECT 1)|SELECT 2")]
@@ -130,7 +139,12 @@ public sealed class StatementReaderTests
     }
 
     [Theory]
-    [InlineData("DECLARE @a int\r\nSELECT 1; SELECT 2", "DECLARE @a int\r\nSELECT 1|SELECT 2")]
+    [InlineData("IF @a = 1\r\nSELECT 1; SELECT 2", "IF @a = 1\r\nSELECT 1|SELECT 2")]
+    [InlineData("DECLARE c CURSOR FOR\r\nSELECT 1; SELECT 2", "DECLARE c CURSOR FOR\r\nSELECT 1|SELECT 2")]
+    [InlineData("DECLARE\r\na int\r\nSELECT 1; SELECT 2", "DECLARE\r\na int\r\nSELECT 1|SELECT 2")]
+    [InlineData("ALTER TABLE t\r\nDROP COLUMN a; SELECT 2", "ALTER TABLE t\r\nDROP COLUMN a|SELECT 2")]
+    [InlineData("GRANT\r\nSELECT ON t TO a; SELECT 2", "GRANT\r\nSELECT ON t TO a|SELECT 2")]
+    [InlineData("BEGIN\r\nSELECT 1; SELECT 2", "BEGIN\r\nSELECT 1|SELECT 2")]
     [InlineData("DROP TABLE t\r\nGO\r\nSELECT 2", "DROP TABLE t|GO|SELECT 2")]
     [InlineData("IF a = 1\r\nBEGIN\r\nSELECT 1;\r\nSELECT 2;\r\nEND; SELECT 3", "IF a = 1\r\nBEGIN\r\nSELECT 1;\r\nSELECT 2;\r\nEND|SELECT 3")]
     [InlineData("BEGIN TRAN; SELECT 1; COMMIT", "BEGIN TRAN|SELECT 1|COMMIT")]
@@ -143,6 +157,42 @@ public sealed class StatementReaderTests
     public void KeptStatementEndsAtSemicolonOrToolLine(string source, string expected)
     {
         AssertStatements(source, expected);
+    }
+
+    [Theory]
+    [InlineData("SET NOCOUNT ON\r\nSELECT 1", "SET NOCOUNT ON|SELECT 1")]
+    [InlineData("SET IDENTITY_INSERT t ON\r\nINSERT INTO t VALUES (1)\r\nSET IDENTITY_INSERT t OFF", "SET IDENTITY_INSERT t ON|INSERT INTO t VALUES (1)|SET IDENTITY_INSERT t OFF")]
+    [InlineData("USE a\r\nSELECT 1", "USE a|SELECT 1")]
+    [InlineData("PRINT 'a'\r\nSELECT 1", "PRINT 'a'|SELECT 1")]
+    [InlineData("TRUNCATE TABLE t\r\nINSERT INTO t VALUES (1)", "TRUNCATE TABLE t|INSERT INTO t VALUES (1)")]
+    [InlineData("DROP TABLE t\r\nCREATE TABLE t (a int)", "DROP TABLE t|CREATE TABLE t (a int)")]
+    [InlineData("COMMIT\r\nSELECT 1", "COMMIT|SELECT 1")]
+    [InlineData("ROLLBACK TRAN\r\nSELECT 1", "ROLLBACK TRAN|SELECT 1")]
+    [InlineData("BEGIN TRAN\r\nUPDATE t SET a = 1\r\nCOMMIT", "BEGIN TRAN|UPDATE t SET a = 1|COMMIT")]
+    [InlineData("BEGIN TRANSACTION\r\nSELECT 1", "BEGIN TRANSACTION|SELECT 1")]
+    [InlineData("DECLARE @a int\r\nSET @a = 1\r\nSELECT @a", "DECLARE @a int|SET @a = 1|SELECT @a")]
+    [InlineData("DECLARE @a int,\r\n@b int\r\nIF @a = 1 SELECT 2", "DECLARE @a int,\r\n@b int|IF @a = 1 SELECT 2")]
+    [InlineData("EXEC p\r\n@a = 1,\r\n@b = 2\r\nSELECT 1", "EXEC p\r\n@a = 1,\r\n@b = 2|SELECT 1")]
+    [InlineData("EXECUTE p\r\nSELECT 1", "EXECUTE p|SELECT 1")]
+    [InlineData("PRINT 'a' -- b\r\n-- c\r\nSELECT 1", "PRINT 'a' -- b|-- c\r\nSELECT 1")]
+    [InlineData("SET a = 1\r\n/*% if (b) { */\r\nSELECT 1\r\n/*% } */", "SET a = 1|/*% if (b) { */\r\nSELECT 1\r\n/*% } */")]
+    public void ShortKeptStatementEndsAtNextLineStart(string source, string expected)
+    {
+        AssertStatements(source, expected);
+    }
+
+    [Theory]
+    [InlineData("SET @a = 1 SELECT 2")]
+    [InlineData("SET @a =\r\nSELECT 2")]
+    [InlineData("SET @a =\r\n(SELECT 2)")]
+    [InlineData("SET @a = CURSOR FOR\r\nSELECT 2")]
+    [InlineData("SET @a = 1,\r\nSET = 2")]
+    [InlineData("DROP TABLE t,\r\nUse")]
+    [InlineData("DECLARE @a TABLE (\r\nUpdate int\r\n)")]
+    [InlineData("EXEC p @a =\r\nSELECT")]
+    public void ShortKeptStatementContinues(string source)
+    {
+        AssertStatements(source, source);
     }
 
     [Theory]

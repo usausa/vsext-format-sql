@@ -101,6 +101,10 @@ public sealed class WithLayoutTests
     [InlineData(30, "WITH v AS (SELECT 1), w AS (SELECT 2) SELECT a FROM v", "WITH v AS (SELECT 1),\nw AS (SELECT 2)\nSELECT a\nFROM v")]
     [InlineData(30, "WITH v AS (SELECT aaaaaaaa, bbbbbbbb FROM t)\nSELECT a FROM v", "WITH v AS (\n    SELECT aaaaaaaa, bbbbbbbb\n    FROM t\n)\nSELECT a\nFROM v")]
     [InlineData(20, "WITH v (aaaaaaaa, bbbbbbbb) AS (SELECT 1)\nSELECT a FROM v", "WITH v (\n    aaaaaaaa,\n    bbbbbbbb\n) AS (SELECT 1)\nSELECT a\nFROM v")]
+    [InlineData(32, "WITH v (aaaaaaaa, bbbbbbbb) AS (SELECT 1)\nSELECT a FROM v", "WITH v (aaaaaaaa, bbbbbbbb) AS (\n    SELECT 1\n)\nSELECT a\nFROM v")]
+    [InlineData(30, "WITH v (aaaaaaaa, bbbbbbbb) AS (SELECT 1)\nSELECT a FROM v", "WITH v (\n    aaaaaaaa, bbbbbbbb\n) AS (SELECT 1)\nSELECT a\nFROM v")]
+    [InlineData(45, "WITH v (aaaaaaaa, bbbbbbbb) AS MATERIALIZED (SELECT 1)\nSELECT a FROM v", "WITH v (aaaaaaaa, bbbbbbbb) AS MATERIALIZED (\n    SELECT 1\n)\nSELECT a\nFROM v")]
+    [InlineData(32, "WITH v (aaaaaaaa, bbbbbbbb) AS (SELECT cccccccc, dddddddd FROM t)\nSELECT a FROM v", "WITH v (aaaaaaaa, bbbbbbbb) AS (\n    SELECT cccccccc, dddddddd\n    FROM t\n)\nSELECT a\nFROM v")]
     public void LongNamesAreSplit(int maxLineLength, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { MaxLineLength = maxLineLength, BreakListItems = BreakMode.IfLong, BreakSubqueries = BreakMode.IfLong }));

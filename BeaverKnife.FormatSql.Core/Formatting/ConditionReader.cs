@@ -20,6 +20,7 @@ internal readonly ref struct ConditionReader
 
     private static readonly KeywordSet JoinedKeywords = new(
         SqlKeyword.And,
+        SqlKeyword.Asymmetric,
         SqlKeyword.At,
         SqlKeyword.Collate,
         SqlKeyword.Div,
@@ -29,6 +30,7 @@ internal readonly ref struct ConditionReader
         SqlKeyword.Of,
         SqlKeyword.Over,
         SqlKeyword.Prior,
+        SqlKeyword.Symmetric,
         SqlKeyword.Time,
         SqlKeyword.To,
         SqlKeyword.Zone);
@@ -98,7 +100,7 @@ internal readonly ref struct ConditionReader
     private bool IsPredicate(int start, int end)
     {
         var count = 0;
-        var hasPipes = false;
+        var isUnclear = false;
         var needsAnd = false;
         var previous = -1;
         for (var i = SqlTokens.FindCode(tokens, start); i < end; i = SqlTokens.FindNext(nesting, tokens, i))
@@ -112,11 +114,11 @@ internal readonly ref struct ConditionReader
 
             count += isTest ? 1 : 0;
             needsAnd = (needsAnd && !isAnd) || (tokens[i].Keyword == SqlKeyword.Between);
-            hasPipes |= (tokens[i].Kind == SqlTokenKind.Operator) && (GetText(i) is "||");
+            isUnclear |= (tokens[i].Kind == SqlTokenKind.Operator) && (GetText(i) is "||" or ":=");
             previous = nesting.GetNext(i) - 1;
         }
 
-        return !needsAnd && !NeedsValue(previous) && (count > 0) && ((count == 1) || !hasPipes);
+        return !needsAnd && !NeedsValue(previous) && (count > 0) && !isUnclear;
     }
 
     private bool NeedsValue(int index) => tokens[index].ExpectsOperand || IsKeyword(index, JoinedKeywords) || (tokens[index].Keyword is SqlKeyword.All or SqlKeyword.Any or SqlKeyword.Some);

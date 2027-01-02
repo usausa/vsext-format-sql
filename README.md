@@ -267,7 +267,7 @@ Comments and trailing commas are allowed.
 | `lists.commaPosition` | `trailing` | Put commas at the start (`leading`) or the end (`trailing`) of lines |
 | `conditions.break` | `always` | `always`, `ifWritten` or `ifLong`. Break conditions at each `AND` and `OR` |
 | `conditions.logicalOperatorPosition` | `leading` | Put `AND` and `OR` at the start (`leading`) or the end (`trailing`) of lines |
-| `conditions.addParentheses` | `never` | Add parentheses to each condition joined by `AND` and `OR`: `never`, `ifOr` (only where the conditions are joined by `OR`) or `always`. Existing parentheses are kept |
+| `conditions.addParentheses` | `never` | Add parentheses to each condition joined by `AND` and `OR`: `never`, `ifOr` (only where the conditions are joined by `OR`) or `always`. Existing parentheses are kept. Conditions with `||` or `:=` outside parentheses are left as they are, because MySQL reads them with a lower priority than `AND` |
 | `parentheses.break` | `ifLong` | `ifWritten` or `ifLong`. Break other parentheses, such as arguments, `IN` lists and conditions, into lines. Subqueries, the lists of `INSERT` and the columns of `CREATE TABLE` have their own settings |
 | `parentheses.functionArgumentsClosePosition` | `nextLine` | Position of `)` of function arguments that are broken into lines. `ifWritten` keeps the line break before `)` |
 | `parentheses.conditionContentPosition` | `nextLine` | Position of the content of conditions in parentheses and `(CASE ... END)` that are broken into lines. `ifWritten` keeps the line break after `(` |
@@ -331,6 +331,7 @@ To exclude whole files, use `exclude`.
 
 - The syntax is not checked. Files with unclosed parentheses, strings or comments, or with templates such as `{{ }}`, are not formatted (`SQLFORMAT100`).
 - 2-way SQL whose branches have different numbers of parentheses is not formatted (`SQLFORMAT100`).
+- A statement that is not formatted, such as `IF`, `WHILE` or `ALTER TABLE`, continues to the next `;` or `GO`, so statements written after it without `;` are not formatted either. `SET`, `USE`, `PRINT`, `TRUNCATE`, `DROP`, `COMMIT`, `ROLLBACK`, `EXEC`, `BEGIN TRAN` and `DECLARE @…` end at the next line that starts with a statement.
 - Files with `#` comments of MySQL are not formatted (`SQLFORMAT101`).
 - SQLite and MySQL use the text of an expression without an alias as the column heading, so the heading changes together with the text.
 - Names spelled like keywords of other databases, such as a column named `Straight_Join` in SQL Server, can be changed by `letterCase.keywords`. Add them to `letterCase.ignoredKeywords`, or quote them, when the database distinguishes the case of names.

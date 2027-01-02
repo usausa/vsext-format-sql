@@ -56,6 +56,8 @@ public sealed class JoinLayoutTests
     [InlineData(BreakMode.IfWritten, "SELECT a\nFROM t\nJOIN u ON (a = 1 AND b = 2)\nJOIN v ON (\nc = 1)", "SELECT a\nFROM t\nJOIN u ON (a = 1 AND b = 2)\nJOIN v ON (c = 1)")]
     [InlineData(BreakMode.IfWritten, "SELECT a\nFROM t\nJOIN u ON (a = 1)", "SELECT a\nFROM t\nJOIN u ON (a = 1)")]
     [InlineData(BreakMode.Always, "SELECT a\nFROM t\nJOIN (VALUES (1)) (b) ON (c)", "SELECT a\nFROM t\nJOIN (\n    VALUES (1)\n) (b) ON\n    (c)")]
+    [InlineData(BreakMode.Always, "select a\nfrom t\njoin u on if(b > 0, c, d) = e", "SELECT a\nFROM t\nJOIN u ON\n    if(b > 0, c, d) = e")]
+    [InlineData(BreakMode.Always, "select a\nfrom t\njoin u on insert(b, 1, 2, 'c') = d and e = 1", "SELECT a\nFROM t\nJOIN u ON\n    insert(b, 1, 2, 'c') = d\n    AND e = 1")]
     public void ConditionsFollowOn(BreakMode mode, string source, string expected)
     {
         Assert.Equal(expected, FormattingSource.Format(source, FormatterOptions.Default with { BreakJoinConditions = mode, JoinOnPosition = TokenPosition.Trailing }));

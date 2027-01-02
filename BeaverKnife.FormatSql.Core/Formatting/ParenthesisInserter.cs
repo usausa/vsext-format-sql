@@ -62,7 +62,7 @@ internal readonly ref struct ParenthesisInserter
         return inserter.CreateEdits();
     }
 
-    public static bool IsValid(SqlNesting nesting, List<TextEdit> edits, SqlNesting inserted, ScriptLayout insertedLayout)
+    public static bool IsValid(SqlNesting nesting, List<TextEdit> edits, SqlNesting inserted, ScriptLayout insertedLayout, HashSet<int> keptOffsets)
     {
         var tokens = nesting.Tokens.Span;
         var insertedTokens = inserted.Tokens.Span;
@@ -87,7 +87,7 @@ internal readonly ref struct ParenthesisInserter
 
                 if ((statement < kept.Count) && (kept[statement].BodyStart <= i))
                 {
-                    return false;
+                    keptOffsets.Add(GetSourceOffset(edits, insertedTokens[kept[statement].BodyStart].Range.Offset));
                 }
 
                 added++;
@@ -103,6 +103,34 @@ internal readonly ref struct ParenthesisInserter
         }
 
         return true;
+    }
+
+    public static HashSet<int> GetInsertedOffsets(List<TextEdit> edits, HashSet<int> offsets)
+    {
+        var inserted = new HashSet<int>(offsets.Count);
+        foreach (var offset in offsets)
+        {
+            var count = 0;
+            while ((count < edits.Count) && (edits[count].Offset <= offset))
+            {
+                count++;
+            }
+
+            inserted.Add(offset + count);
+        }
+
+        return inserted;
+    }
+
+    private static int GetSourceOffset(List<TextEdit> edits, int insertedOffset)
+    {
+        var count = 0;
+        while ((count < edits.Count) && (edits[count].Offset + count < insertedOffset))
+        {
+            count++;
+        }
+
+        return insertedOffset - count;
     }
 
     private static bool IsSame(SqlToken token, SqlToken inserted, int shift) =>
@@ -185,7 +213,7 @@ internal readonly ref struct ParenthesisInserter
         layout.Roles[index].HasFlag(SqlTokenRoles.Keyword) &&
         (tokens[index].Keyword is SqlKeyword.Having or SqlKeyword.On or SqlKeyword.When or SqlKeyword.Where);
 
-    private bool IsConditionEnd(int index) => layout.Roles[index].HasFlag(SqlTokenRoles.Keyword) && (tokens[index].Keyword == SqlKeyword.Then);
+    private bool IsConditionEnd(int index) => layout.Roles[index].HasFlag(SqlTokenRoles.Keyword) && (tokens[index].Keyword is SqlKeyword.Do or SqlKeyword.Then);
 
     private void ReadConditions(int? head, int end)
     {

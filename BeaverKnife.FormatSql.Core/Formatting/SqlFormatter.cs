@@ -43,12 +43,32 @@ public static class SqlFormatter
     {
         var layout = ScriptLayout.Create(nesting, options, cancellationToken);
         var parentheses = ParenthesisInserter.CreateEdits(nesting, layout, options.AddConditionParentheses, cancellationToken);
-        return (parentheses.Count > 0) && InsertParentheses(nesting, parentheses, options, cancellationToken) is { } edits
-            ? edits
+        if (parentheses.Count == 0)
+        {
+            return CreateEdits(nesting, layout, options, cancellationToken);
+        }
+
+        var keptOffsets = new HashSet<int>();
+        if (InsertParentheses(nesting, parentheses, options, [], keptOffsets, cancellationToken) is { } edits)
+        {
+            return edits;
+        }
+
+        return (keptOffsets.Count > 0) && (CreateEdits(nesting, options, keptOffsets, cancellationToken) is { } keptEdits)
+            ? keptEdits
             : CreateEdits(nesting, layout, options, cancellationToken);
     }
 
-    private static List<TextEdit>? InsertParentheses(SqlNesting nesting, List<TextEdit> parentheses, FormatterOptions options, CancellationToken cancellationToken)
+    private static List<TextEdit>? CreateEdits(SqlNesting nesting, FormatterOptions options, HashSet<int> keptOffsets, CancellationToken cancellationToken)
+    {
+        var layout = ScriptLayout.Create(nesting, options, keptOffsets, cancellationToken);
+        var parentheses = ParenthesisInserter.CreateEdits(nesting, layout, options.AddConditionParentheses, cancellationToken);
+        return parentheses.Count == 0
+            ? CreateEdits(nesting, layout, options, cancellationToken)
+            : InsertParentheses(nesting, parentheses, options, keptOffsets, [], cancellationToken);
+    }
+
+    private static List<TextEdit>? InsertParentheses(SqlNesting nesting, List<TextEdit> parentheses, FormatterOptions options, HashSet<int> keptOffsets, HashSet<int> foundOffsets, CancellationToken cancellationToken)
     {
         var text = TextEdits.Apply(nesting.Source, parentheses);
         var scan = SqlScanner.Scan(text, cancellationToken);
@@ -63,8 +83,9 @@ public static class SqlFormatter
             return null;
         }
 
-        var layout = ScriptLayout.Create(result.Nesting, options, cancellationToken);
-        if (!ParenthesisInserter.IsValid(nesting, parentheses, result.Nesting, layout) ||
+        var layout = ScriptLayout.Create(result.Nesting, options, ParenthesisInserter.GetInsertedOffsets(parentheses, keptOffsets), cancellationToken);
+        if (!ParenthesisInserter.IsValid(nesting, parentheses, result.Nesting, layout, foundOffsets) ||
+            (foundOffsets.Count > 0) ||
             (CreateEdits(result.Nesting, layout, options, cancellationToken) is not { } edits))
         {
             return null;

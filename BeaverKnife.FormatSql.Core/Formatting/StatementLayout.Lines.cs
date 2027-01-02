@@ -129,6 +129,12 @@ internal ref partial struct StatementLayout
                 continue;
             }
 
+            if (IsBeforeCommonTable(i, start, end, limit))
+            {
+                i = nesting.GetNext(i);
+                continue;
+            }
+
             SplitGroup(i);
             hasSplit = true;
             var close = nesting.GetPartner(i)!.Value;
@@ -141,6 +147,25 @@ internal ref partial struct StatementLayout
         }
 
         return hasSplit;
+    }
+
+    private readonly bool IsBeforeCommonTable(int open, int start, int end, int? limit)
+    {
+        if (!roles[open].HasFlag(SqlTokenRoles.ColumnList))
+        {
+            return false;
+        }
+
+        for (var i = nesting.GetNext(open); i < end; i = nesting.GetNext(i))
+        {
+            if (tokens[i].Kind == SqlTokenKind.OpenParenthesis)
+            {
+                return ((groups[i] & (GroupTraits.CommonTable | GroupTraits.Breakable | GroupTraits.MultiLine)) == (GroupTraits.CommonTable | GroupTraits.Breakable)) &&
+                    !lineLength.IsExceeded(start, i + 1, lineIndent, limit);
+            }
+        }
+
+        return false;
     }
 
     private void SplitGroup(int open)

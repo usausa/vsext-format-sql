@@ -92,8 +92,16 @@ public readonly ref struct StatementReader
 
                 break;
             default:
-                kind = IsDml(first) ? SqlStatementKind.Dml : SqlStatementKind.Other;
-                end = kind == SqlStatementKind.Other ? FindOtherEnd(first) : FindEnd(first);
+                if (IsDml(first))
+                {
+                    kind = SqlStatementKind.Dml;
+                    end = FindEnd(first);
+                }
+                else
+                {
+                    end = IsShort(first) ? FindShortEnd(first) : FindOtherEnd(first);
+                }
+
                 break;
         }
 
@@ -256,6 +264,57 @@ public readonly ref struct StatementReader
         return tokens.Length;
     }
 
+    private bool IsShort(int first)
+    {
+        var next = SqlTokens.FindCode(tokens, first + 1);
+        return tokens[first].Keyword switch
+        {
+            SqlKeyword.Set or SqlKeyword.Use or SqlKeyword.Print or SqlKeyword.Truncate or SqlKeyword.Drop or
+            SqlKeyword.Commit or SqlKeyword.Rollback or SqlKeyword.Exec or SqlKeyword.Execute => true,
+            SqlKeyword.Begin => SqlTokens.GetKeyword(tokens, next) is SqlKeyword.Tran or SqlKeyword.Transaction,
+            SqlKeyword.Declare => (next < tokens.Length) && (tokens[next].Kind == SqlTokenKind.Variable),
+            _ => false
+        };
+    }
+
+    private int FindShortEnd(int first)
+    {
+        var previous = first;
+        var index = nesting.GetNext(first);
+        while (index < tokens.Length)
+        {
+            var token = tokens[index];
+            if (token.Kind is SqlTokenKind.Semicolon or SqlTokenKind.ToolLine)
+            {
+                return index;
+            }
+
+            if (SqlTokens.EndsStatement(nesting.Source, token))
+            {
+                return index + 1;
+            }
+
+            if (!token.IsComment)
+            {
+                if (IsStatementWord(index) && IsNextStart(previous, index))
+                {
+                    return FindNextStart(first, previous + 1, index);
+                }
+
+                previous = nesting.GetNext(index) - 1;
+            }
+
+            index = nesting.GetNext(index);
+        }
+
+        return tokens.Length;
+    }
+
+    private bool IsNextStart(int previous, int index) =>
+        SqlTokens.HasLineBreak(tokens[(previous + 1)..(index + 1)]) &&
+        !OperandPosition.IsExpected(tokens[..index]) &&
+        (tokens[previous].Keyword != SqlKeyword.For);
+
     private int FindEnd(int first)
     {
         var verb = tokens[first].Keyword;
@@ -327,6 +386,7 @@ public readonly ref struct StatementReader
     private static bool IsContinued(SqlKeyword previous, SqlKeyword keyword) => previous switch
     {
         SqlKeyword.Union or SqlKeyword.Except or SqlKeyword.Intersect or SqlKeyword.Minus or SqlKeyword.All => true,
+        SqlKeyword.On or SqlKeyword.Xor or SqlKeyword.Div or SqlKeyword.Mod or SqlKeyword.Regexp or SqlKeyword.Rlike or SqlKeyword.Ilike => true,
         SqlKeyword.Do or SqlKeyword.For or SqlKeyword.Key => keyword == SqlKeyword.Update,
         SqlKeyword.Update => keyword == SqlKeyword.Set,
         _ => false

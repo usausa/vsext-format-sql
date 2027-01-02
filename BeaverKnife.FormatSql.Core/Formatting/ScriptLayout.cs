@@ -23,6 +23,8 @@ internal sealed class ScriptLayout
 
     private readonly KeywordLists? keywordLists;
 
+    private readonly IReadOnlySet<int>? keptOffsets;
+
     private readonly List<SqlStatement> keptStatements = [];
 
     private int[]? paddings;
@@ -35,10 +37,11 @@ internal sealed class ScriptLayout
 
     private bool isBehindCopy;
 
-    private ScriptLayout(SqlNesting nesting, FormatterOptions options)
+    private ScriptLayout(SqlNesting nesting, FormatterOptions options, IReadOnlySet<int>? keptOffsets)
     {
         this.nesting = nesting;
         this.options = options;
+        this.keptOffsets = keptOffsets;
         gaps = new TokenGap[nesting.Tokens.Length];
         roles = new SqlTokenRoles[nesting.Tokens.Length];
         placements = new CommentPlacement[nesting.Tokens.Length];
@@ -56,9 +59,11 @@ internal sealed class ScriptLayout
 
     public IReadOnlyList<SqlStatement> KeptStatements => keptStatements;
 
-    public static ScriptLayout Create(SqlNesting nesting, FormatterOptions options, CancellationToken cancellationToken)
+    public static ScriptLayout Create(SqlNesting nesting, FormatterOptions options, CancellationToken cancellationToken) => Create(nesting, options, null, cancellationToken);
+
+    public static ScriptLayout Create(SqlNesting nesting, FormatterOptions options, IReadOnlySet<int>? keptOffsets, CancellationToken cancellationToken)
     {
-        var layout = new ScriptLayout(nesting, options);
+        var layout = new ScriptLayout(nesting, options, keptOffsets);
         var index = 0;
         foreach (var statement in StatementReader.Read(nesting, cancellationToken))
         {
@@ -123,7 +128,7 @@ internal sealed class ScriptLayout
             return false;
         }
 
-        if ((statement.Kind is not (SqlStatementKind.Other or SqlStatementKind.ToolLine)) && !isBehindCopy && WriteLines(statement, out isLineStart))
+        if ((statement.Kind is not (SqlStatementKind.Other or SqlStatementKind.ToolLine)) && !isBehindCopy && !IsKept(statement) && WriteLines(statement, out isLineStart))
         {
             return true;
         }
@@ -133,6 +138,8 @@ internal sealed class ScriptLayout
         keptStatements.Add(statement);
         return false;
     }
+
+    private bool IsKept(SqlStatement statement) => (keptOffsets is not null) && keptOffsets.Contains(nesting.Tokens.Span[statement.BodyStart].Range.Offset);
 
     private bool WriteLines(SqlStatement statement, out bool isLineStart)
     {
